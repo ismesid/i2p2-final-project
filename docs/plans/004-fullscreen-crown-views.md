@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 已核准，第 3 輪獨立審查通過，M1 修正已完成，待組員 A 複驗 |
+| 狀態 | 已核准，第 3 輪獨立審查通過，M1 修正由 PR #1 交付，M2–M5 續作 |
 | 負責組員 | 組員 A |
 | 撰寫 AI | Codex |
 | 建立日期 | 2026-11-22 |
@@ -36,7 +36,7 @@
 - 正常啟動以 Allegro 的 `ALLEGRO_FULLSCREEN_WINDOW` 建立實際桌面大小的無邊框視窗。邏輯畫面仍為 1280×720，涵蓋所有場景、預設按鈕座標及淡入淡出。
 - `Game` 建立一張 1280×720 的 Allegro bitmap。正常模式每幀將繪製目標切至畫布，以單位矩陣與完整裁切範圍清黑並畫場景。再切回 backbuffer，恢復單位矩陣與完整裁切，清黑、等比放大置中，最後呼叫 `al_flip_display()`。
 - 顯示倍率取 `min(顯示寬 / 1280, 顯示高 / 720)`，剩餘區域留黑邊。初始化後及收到 `ALLEGRO_EVENT_DISPLAY_SWITCH_IN` 時，用 `al_get_display_width/height` 讀實際寬高。沿用已登錄的 display 事件來源，收到 `ALLEGRO_EVENT_DISPLAY_RESIZE` 時先呼叫 `al_acknowledge_resize`，成功後重讀尺寸。上述時機重算倍率、偏移並要求重畫，繪製和滑鼠使用同一份結果。
-- `Game` 複製移動及滑鼠按下事件，以 `(實際座標 - 顯示偏移) / 倍率` 換算後改寫 `mouse.x/y`，畫布內以向下取整轉成整數，再交給 `InputManager`。黑邊移動送出 `(-1,-1)`，黑邊按下事件不轉交，既有有效點擊依 `endFrame()` 清除。鍵盤和 `InputManager` 的介面沿用原本做法。畫布在顯示器銷毀前釋放，建立失敗走初始化失敗流程。
+- `Game` 複製移動及滑鼠按下事件，以 `(實際座標 - 顯示偏移) / 倍率` 換算後改寫 `mouse.x/y`，畫布內以向下取整轉成整數，再交給 `InputManager`。黑邊移動送出 `(-1,-1)`，黑邊按下事件不轉交，既有有效點擊依 `endFrame()` 清除。收到視窗失焦事件時，`InputManager` 清除兩位玩家的鍵盤狀態和滑鼠狀態，回到遊戲時可接收新的按鍵。畫布在顯示器銷毀前釋放，建立失敗走初始化失敗流程。
 - `--screenshot` 維持 1280×720 的測試視窗及現有 PNG 格式，可在不同顯示器沿用原本驗收指令。正常模式用主選單 `Exit` 關閉。
 - Allegro 參考：[全螢幕視窗](https://liballeg.org/a5docs/trunk/display.html#al_set_new_display_flags)、[裁切範圍](https://liballeg.org/a5docs/trunk/graphics.html#al_set_clipping_rectangle)。
 
