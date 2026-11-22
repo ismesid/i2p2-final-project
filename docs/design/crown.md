@@ -10,7 +10,7 @@
 - 故事：缺經費蓋宿舍的學校，有個「保證抽到宿舍的魔幻蝸牛殼」，持有越久越能脫離非洲人命運 → 搶蝸牛殼成為歐洲王。
 - 角色（像素風、4 方向行走圖，94×169）：Student、Roachy（蟑螂角色）、Bob、Mystery。
 - 地圖：清大風格屋頂（紅磚牆、女兒牆、樓梯間、建設園區看板），Tiled `.tmx`。
-- `image/Conan`、`Heiji`、`Kid` 等資料夾為早期版本遺留，**不使用**。
+- 角色圖實際存放在舊名稱資料夾（含大招影格）：`image/Conan` = Student、`Angel` = Roachy、`Heiji` = Bob、`Kid` = Mystery；複製進本專案時改名為 `student/`、`roachy/`、`bob/`、`mystery/`。`character1/2` 只是部分副本。`Kazuha` 為真正的舊角色，**不使用**。
 
 舊版玩法重點：
 - 持冠累積 30 秒獲勝；碰到持冠者即搶走，被搶者暈眩 3 秒，搶奪冷卻 3.5 秒。
