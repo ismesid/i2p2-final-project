@@ -44,14 +44,18 @@
 > Codex：組員 B 開始工作時，請依此清單協助，完成的項目打勾並 commit。
 
 1. **加入 repo + 環境**
-   - [ ] 接受 GitHub 邀請（帳號 `kodama-suika`，已送出），clone `https://github.com/ismesid/i2p2-final-project`
-   - [ ] 依 `AGENTS.md`「開發環境」安裝 MSYS2 + g++ + Allegro
-   - [ ] VS Code 開專案資料夾（若問「允許工作區設定終端機環境」選允許），終端機 `g++ --version` 顯示 16.x
+   - [ ] 確認 GitHub 邀請接受狀態（帳號 `kodama-suika`；已成功 clone，但尚未另行核對邀請狀態）
+   - [x] clone `https://github.com/ismesid/i2p2-final-project`，已 pull `main` 至 `0bc1925`（2026-11-22）
+   - [x] 使用 VS Code 開啟專案資料夾
+   - [x] Mac 已透過 Homebrew 安裝 Allegro 5.2.11.3，基本範例編譯、連結成功
+   - [ ] 確認 Mac 與共用 Windows／MSYS2 UCRT64 建置方式的相容性（`AGENTS.md` 的共同環境規定尚未變更；不視為已完成 MSYS2 + g++ 16.x 設定）
+   - [ ] 完成 Allegro 視窗執行驗證（先前測試發生圖形環境連線錯誤）
 2. **讓 AI 了解專案**：讀 `AGENTS.md`（Codex 自動讀）、本檔、`docs/proposal/proposal.md`
+   - [x] Codex 已閱讀上述文件，以及課程規則、`docs/workflow.md`、`CLAUDE.md` 和 `HANDOFF.md`，確認組員 B 分工與協作流程
 3. **今天：補 proposal**（目標今天定稿，截止 12/7）
    - [ ] 補 `docs/proposal/proposal.md` **§7 寒冬織圍巾**：按鍵與左右手分工、成功／失誤判定、關卡或圖案數與難度遞增、時間限制與計分方式（排行榜用）
    - [ ] 詳細數值與設計寫在 `docs/design/knitting.md`
-   - [ ] 確認 proposal 中 ⚠️ 項目：§1 組員姓名／學號、§8 織圍巾排行榜、§13 分工（大廳／設定／排行榜／劇情系統是否由組員 B 負責）
+   - [ ] 核對 proposal §1 已填的姓名／學號、§13 已列的分工（大廳／設定／排行榜／劇情系統），並補齊 §8 織圍巾排行榜規則
    - [ ] 其他章節有意見提出
    - [ ] 開分支（例：`docs/knitting-proposal`）→ PR，由組員 A merge
 4. **框架 merge 前：寫計畫，不寫程式**（核心框架計畫 001 由組員 A 這邊的 AI 進行中，預計 11/24 前 merge 到 `main`；組員 B 的程式建在其上）
@@ -91,13 +95,14 @@
 - [x] 取得舊作組員同意使用其繪製的素材（2026-11-22，無其他限制）
 - [x] 在 `assets/CREDITS.md` 補上繪者名字（吳是悅）
 - [ ] Proposal 草稿中標 ⚠️ 的項目（對打細節、操作鍵、織圍巾設計、分工細項）
-- [ ] 版本控制（建議 git + GitHub 私人 repo，讓隊友同步 `AGENTS.md`、`Plan.md` 與程式碼）
+- [x] 版本控制：已使用 Git + GitHub repo，組員 B 已成功 clone 並 pull 共用文件
 - [ ] 帳號功能：proposal 未列入（排行榜只用本地存檔）
 
 ## 進度
 - [x] 規則整理（`docs/rules/project_rule.md`）
 - [x] 組員 A 環境安裝（MSYS2 + Allegro 5.2.11，測試程式可編譯執行）
-- [ ] 組員 B 環境安裝（已送 GitHub 邀請給 `kodama-suika`）
+- [x] 組員 B 已 clone、以 VS Code 開啟專案並完成文件閱讀
+- [ ] 組員 B 環境驗證（Mac 已安裝 Allegro 並通過基本編譯、連結；視窗執行與跨平台建置相容性待確認）
 - [ ] 專案骨架 + Makefile
 - [ ] Proposal
 - [x] AI 工作流程（`docs/workflow.md`）與資料夾規則（`AGENTS.md`）
