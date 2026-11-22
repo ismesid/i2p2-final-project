@@ -10,7 +10,7 @@
 3. 需要查規則時讀 `docs/rules/project_rule.md`（原始 PDF 的中文字型無法抽文字，若要看原檔需用 PyMuPDF 轉圖片）。
 
 ## 文件維護規則
-- **`Plan.md`**：記錄我和 Claude 討論出的專案內容（設計、決策、分工、進度）。討論有結論時就更新。
+- **`Plan.md`** 與 **`docs/proposal/proposal.md`**：用途與更新時機依 `AGENTS.md`「proposal.md 與 Plan.md 的差別」。討論一有結論就主動更新，不用等我提醒；改到 proposal 的功能時兩份一起改。12/7 繳交後要改 proposal，先提醒我寫信問助教。
 - **`HANDOFF.md`**：平常**不更新**。由 Claude 判斷 session 太長、需要切換時，整理**最近約 20 則對話的重點**（正在做什麼、做到哪、卡在哪、下一步），讓下一個 session 無縫接軌，並提醒我開新 session。
 - **`CLAUDE.md`**（本檔）：只放我對 Claude 的偏好。
 - **`AGENTS.md`**：共同規定；修改前要提醒我，因為會影響隊友的 AI。
