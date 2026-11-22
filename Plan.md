@@ -38,6 +38,28 @@
 | 組員 A（Claude 使用者） | 整體框架（主迴圈、Scene 系統、主選單、輸入、Makefile）、`Character`/`Platform`、**對打**、**搶皇冠** |
 | 組員 B（Codex 使用者） | 大廳細節、設定等基礎系統、**織毛線**（含玩法設計）、半成品影片錄製 |
 
+## 組員 B 待辦（2026-11-22）
+> Codex：組員 B 開始工作時，請依此清單協助，完成的項目打勾並 commit。
+
+1. **加入 repo + 環境**
+   - [ ] 接受 GitHub 邀請（帳號 `kodama-suika`，已送出），clone `https://github.com/ismesid/i2p2-final-project`
+   - [ ] 依 `AGENTS.md`「開發環境」安裝 MSYS2 + g++ + Allegro
+   - [ ] VS Code 開專案資料夾（若問「允許工作區設定終端機環境」選允許），終端機 `g++ --version` 顯示 16.x
+2. **讓 AI 了解專案**：讀 `AGENTS.md`（Codex 自動讀）、本檔、`docs/proposal/proposal.md`
+3. **今天：補 proposal**（目標今天定稿，截止 12/7）
+   - [ ] 補 `docs/proposal/proposal.md` **§7 寒冬織圍巾**：按鍵與左右手分工、成功／失誤判定、關卡或圖案數與難度遞增、時間限制與計分方式（排行榜用）
+   - [ ] 詳細數值與設計寫在 `docs/design/knitting.md`
+   - [ ] 確認 proposal 中 ⚠️ 項目：§1 組員姓名／學號、§8 織圍巾排行榜、§13 分工（大廳／設定／排行榜／劇情系統是否由組員 B 負責）
+   - [ ] 其他章節有意見提出
+   - [ ] 開分支（例：`docs/knitting-proposal`）→ PR，由組員 A merge
+4. **11/26 前：寫計畫，不寫程式**（核心框架計畫 001 由組員 A 完成，組員 B 的程式建在其上）
+   - [ ] 依 `docs/workflow.md` 寫計畫，例：`docs/plans/0xx-knitting-core.md`、`0xx-lobby.md`；介面部分等框架確定後對齊
+   - [ ] 計畫由自己的 AI 開新 session 審查 → 自己核准；改到共用介面（`src/core|entities|ui` 的 `.h`）要在計畫與 PR 標註
+   - [ ] 找素材：像素風、清大宿舍主題（手、棒針、毛線、宿舍房間…），登記 `assets/CREDITS.md`
+5. **12/14 前：錄半成品影片**
+   - [ ] 內容：對打的走動／攻擊／死亡（組員 A 11/30 前完成）
+   - [ ] 錄之前對照 proposal 確認內容契合
+
 ## 決策紀錄
 | 日期 | 決策 | 理由 |
 |---|---|---|
@@ -65,7 +87,7 @@
 ## 進度
 - [x] 規則整理（`docs/rules/project_rule.md`）
 - [x] 組員 A 環境安裝（MSYS2 + Allegro 5.2.11，測試程式可編譯執行）
-- [ ] 組員 B 環境安裝
+- [ ] 組員 B 環境安裝（已送 GitHub 邀請給 `kodama-suika`）
 - [ ] 專案骨架 + Makefile
 - [ ] Proposal
 - [x] AI 工作流程（`docs/workflow.md`）與資料夾規則（`AGENTS.md`）
