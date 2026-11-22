@@ -2,52 +2,66 @@
 
 #include "core/AssetPaths.h"
 #include "core/Game.h"
-#include "scenes/SceneFactory.h"
+#include "games/crown/CrownConfig.h"
 #include "ui/UiDraw.h"
 
 #include <allegro5/allegro_primitives.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
-#include <cstdlib>
+#include <sstream>
 
-CrownGame::CrownGame(Game& game) : MiniGame(game, GameId::Crown), arena(60, 150, 1160, 540) {
-    // 遊戲物件在建構子建立（截圖模式的 --set 會在 onEnter 之後套用，不會被蓋掉）
-    GameSession& s = game.session();
-    players[0] = std::make_unique<TopDownCharacter>(1, s.p1Char, game.input(), game.resources(), *this);
-    players[1] = std::make_unique<TopDownCharacter>(2, s.p2Char, game.input(), game.resources(), *this);
-    players[0]->setPosition(Vec2(420, 520));
-    players[1]->setPosition(Vec2(860, 520));
+namespace {
+constexpr int VIEW_WIDTH = Game::SCREEN_W / 2;
 }
 
+CrownGame::CrownGame(Game& game)
+    : MiniGame(game, GameId::Crown),
+      map(game.resources()),
+      players{CrownPlayer(1, game.session().p1Char, game.input(), game.resources(), *this, map.playerSpawn(1)),
+              CrownPlayer(2, game.session().p2Char, game.input(), game.resources(), *this, map.playerSpawn(2))},
+      cameras{CrownCamera(Rect(0, 0, VIEW_WIDTH, Game::SCREEN_H)),
+              CrownCamera(Rect(VIEW_WIDTH, 0, VIEW_WIDTH, Game::SCREEN_H))},
+      overviewCamera(Rect(0, 0, Game::SCREEN_W, Game::SCREEN_H)),
+      zoom(CrownConfig::CAMERA_ZOOM) {}
+
 void CrownGame::onEnter() {
-    // M1 還沒有搶蝸牛殼的 BGM，先停掉選單音樂（M6 再接上）
+    // 搶蝸牛殼的 BGM 在 M6 接上。
     game.audio().stopBgm();
 }
 
 bool CrownGame::isBlocked(const Rect& feet, const TopDownCharacter& /*who*/) const {
-    // 腳底框必須完整在場地內
-    return feet.x < arena.x || feet.y < arena.y || feet.right() > arena.right() || feet.bottom() > arena.bottom();
+    return map.wallBlocks(feet);
 }
 
 void CrownGame::applyDebugOption(const std::string& key, const std::string& value) {
-    // p1pos=x,y / p2pos=x,y
-    if (key == "p1pos" || key == "p2pos") {
-        size_t comma = value.find(',');
-        if (comma == std::string::npos) return;
-        double x = std::atof(value.substr(0, comma).c_str());
-        double y = std::atof(value.substr(comma + 1).c_str());
-        players[key == "p1pos" ? 0 : 1]->setPosition(Vec2(x, y));
+    std::istringstream input(value);
+    if (key == "view") {
+        showOverview = (value == "map");
+    } else if (key == "zoom") {
+        double requestedZoom;
+        if ((input >> requestedZoom) && (input >> std::ws).eof() && std::isfinite(requestedZoom)) {
+            zoom = std::clamp(requestedZoom, CrownConfig::MIN_DEBUG_ZOOM, CrownConfig::MAX_DEBUG_ZOOM);
+        }
+    } else if (key == "p1pos" || key == "p2pos") {
+        Vec2 point;
+        char comma;
+        if ((input >> point.x >> comma >> point.y) && comma == ',' && (input >> std::ws).eof() &&
+            std::isfinite(point.x) && std::isfinite(point.y)) {
+            players[key == "p1pos" ? 0 : 1].setPosition(point);
+        }
     }
 }
 
 void CrownGame::updateGame(double dt) {
     elapsed += dt;
-    for (auto& p : players) p->update(dt);
+    for (CrownPlayer& player : players) player.update(dt);
+    for (CrownPlayer& player : players) player.resolveStuck();
 
-    // 除錯鍵：1 = P1 獲勝、2 = P2 獲勝
+    // 先保留 M1 的結算測試鍵，正式勝負在 M3 實作。
     if (game.input().wasKeyPressed(ALLEGRO_KEY_1)) endWithWinner(1);
-    if (game.input().wasKeyPressed(ALLEGRO_KEY_2)) endWithWinner(2);
+    else if (game.input().wasKeyPressed(ALLEGRO_KEY_2)) endWithWinner(2);
 }
 
 void CrownGame::endWithWinner(int player) {
@@ -61,36 +75,55 @@ void CrownGame::endWithWinner(int player) {
     finish(r);
 }
 
+void CrownGame::drawWorld(const std::array<CrownPlayer*, 2>& drawOrder) {
+    map.draw();
+    for (CrownPlayer* player : drawOrder) player->draw();
+    if (!game.isDebugDraw()) return;
+
+    map.drawDebug();
+    ALLEGRO_FONT* font = game.resources().font(AssetPaths::FONT_NUMBER, 16);
+    for (const CrownPlayer& player : players) {
+        Rect feet = player.feetRect();
+        al_draw_rectangle(feet.x, feet.y, feet.right(), feet.bottom(), al_map_rgb(255, 75, 75), 3);
+        char coordinate[48];
+        const Vec2 pos = player.position();
+        std::snprintf(coordinate, sizeof(coordinate), "(%.0f,%.0f)", pos.x, pos.y);
+        UiDraw::outlinedText(font, al_map_rgb(255, 255, 255), al_map_rgb(20, 20, 20),
+                             pos.x, pos.y + 4, ALLEGRO_ALIGN_CENTRE, coordinate, 1);
+    }
+}
+
+void CrownGame::drawViewLabels() {
+    al_draw_filled_rectangle(VIEW_WIDTH - 2, 0, VIEW_WIDTH + 2, Game::SCREEN_H, al_map_rgb(30, 23, 28));
+    ALLEGRO_FONT* font = game.resources().font(AssetPaths::FONT_NUMBER, 24);
+    ALLEGRO_COLOR outline = al_map_rgb(18, 18, 25);
+    UiDraw::outlinedText(font, al_map_rgb(120, 185, 255), outline, 16, 13, 0, "P1", 2);
+    UiDraw::outlinedText(font, al_map_rgb(255, 135, 135), outline, VIEW_WIDTH + 16, 13, 0, "P2", 2);
+}
+
 void CrownGame::drawGame() {
-    // 草地底色 + 場地
     al_clear_to_color(al_map_rgb(60, 110, 60));
-    al_draw_filled_rectangle(arena.x, arena.y, arena.right(), arena.bottom(), al_map_rgb(150, 140, 125));
-    al_draw_rectangle(arena.x, arena.y, arena.right(), arena.bottom(), al_map_rgb(110, 60, 50), 6);
+    const ALLEGRO_TRANSFORM screenTransform = *al_get_current_transform();
+    int clipX, clipY, clipW, clipH;
+    al_get_clipping_rectangle(&clipX, &clipY, &clipW, &clipH);
 
-    // 依腳底 y 排序後畫（y 大的在前面）
-    TopDownCharacter* order[2] = {players[0].get(), players[1].get()};
-    if (order[0]->sortY() > order[1]->sortY()) std::swap(order[0], order[1]);
-    for (TopDownCharacter* p : order) p->draw();
+    // 按腳底排序一次，兩側繪製相同的世界與動畫影格。
+    std::array<CrownPlayer*, 2> drawOrder{&players[0], &players[1]};
+    if (drawOrder[0]->sortY() > drawOrder[1]->sortY()) std::swap(drawOrder[0], drawOrder[1]);
 
-    // 除錯：腳底框與座標
-    if (game.isDebugDraw()) {
-        ALLEGRO_FONT* small = game.resources().font(AssetPaths::FONT_NUMBER, 16);
-        for (auto& p : players) {
-            Rect f = p->feetRect();
-            al_draw_rectangle(f.x, f.y, f.right(), f.bottom(), al_map_rgb(255, 0, 0), 2);
-            char text[48];
-            std::snprintf(text, sizeof(text), "(%.0f,%.0f)", p->position().x, p->position().y);
-            al_draw_text(small, al_map_rgb(255, 255, 255), p->position().x, p->position().y + 4, ALLEGRO_ALIGN_CENTRE,
-                         text);
+    const Rect& world = map.worldBounds();
+    if (showOverview) {
+        const double fit = std::min(Game::SCREEN_W / world.w, Game::SCREEN_H / world.h);
+        overviewCamera.apply(world.center(), world, fit);
+        drawWorld(drawOrder);
+    } else {
+        for (std::size_t i = 0; i < players.size(); ++i) {
+            cameras[i].apply(players[i].position(), world, zoom);
+            drawWorld(drawOrder);
         }
     }
 
-    // 上方說明
-    ResourceManager& res = game.resources();
-    ALLEGRO_FONT* font = res.font(AssetPaths::FONT_NUMBER, 28);
-    ALLEGRO_FONT* small = res.font(AssetPaths::FONT_CHINESE, 22);
-    UiDraw::outlinedText(font, al_map_rgb(255, 236, 190), al_map_rgb(40, 20, 10), Game::SCREEN_W / 2.0f, 30,
-                         ALLEGRO_ALIGN_CENTRE, SceneFactory::gameName(gameId()) + " - M1 Test Arena", 3);
-    UiDraw::outlinedText(small, al_map_rgb(255, 255, 255), al_map_rgb(20, 20, 20), Game::SCREEN_W / 2.0f, 90,
-                         ALLEGRO_ALIGN_CENTRE, "P1：WASD　P2：方向鍵　按 1 / 2 模擬 P1 / P2 獲勝　ESC 暫停", 2);
+    al_use_transform(&screenTransform);
+    al_set_clipping_rectangle(clipX, clipY, clipW, clipH);
+    if (!showOverview) drawViewLabels();
 }
