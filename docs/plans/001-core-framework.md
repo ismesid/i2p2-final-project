@@ -274,3 +274,69 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項]
 
 ## 審查紀錄
 <!-- 每一輪審查貼在這裡，格式見 docs/templates/review_template.md。撰寫 AI 修改後在每條意見下方回覆處理方式。 -->
+
+### 第 1 輪審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理 |
+| 日期 | 2026-11-22 |
+| 判定 | 需修改 |
+
+> 審查依據：`AGENTS.md`、`docs/workflow.md`、`docs/rules/project_rule.md`、`docs/proposal/proposal.md`（含 main 上已更新的 §6 對打、§9 操作、§13 分工）、`main:docs/design/fighting.md`、`Plan.md`；並抽查 `reference/crown-cocos/assets/scripts/` 的 `PlayerController.ts`、`SkillConfig.ts`、`Crown.ts`、`Item.ts`。
+
+#### 檢查清單
+- [x] 規則：只用 Allegro + C++、有 OOP、無抄襲／模板相似風險（素材複製用一次性指令、不進 repo；截圖除錯也是 C++）
+- [x] 與 proposal 一致（§3 流程、§8 主選單／暫停／淡入淡出／BGM、§10 架構都有對應；B 的部分正確地只做佔位）
+- [ ] 時程可行、沒有過度設計（偏大，見 🟡5）
+- [ ] 檔案放在正確資料夾、命名符合 `AGENTS.md`（`MiniGame`、`TopDownCharacter` 位置，見 🟡4）
+- [ ] 不會破壞對方負責的模組；共用介面變更已說明（★ 介面本身有缺口，見 🔴1–🔴3）
+- [x] 組員能在 Demo 時解釋（§7 解說重點清楚）
+- [ ] 驗收方式具體可檢查（大致具體，但截圖可重現性與 Makefile 細節要補，見 🟡6、🟡7）
+
+#### 意見
+1. 🔴 **`Character::addEffect()` 的「同種覆蓋並重設時間」會讓效果互相吃掉**（§3.3 `addEffect` 註解、§3.1 `StatusEffect`）。002 中加速技能（SpeedUp ×1.5、1 秒）、Roachy 蓄力加速（1 秒）、道具加速（5 秒）都是 `SpeedUp`；落地減速（÷2、1.5 秒）和道具減速（÷1.5、5 秒）都是 `SlowDown`。照現在的規則，撿到 5 秒加速後按 F，剩下的 4 秒會被 1 秒蓋掉；跳下高台會把道具減速換成 1.5 秒。舊作 `PlayerController.handleMovement()` 是把加速技能、Roachy 加速、道具加速分開相乘。
+   - 改法（擇一，寫進 §3.3）：(a) 同種效果取「剩餘時間較長者」和「數值較大者」，不會縮短；或 (b) `addEffect` 多一個 `source`（例如 `"boost"`、`"item"`），同 source 才覆蓋，`speedMultiplier()` 把所有 SpeedUp 相乘、所有 SlowDown 相除。建議 (a)，比較好解釋。另外寫明 `speedMultiplier()` 的組合方式，讓 002 的「持殼 ×0.85」有地方掛（見 🔴2）。
+2. 🔴 **★ `Skill`／`Character` 介面少了 002 與 003 一定會用到的掛勾**，等於 002 一開工就得改共用 `.h`（002 §3.1 卻寫「本計畫不修改共用介面」）。請在 §3.3 補完：
+   - `Skill`：
+     - `virtual void onOwnerStunned() {}`：002 的 `CrownPlayer::onStunned()` 要中斷衝刺／隱形／蓄力。沒有這個掛勾，`CrownPlayer` 就得認得具體技能類別，「只透過 `Skill*` 操作」的多型說法也就不成立。
+     - `virtual void draw() {}`：Roachy 範圍圈、Mystery 原點標記這類技能自己的畫面。
+     - `protected: void startCooldown()`：由子類別決定冷卻何時起算。4 個大招的起算時間點都不一樣（按下、木牆消失、隱形結束、回到原點），基底 `tryActivate()` 不可以自動開始冷卻。
+     - `virtual bool canActivate() const`：預設是「冷卻好且未暈眩」；003 的技能是「消耗 50 能量」，沒有冷卻（`fighting.md` §4），需要覆寫。
+   - `Character`：
+     - 寫明 `updateControl(dt)` **暈眩中也照樣呼叫**（由子類別自己忽略輸入）。對打受擊硬直時仍要套重力與擊退，搶蝸牛殼的空中動畫也不能在暈眩時停住。
+     - `takeDamage()` 改成 `virtual`，或加 `virtual int modifyIncomingDamage(int)`，讓 003 的防禦（傷害 ×0.2、不受擊退）和 Bob 無敵 0.3 秒有地方覆寫。
+     - `speedMultiplier()` 改成 `virtual`，或另開 `virtual double extraSpeedScale() const { return 1.0; }`，讓 `CrownPlayer` 的持殼 ×0.85 不必改基底。
+     - 面向（facing）：決定放在 `Character`（例如 `Vec2 facing()` 虛擬函式），還是各子類別自己處理。木牆、衝刺、瞬移、對打攻擊方向都要用到。
+3. 🔴 **★ `GameResult`／`ResultScene` 不能表示合作關和平手，組員 B 接不了**（§3.1 `GameSession.h`、`ResultScene`；§3.8）。目前 ResultScene 只有「勝者走路 + P1 獲勝」。織圍巾是合作（成功／失敗，proposal §7），對打可能平手（`fighting.md` §1）；排行榜要「最快獲勝時間」「各角色勝場」「織圍巾最高分」（proposal §8）。這些是 B 直接依賴的共用 struct，之後再改就是跨人改介面。
+   - 改法：在 §3.3 列出 `GameResult` 欄位，例如 `GameId game`、`enum class Outcome { P1Win, P2Win, Draw, CoopClear, CoopFail }`、`CharacterId p1Char, p2Char`、`double elapsedSeconds`、`int score`、`std::vector<std::pair<std::string,std::string>> stats`（顯示用的標籤與數值）；`GameId` 的 enum 也定在同一個檔。ResultScene 的驗收加一條 `--set outcome=coopclear`：兩人一起顯示「合作成功」。
+4. 🟡 **資料夾位置**：
+   - `MiniGame` 是三款小遊戲（含 B 的 `KnittingGame`）的共同父類別，但放在 `src/scenes/`，不屬於 `AGENTS.md` 定義的共用介面範圍（`src/core|entities|ui` 的 `.h`），修改時不會被規則強制標註。建議移到 `src/core/MiniGame.h/.cpp`。
+   - 反過來，`TopDownCharacter`、`TopDownWorld` 目前只有搶蝸牛殼用。依 `AGENTS.md`「只有一款小遊戲用到 → `src/games/<遊戲>/`；不確定就先放小遊戲資料夾」，應放 `src/games/crown/`。若要留在 `entities/`，要在 §3.1 寫明預計共用的對象（例如 B 的大廳是否走路）。
+   - `StatusEffect` 的 enum 放了搶蝸牛殼專屬的 `TimeBonus`、`Teleport`（而且只是為了顯示圖示）。建議共用 enum 只留通用的 SpeedUp／SlowDown／Blind／Invisible，「只顯示圖示 1.5 秒」交給 `CrownHud` 處理，避免以後每加一個道具都要改共用 `.h`。
+5. 🟡 **範圍偏大，和 proposal §14 時程衝突**：§14 寫 11/22–11/30 要完成「框架 + 主選單 + **對打核心（走動／攻擊／死亡）**」，而半成品影片（12/14，組員 B 錄）要拍的是對打。001 本身約 35 個類別，再加上完整的截圖腳本系統。建議：
+   - 把以下延後或簡化：`AboutScene` 的捲動（先固定一頁）、`ResultScene` 的勝者走路動畫（先放靜態圖）、`TitleScene` 與 `MainMenuScene` 合併、`--shot-at` 和 `--debug-draw`（等 002 需要時再加）、`CooldownIcon`（移到 002，第一個用到的計畫才做）。
+   - 在 §6 寫明 001 → 003（對打核心）→ 002 的優先順序，或說明 002 在什麼情況下可以和 003 並行。
+6. 🟡 **截圖驗收的可重現性**（§3.6）：
+   - 截圖模式要忽略真實滑鼠位置與按鍵。目前選單支援滑鼠 hover，如果游標剛好停在視窗內，`menu` 截圖「第一個為 hover」會不穩定。
+   - 寫明 `al_save_bitmap` 必須在 `al_flip_display()` **之前**呼叫（flip 之後 backbuffer 內容不保證）。
+   - 定義 `tap`：第 f 幀按下、第 f+1 幀放開。
+   - 寫明 `--set` 可以重複出現多次（002 驗收要連用好幾個 `--set`）。
+   - `--shot-at` 的檔名規則要明確（`g.png` 會變成 `g_10.png`，不是 `g.png_10.png`）。
+7. 🟡 **Makefile 細節**（§4 步驟 1、R3）：
+   - GNU make 沒有遞迴 wildcard。要寫 `rwildcard` 函式，或明列 `src/*/ src/games/*/` 這些層級。
+   - `SHELL=cmd.exe` 之下建立 `build/obj/...` 子資料夾要用 `if not exist $(subst /,\,$(@D)) mkdir $(subst /,\,$(@D))`；`clean` 用 `if exist build rmdir /s /q build`。
+   - 只用相對路徑，不用 `$(CURDIR)`，因為 repo 路徑 `NTHU GRADE 3` 有空白，make 處理含空白的路徑會出錯。
+   - 列出 pkg-config 的模組：`allegro-5 allegro_main-5 allegro_image-5 allegro_font-5 allegro_ttf-5 allegro_primitives-5 allegro_audio-5 allegro_acodec-5`。
+   - §3.3 的 `applyDebugOption(const std::string& key, const std::string& value) {}` 在 `-Wextra` 下會出現 unused-parameter 警告，跟驗收的「0 warning」矛盾；參數名稱要省略或加 `/*key*/`。
+8. 🟡 **素材路徑基準**：只說「`mingw32-make run`」不夠。若有人在 `build/` 裡直接雙擊 `game.exe`，相對路徑 `assets/...` 會找不到。建議 `Game` 啟動時用 `al_get_standard_path(ALLEGRO_RESOURCES_PATH)` 取得 exe 所在資料夾，再往上一層 `al_change_directory`；並在驗收加一條「從 `build/` 執行也能載入素材」。
+9. 🟡 **操作表沒跟上 main 的 proposal §9**（§3.5）：main 上的 proposal 已改成 Action3 =「對打：技能」，防禦改為**按住 S／↓**，下穿為 **S+W／↓+↑**。請把 §3.5 表格與 §3.1 `InputManager` 說明同步，並寫明 `isDown(player, Down)` 和 `wasPressed(player, Up)` 可以同時查，供 003 組合鍵使用。另外要釐清選角時 P1 按 G：已確認時是「取消確認」，未確認時是「回上一頁」，不要和選單的「G 返回」衝突。
+10. 🟡 **組員 B 接手點要更穩定**：
+    - `LobbyScene` 寫死「對打、織圍巾灰色製作中」，003 完成時組員 A 就得去改 B 負責的大廳。建議 `SceneFactory` 提供 `bool isAvailable(GameId)`，大廳只讀這個函式。
+    - `StoryFlow` 由誰維護要寫清楚（劇情是 B，關卡順序是 A），建議放進 R6。
+    - `AudioManager` 補 `bgmVolume()`、`sfxVolume()` getter，讓 B 的 Settings 可以讀現在的值並存檔。
+11. 🟡 **proposal §4「勝利／失敗表情」沒有歸屬**：ResultScene 只有勝者走路。請在 ResultScene 同時顯示敗者（例如失敗姿勢或變暗），或在 §2「不做」寫明由哪一份計畫負責。故事結局 `EndingScene`（proposal §10）也請在 `StoryFlow` 說明：001 先用 Placeholder，由 B 實作。
+12. 🟢 R1 已解決：角色圖對應已確認（`Conan`=Student、`Angel`=Roachy、`Heiji`=Bob、`Kid`=Mystery，不用 `Kazuha`），§3.7 的「需組員 A 確認」與 R1 可以改成「已確認（2026-11-22）」。`CREDITS.md` 的角色與 UI 繪者可直接填「吳是悅（已同意沿用，無限制）」，不必寫「待補」。
+13. 🟢 BGM 檔較大（mp3 數 MB），可以考慮改用 `al_load_audio_stream` 串流播放，避免整首解碼到記憶體；`AudioManager` 的介面不用變。
+14. 🟢 `SceneManager::changeScene()` 請寫明「只記錄下一個場景，等目前的 `update()` 跑完才換」（截圖模式跳過淡入淡出時也一樣），避免場景在自己的 `update()` 裡被刪掉。
+15. 🟢 狀態欄寫「組員 A 授權：審查通過即視為核准」，請在通過時把核准日期和授權來源（例如對話日期）填進「核准日期」，符合 `workflow.md` ⑥。
