@@ -319,7 +319,7 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 
 **M1 試玩清單（組員 A）**
 1. `mingw32-make run` → 出現蝸牛殼房子封面與 `King of the House` 標題，按任意鍵 → 主選單 5 個按鈕，滑鼠與 W/S 都能移動游標，切換時有淡入淡出與選單 BGM。
-2. 主選單 → 關於 → 看到製作人員與素材來源（含吳是悅）；ESC 回主選單；設定／排行榜顯示「由組員 B 實作」佔位。
+2. 主選單選 `About` → 製作人員顯示 `Linda` 與「組員（姓名待補）」、素材來源含吳是悅。按 ESC 回主選單。`Settings`／`Leaderboard` 各顯示「由組員 B 實作」的佔位畫面。
 3. `Start` → `Free Play` → 大廳（`Shell Showdown`、`Winter Knitting` 為灰色）→ `Snail Scramble` → 選角：P1 用 A/D + F、P2 用 ←/→ + `,` 各自選角，G／`.` 可取消確認，兩人確認後進遊戲。
 4. 空白遊戲場景中 P1 用 WASD、P2 用方向鍵走動，有 4 方向走路動畫、不會走出外框；ESC → 暫停選單，調 BGM 音量立刻有變化，繼續後角色沒有在暫停時移動。
 5. 按 `1` → 結算畫面顯示 `P1 Wins!`（勝者走路、敗者變暗）→ Restart 回到同角色的遊戲 → 再按 `2` → 回大廳。
@@ -353,7 +353,7 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 - **R4 截圖存 backbuffer**：備案為離屏 bitmap（§3.6）。
 - **R5 鍵盤鬼鍵**：兩人同時按多鍵可能吃鍵；Demo 前實機測，必要時調整按鍵並同步 proposal §9。
 - **R6 共用介面與分工**：B 的 Settings、Leaderboard、Lobby、劇情、結局接在 `Scene`、`AudioManager`、`GameSession`、`StoryFlow`、`SceneFactory` 上。合併後這些 `.h` 要改需走計畫流程並在 PR 標註。**`StoryFlow` 的關卡順序由組員 A 維護，劇情與結局場景由組員 B 實作**——B 只需把 `StoryFlow` 中對應的 `PlaceholderScene` 換成自己的場景。
-- **R7 字型缺字**：組員 A 核准新增 Noto Sans TC 備用字型（只含「瀅」）。`ResourceManager` 透過 Allegro 的備用字型功能補字，路徑常數新增於共用標頭 ★ `src/core/AssetPaths.h`。以 About 頁「林芷瀅」截圖驗收。
+- **R7 字型缺字**：組員 A 核准新增 Noto Sans TC 備用字型（只含「瀅」）。`ResourceManager` 透過 Allegro 的備用字型功能補字，路徑常數新增於共用標頭 ★ `src/core/AssetPaths.h`。補字已通過截圖驗收，About 現採 Linda 與待補署名。
 - **R8 時程**：proposal §14 的對打核心（11/30 前）與半成品影片（12/14，拍對打）依賴計畫 003，由組員 A 親自做；本計畫先完成讓 003 有基礎可用。若 003 進度落後，半成品影片可能來不及，屬組員 A 的排程決定。
 
 ## 7. Demo 解說重點
