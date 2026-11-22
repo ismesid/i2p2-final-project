@@ -40,11 +40,12 @@
 | `campus/` | 舊作戶外校園地圖素材（草地背景 4096×2304、湖、橋、大禮堂、樹、石頭、柵欄、`house.png` 小屋…），可給對打「成功湖畔」或大廳使用 |
 
 ## audio/
+> BGM 一律用 `.ogg`（MSYS2 的 Allegro 不支援 mp3）。舊作 mp3 已用 ffmpeg 轉成 ogg（品質 q4）。
 | 檔案 | 用途 |
 |---|---|
-| `bgm/menu_1.mp3`、`bgm/menu_2.mp3` | 選單／大廳 |
-| `bgm/crown_game.mp3` | 搶蝸牛殼遊戲中 |
-| `bgm/game_over.mp3` | 結算 |
+| `bgm/menu_1.ogg`、`bgm/menu_2.ogg` | 選單／大廳 |
+| `bgm/crown_game.ogg` | 搶蝸牛殼遊戲中 |
+| `bgm/game_over.ogg` | 結算 |
 | `sfx/click.wav`、`click_scifi.wav`、`select.wav` | UI |
 | `sfx/footstep.wav`、`skill_boost.wav`、`punch.wav`、`dog_bark.wav`、`taunt.wav` | 遊戲音效 |
 

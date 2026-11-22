@@ -12,6 +12,6 @@
 | `images/ui/`（標題、按鈕、面板、文字圖、圖示）、`images/objects/`、`images/effects/` | 吳是悅／*King of the House* 組（待確認） | 同上 | `mainmenu_background.png`、`character_select_background.png` 可能為 AI 生成，待確認 |
 | `images/effects/taunt_emotes.png` | Kenney（kenney.nl，Emotes Pack） | CC0 | |
 | `audio/sfx/click_scifi.wav` 等 Mixkit 音效 | Mixkit（mixkit.co） | Mixkit Free License | 其餘 sfx 來源待確認 |
-| `audio/bgm/*.mp3` | 待確認 | 待確認 | |
+| `audio/bgm/*.ogg` | 待確認 | 待確認 | 由舊作 mp3 轉檔 |
 | `fonts/cubic_11.ttf` | 俐方體 11 號（Cubic 11） | SIL Open Font License 1.1 | |
 | `fonts/manaspace.ttf` | Manaspace，codeman38 | 免費字型（待確認授權文字） | |
