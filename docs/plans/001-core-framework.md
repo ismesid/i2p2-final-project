@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 已核准（2026-11-22，AI 第 2 輪審查通過，依組員 A 授權） |
+| 狀態 | 實作中：M1 已完成，等組員 A 試玩（核准：2026-11-22，AI 第 2 輪審查通過，依組員 A 授權） |
 | 負責組員 | 組員 A |
 | 撰寫 AI | Claude |
 | 建立日期 | 2026-11-22 |
@@ -82,6 +82,8 @@
 | `src/games/crown/TopDownWorld.h` | `TopDownWorld`（介面） | `virtual bool isBlocked(const Rect& feet, const TopDownCharacter& who) const = 0;` |
 | `src/games/crown/TopDownCharacter.h/.cpp` | `TopDownCharacter : Character` | 俯視角 8 向移動（面向取最後移動方向）+ 4 方向走路動畫 + 大招影格、軸分離滑牆碰撞、透明度、暈眩星星 |
 | `src/games/crown/CrownGame.h/.cpp` | `CrownGame : MiniGame, TopDownWorld` | **本計畫只做 stub**：草地 + 外框牆 + 兩名角色可走；除錯鍵 `1`/`2` 讓 P1/P2 直接獲勝（計畫 002 改寫） |
+
+> M1 實作時另加兩個小工具（不影響其他介面）：★ `src/core/AssetPaths.h`（`AssetPaths`：共用素材路徑常數集中一處，素材改名只改這裡）、★ `src/ui/UiDraw.h/.cpp`（`UiDraw`：描邊文字、背景圖填滿、面板等靜態繪圖函式）。
 
 > `TopDownCharacter`／`TopDownWorld` 依 `AGENTS.md`「只有一款小遊戲用到 → `src/games/<遊戲>/`」放在搶蝸牛殼資料夾；若之後 B 的大廳要讓角色走動，再走計畫流程搬到 `entities/`。
 
@@ -255,26 +257,23 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 
 ### 3.7 素材（來源均為 `reference/crown-cocos/assets/`）
 > **2026-11-22 變更**：素材改由主對話**直接匯入 main**（讓組員 B 也能用），本計畫實作時**不自行複製**，改為 `git merge main` 取得 `assets/`；下表為預期用途，**實際路徑以 main 上的檔案為準**，若不同則程式配合 main。
-| 新路徑 | 來源 | 用途 |
-|---|---|---|
-| `assets/images/ui/title_king_of_the_house.png` | `image/UI/King_of_the_House.png` | 封面標題圖 |
-| `assets/images/ui/menu_background.png` | `image/UI/mainmenu_background.png` | 封面背景（蝸牛殼房子） |
-| `assets/images/ui/button.png`、`button_hover.png`、`button_pressed.png` | `image/UI/button*.png` | 一般按鈕 |
-| `assets/images/ui/button_wide.png`、`button_wide_hover.png`、`button_wide_pressed.png` | `image/UI/button2*.png` | 寬按鈕 |
-| `assets/images/ui/select_background.png` | `image/UI/selectchara_bg.png` | 角色選擇背景 |
-| `assets/images/ui/text_box.png`、`arrow_decor.png` | `image/UI/` 同名 | 文字框、選角箭頭 |
-| `assets/images/ui/icon_dizzy.png`、`icon_speed_up.png`、`icon_slow.png`、`icon_blind.png`、`icon_time.png`、`icon_teleport.png` | `image/UI/dizzy.png` 等 | 狀態圖示 |
-| `assets/images/characters/<角色>/walk_<up\|down\|left\|right>_<0-3>.png` | 見下方對照（檔名 `方向.影格.0.png`，方向 0 上 1 下 2 左 3 右） | 走路 |
-| `assets/images/characters/<角色>/ult_<方向>_<0-3>.png` | 同上，`方向.影格.1.png` | 大招姿勢 |
-| `assets/fonts/cubic_11.ttf` | `image/UI/Cubic_11.ttf` | 中文像素字型 |
-| `assets/fonts/manaspace.ttf` | `image/UI/MANASPC.TTF` | 數字／英文 |
-| `assets/audio/bgm/menu.mp3`、`lobby.mp3`、`result.mp3` | `audio/bgm/bgm_menu1.mp3`、`bgm_menu2.mp3`、`bgm_gameover.mp3` | BGM |
-| `assets/audio/sfx/click.wav`、`select.wav` | `audio/sfx/sfx_click.wav`、`resources/audio/sfx/select.wav` | 按鈕音效 |
-| `assets/data/about.txt` | 自寫 | About 頁文字 |
-
-**角色圖對照（已確認，2026-11-22，見 `docs/design/crown.md`）**：`image/Conan` → `student`、`image/Angel` → `roachy`、`image/Heiji` → `bob`、`image/Kid` → `mystery`；`Kazuha`、`Conan/*.gif`、`character1/2` 不使用。只改檔名，不改內容。
-- `CREDITS.md`：角色、UI（按鈕、選角背景、狀態圖示）繪者填「吳是悅（已同意沿用，無限制）」；`King_of_the_House.png`、`mainmenu_background.png` 填「吳是悅；是否含 AI 生成待確認」；Cubic 11（ACh-K，SIL OFL 1.1）；Manaspace（codeman38，授權待確認）；BGM 與 `sfx_click.wav`、`select.wav`「來源待確認」。
-- 複製用 `cp` 指令只在本機執行一次，不寫成腳本、不 commit。
+**M1 實際使用的路徑（已對齊 main，2026-11-22；程式中集中在 `src/core/AssetPaths.h`）**
+| 路徑（相對 `assets/`） | 用途 |
+|---|---|
+| `images/ui/title_king_of_the_house.png` | 封面標題圖 |
+| `images/ui/mainmenu_background.png` | 封面背景（蝸牛殼房子），其他選單畫面也用暗化版本當背景 |
+| `images/ui/select_mode_title.png` | 模式選擇標題 |
+| `images/ui/character_select_background.png` | 角色選擇背景 |
+| `images/ui/button_red[_hover\|_pressed].png` | 一般按鈕（主選單、大廳、結算…） |
+| `images/ui/button_white[_hover\|_pressed].png` | 模式選擇按鈕 |
+| `images/ui/portraits/<角色>[_selected].png` | 選角卡頭像 |
+| `images/ui/icons/effect_dizzy.png` | 暈眩圖示（角色頭上） |
+| `images/characters/<角色>/walk_<up\|down\|left\|right>_<0-3>.png`、`ult_<方向>_<0-3>.png` | 走路、大招姿勢 |
+| `fonts/cubic_11.ttf`、`fonts/manaspace.ttf` | 中文像素字型、數字字型 |
+| `audio/bgm/menu_1.mp3`（標題、主選單）、`menu_2.mp3`（模式、大廳、選角）、`game_over.mp3`（結算） | BGM（見 R2） |
+| `audio/sfx/click.wav`、`select.wav` | 按鈕音效 |
+| `data/about.txt` | About 頁文字（本計畫自寫） |
+- 角色圖對照（Conan→student、Angel→roachy、Heiji→bob、Kid→mystery）與 `CREDITS.md` 由主對話匯入素材時處理。
 
 ### 3.8 畫面設計
 - **TitleScene**：`menu_background` 等比放大裁切填滿 1280×720；左半部放 `title_king_of_the_house`（約 380×380），其上用 Cubic 11 大字「清大宿舍抽籤季」（深色描邊）；底部閃爍「按任意鍵開始」。
@@ -346,12 +345,12 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 
 ## 6. 風險與待決問題
 - **R1 角色素材資料夾**：已確認（2026-11-22）使用 `Conan/Angel/Heiji/Kid` 的圖，改名為四位角色。
-- **R2 mp3 支援**：先測 `al_load_audio_stream` 讀 mp3；不支援則用 MSYS2 的 `ffmpeg` 在本機一次性轉 `.ogg`（不 commit 指令）。
+- **R2 mp3 支援**：**M1 實測確認 MSYS2 的 Allegro acodec 不支援 mp3**（只支援 ogg/opus/flac/wav），目前 BGM 無聲。`AudioManager::playBgm()` 在 mp3 載入失敗時會自動改試同名 `.ogg`，所以只要把 `assets/audio/bgm/*.mp3` 一次性轉成同名 `.ogg` 放進去即可，程式不用改（轉檔工具與是否保留 mp3 由組員 A／主對話決定，本機目前沒有 ffmpeg）。
 - **R3 Makefile shell 差異**：以 `SHELL := cmd.exe` 固定；兩種終端機都要測。
 - **R4 截圖存 backbuffer**：備案為離屏 bitmap（§3.6）。
 - **R5 鍵盤鬼鍵**：兩人同時按多鍵可能吃鍵；Demo 前實機測，必要時調整按鍵並同步 proposal §9。
 - **R6 共用介面與分工**：B 的 Settings、Leaderboard、Lobby、劇情、結局接在 `Scene`、`AudioManager`、`GameSession`、`StoryFlow`、`SceneFactory` 上。合併後這些 `.h` 要改需走計畫流程並在 PR 標註。**`StoryFlow` 的關卡順序由組員 A 維護，劇情與結局場景由組員 B 實作**——B 只需把 `StoryFlow` 中對應的 `PlaceholderScene` 換成自己的場景。
-- **R7 字型缺字**：選單文字限常用字，截圖驗收。
+- **R7 字型缺字**：選單文字限常用字，截圖驗收。**M1 實測：Cubic 11 沒有「瀅」字**，About 頁「林芷瀅」會顯示成「林芷」；待組員 A 決定（換字型、名字改用英文拼音，或接受）。
 - **R8 時程**：proposal §14 的對打核心（11/30 前）與半成品影片（12/14，拍對打）依賴計畫 003，由組員 A 親自做；本計畫先完成讓 003 有基礎可用。若 003 進度落後，半成品影片可能來不及，屬組員 A 的排程決定。
 
 ## 7. Demo 解說重點
