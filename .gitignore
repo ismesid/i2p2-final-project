@@ -1,0 +1,16 @@
+# 個人檔案（不共享）
+CLAUDE.local.md
+.claude/settings.local.json
+
+# 舊作參考（Cocos/TypeScript，只參考玩法，不可複製程式碼或素材）
+reference/
+
+# 執行時存檔
+save/
+
+# 建置產物
+*.exe
+*.o
+build/
+bin/
+obj/
