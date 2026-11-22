@@ -62,11 +62,11 @@ bool Game::init() {
 }
 
 // 素材路徑基準：找到含有 assets/ 的資料夾並切換過去
-// （從 repo 根目錄執行、或在 build/ 裡雙擊 game.exe 都能找到素材）
+// （從 repo 根目錄執行、在 build/ 或 build/debug/ 裡執行 game.exe 都能找到素材）
 void Game::setupAssetDirectory() {
     ALLEGRO_PATH* path = al_get_standard_path(ALLEGRO_RESOURCES_PATH);
     if (!path) return;
-    for (int tries = 0; tries < 2; tries++) {
+    for (int tries = 0; tries < 3; tries++) {
         ALLEGRO_PATH* probe = al_clone_path(path);
         al_append_path_component(probe, "assets");
         bool found = al_filename_exists(al_path_cstr(probe, ALLEGRO_NATIVE_PATH_SEP));
@@ -75,7 +75,7 @@ void Game::setupAssetDirectory() {
             al_change_directory(al_path_cstr(path, ALLEGRO_NATIVE_PATH_SEP));
             break;
         }
-        // 往上一層（build/ → 專案根目錄）
+        // 往上一層（build/debug/ → build/ → 專案根目錄）
         if (al_get_path_num_components(path) == 0) break;
         al_remove_path_component(path, -1);
     }
