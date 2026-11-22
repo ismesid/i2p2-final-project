@@ -18,7 +18,7 @@ const CharacterInfo& CharacterInfo::get(CharacterId id) {
                       "放木牆擋路，撞到者暈眩 1.5 秒", "丟原文書（飛行道具）"),
         CharacterInfo(CharacterId::Roachy, "roachy", "Roachy 蟑螂", "控場型",
                       "蓄力 1 秒後範圍吸人並暈眩", "範圍吸引對手到身邊"),
-        CharacterInfo(CharacterId::Bob, "bob", "Bob", "敏捷型",
+        CharacterInfo(CharacterId::Bob, "bob", "Bob", "射手型",
                       "5 秒內隱形並可瞬移 2 次", "瞬移到對手背後"),
         CharacterInfo(CharacterId::Mystery, "mystery", "Mystery 神秘人", "突進型",
                       "衝刺 300px，5 秒內可再按回到原位", "高速衝刺攻擊"),
