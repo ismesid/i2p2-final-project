@@ -1,0 +1,38 @@
+#pragma once
+
+#include "entities/CharacterInfo.h"
+
+#include <string>
+#include <utility>
+#include <vector>
+
+// 遊戲模式
+enum class GameMode { Story, Free };
+
+// 三款小遊戲
+enum class GameId { Crown, Fighting, Knitting };
+
+// 一場遊戲的結果種類（對戰：勝／敗／平手；合作：成功／失敗）
+enum class Outcome { P1Win, P2Win, Draw, CoopClear, CoopFail };
+
+// 一場小遊戲結束時交給結算畫面（與之後的排行榜）的資料
+struct GameResult {
+    GameId game = GameId::Crown;
+    Outcome outcome = Outcome::Draw;
+    CharacterId p1Char = CharacterId::Student;
+    CharacterId p2Char = CharacterId::Roachy;
+    double elapsedSeconds = 0;   // 排行榜：搶蝸牛殼最快獲勝時間
+    int score = 0;               // 排行榜：織圍巾分數
+    // 結算畫面顯示用的「標籤, 數值」，例如 {"P1 持有秒數", "30.0"}
+    std::vector<std::pair<std::string, std::string>> stats;
+};
+
+// 跨場景共用的資料（模式、選了哪個角色、故事進度、最近一場結果）
+struct GameSession {
+    GameMode mode = GameMode::Free;
+    CharacterId p1Char = CharacterId::Student;
+    CharacterId p2Char = CharacterId::Roachy;
+    GameId currentGame = GameId::Crown;
+    int storyStep = 0;           // StoryFlow 使用
+    GameResult lastResult;
+};

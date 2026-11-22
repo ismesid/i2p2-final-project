@@ -1,0 +1,122 @@
+#include "ui/PauseMenu.h"
+
+#include "core/AssetPaths.h"
+#include "core/AudioManager.h"
+#include "core/Game.h"
+#include "core/InputManager.h"
+#include "core/ResourceManager.h"
+#include "ui/UiDraw.h"
+
+#include <allegro5/allegro_primitives.h>
+
+#include <cmath>
+
+namespace {
+const float PANEL_W = 520;
+const float PANEL_H = 460;
+const float PANEL_X = (Game::SCREEN_W - PANEL_W) / 2;
+const float PANEL_Y = (Game::SCREEN_H - PANEL_H) / 2;
+const float ROW_H = 64;
+const float FIRST_ROW_Y = PANEL_Y + 110;
+}  // namespace
+
+PauseMenu::PauseMenu(const std::string& exitLabel) : exitText(exitLabel) {}
+
+void PauseMenu::open() { selected = RESUME; }
+
+Rect PauseMenu::itemRect(int index) const {
+    return Rect(PANEL_X + 40, FIRST_ROW_Y + index * ROW_H, PANEL_W - 80, ROW_H - 10);
+}
+
+void PauseMenu::changeVolume(int item, int step, AudioManager& audio) {
+    // 以 10% 為一格，四捨五入避免小數誤差
+    if (item == BGM) {
+        double v = std::round(audio.bgmVolume() * 10 + step) / 10.0;
+        audio.setBgmVolume(v);
+    } else if (item == SFX) {
+        double v = std::round(audio.sfxVolume() * 10 + step) / 10.0;
+        audio.setSfxVolume(v);
+        audio.playSfx(AssetPaths::SFX_SELECT);   // 讓玩家聽到新的音效音量
+    }
+}
+
+PauseMenu::Result PauseMenu::update(const InputManager& input, AudioManager& audio) {
+    if (input.menuUp()) selected = (selected + ITEM_COUNT - 1) % ITEM_COUNT;
+    if (input.menuDown()) selected = (selected + 1) % ITEM_COUNT;
+    if (input.menuLeft()) changeVolume(selected, -1, audio);
+    if (input.menuRight()) changeVolume(selected, 1, audio);
+
+    // 滑鼠
+    int hovered = -1;
+    for (int i = 0; i < ITEM_COUNT; i++) {
+        if (itemRect(i).contains(input.mouseX(), input.mouseY())) hovered = i;
+    }
+    if (input.mouseMoved() && hovered >= 0) selected = hovered;
+    if (input.mouseClicked() && hovered >= 0) {
+        selected = hovered;
+        if (hovered == BGM || hovered == SFX) {
+            // 點左半邊減少、右半邊增加
+            Rect r = itemRect(hovered);
+            changeVolume(hovered, input.mouseX() < r.center().x ? -1 : 1, audio);
+            return Result::None;
+        }
+    }
+
+    bool confirm = input.menuConfirm() || (input.mouseClicked() && hovered >= 0);
+    if (!confirm) return Result::None;
+    audio.playSfx(AssetPaths::SFX_CLICK);
+    switch (selected) {
+    case RESUME: return Result::Resume;
+    case RESTART: return Result::Restart;
+    case EXIT: return Result::Exit;
+    default: return Result::None;   // 音量列按確認不做事
+    }
+}
+
+void PauseMenu::draw(ResourceManager& resources, const AudioManager& audio) const {
+    // 全畫面半透明黑色遮罩 + 中間面板
+    al_draw_filled_rectangle(0, 0, Game::SCREEN_W, Game::SCREEN_H, al_premul_rgba(0, 0, 0, 128));
+    UiDraw::panel(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, al_premul_rgba(40, 28, 24, 235), al_map_rgb(230, 190, 120));
+
+    ALLEGRO_FONT* titleFont = resources.font(AssetPaths::FONT_NUMBER, 36);
+    ALLEGRO_FONT* font = resources.font(AssetPaths::FONT_NUMBER, 24);
+    ALLEGRO_COLOR white = al_map_rgb(255, 245, 225);
+    ALLEGRO_COLOR gold = al_map_rgb(255, 210, 90);
+    ALLEGRO_COLOR dark = al_map_rgb(30, 15, 10);
+
+    UiDraw::outlinedText(titleFont, gold, dark, Game::SCREEN_W / 2.0f, PANEL_Y + 30, ALLEGRO_ALIGN_CENTRE, "Paused");
+
+    for (int i = 0; i < ITEM_COUNT; i++) {
+        Rect r = itemRect(i);
+        bool isSel = (i == selected);
+        if (isSel) {
+            al_draw_filled_rounded_rectangle(r.x, r.y, r.right(), r.bottom(), 8, 8, al_premul_rgba(255, 220, 140, 60));
+            al_draw_rounded_rectangle(r.x, r.y, r.right(), r.bottom(), 8, 8, gold, 2);
+        }
+        ALLEGRO_COLOR c = isSel ? gold : white;
+        float textY = r.y + r.h / 2 - al_get_font_line_height(font) / 2.0f;
+
+        std::string label;
+        switch (i) {
+        case RESUME: label = "Resume"; break;
+        case RESTART: label = "Restart"; break;
+        case BGM: label = "Music Volume"; break;
+        case SFX: label = "Sound Volume"; break;
+        default: label = exitText; break;
+        }
+
+        if (i == BGM || i == SFX) {
+            // 音量列：左邊文字、右邊「◀ 70% ▶」（三角形用畫的，字型不一定有符號）
+            double vol = (i == BGM) ? audio.bgmVolume() : audio.sfxVolume();
+            UiDraw::outlinedText(font, c, dark, r.x + 20, textY, ALLEGRO_ALIGN_LEFT, label);
+            std::string percent = std::to_string(static_cast<int>(std::round(vol * 100))) + "%";
+            float cx = r.right() - 100;
+            float cy = r.y + r.h / 2;
+            UiDraw::outlinedText(font, c, dark, cx, textY, ALLEGRO_ALIGN_CENTRE, percent);
+            al_draw_filled_triangle(cx - 70, cy, cx - 56, cy - 10, cx - 56, cy + 10, c);
+            al_draw_filled_triangle(cx + 70, cy, cx + 56, cy - 10, cx + 56, cy + 10, c);
+        } else {
+            UiDraw::outlinedText(font, c, dark, r.center().x, textY, ALLEGRO_ALIGN_CENTRE, label);
+        }
+    }
+}
