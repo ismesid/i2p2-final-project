@@ -5,6 +5,7 @@
 struct AssetPaths {
     // 字型
     static constexpr const char* FONT_CHINESE = "assets/fonts/cubic_11.ttf";
+    static constexpr const char* FONT_CHINESE_FALLBACK = "assets/fonts/noto_sans_tc_fallback.ttf";
     static constexpr const char* FONT_NUMBER = "assets/fonts/manaspace.ttf";
 
     // 介面圖片

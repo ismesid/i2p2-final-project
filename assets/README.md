@@ -51,3 +51,5 @@
 
 ## fonts/
 `cubic_11.ttf`（俐方體 11 號，中文像素字型）、`manaspace.ttf`（英數像素字型）
+
+`noto_sans_tc_fallback.ttf`（Noto Sans TC Regular 的「瀅」字子集，已校正垂直位置以配合 Cubic 11）。授權為 SIL Open Font License 1.1，完整授權收錄於 [noto_sans_tc_ofl.txt](fonts/noto_sans_tc_ofl.txt)。[Google Fonts 字型來源](https://github.com/google/fonts/tree/main/ofl/notosanstc)

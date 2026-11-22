@@ -272,7 +272,7 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 | `images/ui/icons/effect_dizzy.png` | 暈眩圖示（角色頭上） |
 | `images/characters/<角色>/walk_<up\|down\|left\|right>_<0-3>.png`、`ult_<方向>_<0-3>.png` | 走路、大招姿勢 |
 | `fonts/cubic_11.ttf`、`fonts/manaspace.ttf` | 中文像素字型、數字字型 |
-| `audio/bgm/menu_1.mp3`（標題、主選單）、`menu_2.mp3`（模式、大廳、選角）、`game_over.mp3`（結算） | BGM（見 R2） |
+| `audio/bgm/menu_1.ogg`（標題、主選單）、`menu_2.ogg`（模式、大廳、選角）、`game_over.ogg`（結算） | BGM（見 R2） |
 | `audio/sfx/click.wav`、`select.wav` | 按鈕音效 |
 | `data/about.txt` | About 頁文字（本計畫自寫） |
 - 角色圖對照（Conan→student、Angel→roachy、Heiji→bob、Kid→mystery）與 `CREDITS.md` 由主對話匯入素材時處理。
@@ -347,12 +347,12 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 
 ## 6. 風險與待決問題
 - **R1 角色素材資料夾**：已確認（2026-11-22）使用 `Conan/Angel/Heiji/Kid` 的圖，改名為四位角色。
-- **R2 mp3 支援**：**M1 實測確認 MSYS2 的 Allegro acodec 不支援 mp3**（只支援 ogg/opus/flac/wav），目前 BGM 無聲。`AudioManager::playBgm()` 在 mp3 載入失敗時會自動改試同名 `.ogg`，所以只要把 `assets/audio/bgm/*.mp3` 一次性轉成同名 `.ogg` 放進去即可，程式不用改（轉檔工具與是否保留 mp3 由組員 A／主對話決定，本機目前沒有 ffmpeg）。
+- **R2 mp3 支援**：M1 實測確認 MSYS2 的 Allegro acodec 無法讀取 mp3。BGM 素材已轉成 Ogg，選單、大廳及結算直接讀取 `.ogg`。
 - **R3 Makefile shell 差異**：以 `SHELL := cmd.exe` 固定；兩種終端機都要測。
 - **R4 截圖存 backbuffer**：備案為離屏 bitmap（§3.6）。
 - **R5 鍵盤鬼鍵**：兩人同時按多鍵可能吃鍵；Demo 前實機測，必要時調整按鍵並同步 proposal §9。
 - **R6 共用介面與分工**：B 的 Settings、Leaderboard、Lobby、劇情、結局接在 `Scene`、`AudioManager`、`GameSession`、`StoryFlow`、`SceneFactory` 上。合併後這些 `.h` 要改需走計畫流程並在 PR 標註。**`StoryFlow` 的關卡順序由組員 A 維護，劇情與結局場景由組員 B 實作**——B 只需把 `StoryFlow` 中對應的 `PlaceholderScene` 換成自己的場景。
-- **R7 字型缺字**：選單文字限常用字，截圖驗收。**M1 實測：Cubic 11 沒有「瀅」字**，About 頁「林芷瀅」會顯示成「林芷」；待組員 A 決定（換字型、名字改用英文拼音，或接受）。
+- **R7 字型缺字**：組員 A 核准新增 Noto Sans TC 備用字型（只含「瀅」）。`ResourceManager` 透過 Allegro 的備用字型功能補字，路徑常數新增於共用標頭 ★ `src/core/AssetPaths.h`。以 About 頁「林芷瀅」截圖驗收。
 - **R8 時程**：proposal §14 的對打核心（11/30 前）與半成品影片（12/14，拍對打）依賴計畫 003，由組員 A 親自做；本計畫先完成讓 003 有基礎可用。若 003 進度落後，半成品影片可能來不及，屬組員 A 的排程決定。
 
 ## 7. Demo 解說重點

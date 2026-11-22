@@ -1,5 +1,7 @@
 #include "core/ResourceManager.h"
 
+#include "core/AssetPaths.h"
+
 #include <allegro5/allegro_ttf.h>
 
 #include <cstdio>
@@ -33,6 +35,9 @@ ALLEGRO_FONT* ResourceManager::font(const std::string& path, int size) {
     if (!f) {
         std::fprintf(stderr, "[ResourceManager] 找不到字型：%s，改用內建字型\n", path.c_str());
         f = al_create_builtin_font();
+    } else if (path == AssetPaths::FONT_CHINESE) {
+        // Cubic 11 缺少的字，由相同大小的備用字型補上。
+        al_set_fallback_font(f, font(AssetPaths::FONT_CHINESE_FALLBACK, size));
     }
     fonts[key] = f;
     return f;
