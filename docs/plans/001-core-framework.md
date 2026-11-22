@@ -2,11 +2,11 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 審查中（組員 A 授權：本計畫經獨立 AI 審查通過即視為核准（2026-11-22）） |
+| 狀態 | 已核准（2026-11-22，AI 第 2 輪審查通過，依組員 A 授權） |
 | 負責組員 | 組員 A |
 | 撰寫 AI | Claude |
 | 建立日期 | 2026-11-22 |
-| 核准日期 | （審查通過時填入：日期 + 「依組員 A 2026-11-22 對話授權」） |
+| 核准日期 | 2026-11-22（依組員 A 2026-11-22 對話授權：獨立 AI 審查通過即視為核准；第 2 輪判定通過） |
 | 對應 proposal 章節 | §3 模式與流程、§4 角色（共用基底）、§8 系統功能、§9 操作方式、§10 程式架構 |
 | 修訂 | v2（2026-11-22）：依第 1 輪審查修改，回覆見文末 |
 
@@ -54,7 +54,7 @@
 | ★ `src/core/Scene.h/.cpp` | `Scene`（抽象） | `onEnter/onExit/update(dt)/draw()`；`applyDebugOption(key,value)` 預設空實作 |
 | ★ `src/core/SceneManager.h/.cpp` | `SceneManager` | `changeScene(unique_ptr<Scene>)` **只記錄下一個場景**，等目前 `update()` 跑完才換；正常模式 0.3 秒淡出 → 換 → 0.3 秒淡入，轉場中不更新場景 |
 | ★ `src/core/MiniGame.h/.cpp` | `MiniGame : Scene`（抽象） | 三款小遊戲共同父類別：ESC 開關 `PauseMenu`、暫停時不呼叫 `updateGame`；`finish(GameResult)` 存結果並切到 `ResultScene`；純虛擬 `updateGame/drawGame` |
-| ★ `src/core/InputManager.h/.cpp` | `InputManager` | 鍵盤事件 → 按鍵狀態；`isDown(player, Action)`、`wasPressed(player, Action)`（可同時查不同 Action，支援 003 的組合鍵）；`menuUp/Down/Left/Right/Confirm()`、`backPressed()`；滑鼠位置與點擊；`injectKey()` 給模擬輸入；`setRealInputEnabled(false)` 給截圖模式 |
+| ★ `src/core/InputManager.h/.cpp` | `InputManager` | 鍵盤事件 → 按鍵狀態；`isDown(player, Action)`、`wasPressed(player, Action)`（可同時查不同 Action，支援 003 的組合鍵）；`menuUp/Down/Left/Right/Confirm()`、`backPressed()`；滑鼠位置與點擊；`injectKey()` 給模擬輸入；`setRealInputEnabled(false)` 給截圖模式；`wasKeyPressed(int allegroKeycode)`（**僅除錯用**，例如 stub 的 `1`／`2` 鍵，003 測試也可用） |
 | ★ `src/core/ResourceManager.h/.cpp` | `ResourceManager` | `bitmap(path)`、`font(path,size)`、`sample(path)`（音效），`std::map` 快取，解構時釋放 |
 | ★ `src/core/AudioManager.h/.cpp` | `AudioManager` | `playBgm(path)`（`al_load_audio_stream` 串流、循環、同首不重播）、`stopBgm()`、`playSfx(path, gainScale)`、`setBgmVolume/bgmVolume()`、`setSfxVolume/sfxVolume()`（0~1，給 B 的 Settings 讀寫） |
 | ★ `src/core/GameSession.h` | `GameMode`、`GameId`、`Outcome`（enum）、`GameResult`、`GameSession`（struct） | 跨場景資料，見 §3.3 |
@@ -71,8 +71,8 @@
 | `src/scenes/ResultScene.h/.cpp` | `ResultScene` | 共用結算，依 `Outcome` 顯示（§3.8）；Restart / 下一關（故事）或回大廳（自由）/ 主選單 |
 | ★ `src/ui/Button.h/.cpp` | `Button` | 矩形 + 文字 + 三態底圖（normal/hover/pressed）+ 可停用（灰色）；`contains(x,y)` |
 | ★ `src/ui/ButtonMenu.h/.cpp` | `ButtonMenu` | 一組按鈕的鍵盤（上下＋確認）與滑鼠操作，回傳被選中的索引；跳過停用按鈕 |
-| ★ `src/ui/PauseMenu.h/.cpp` | `PauseMenu` | 遮罩 + 繼續 / 重新開始 / BGM 音量 ◀▶ / 音效音量 ◀▶ / 回大廳或主選單（依模式） |
-| ★ `src/entities/GameObject.h/.cpp` | `GameObject`（抽象） | 位置 `pos`（腳底點）、`alive`、`update/draw` 純虛擬、`sortY()` |
+| ★ `src/ui/PauseMenu.h/.cpp` | `PauseMenu` | 遮罩 + 繼續 / 重新開始 / BGM 音量 ◀▶ / 音效音量 ◀▶ / 回大廳或主選單（依模式）；**暫停選單開著時按 ESC ＝ 繼續**（由 `MiniGame` 統一處理，`PauseMenu` 本身不讀 ESC） |
+| ★ `src/entities/GameObject.h/.cpp` | `GameObject`（抽象） | 位置 `pos`（腳底點，**protected**，外部用 public `position()`／`setPosition()`）、`alive`（`isAlive()`／`kill()`）、`update/draw` 純虛擬、`sortY()` |
 | ★ `src/entities/Character.h/.cpp` | `Character : GameObject`（抽象） | 見 §3.3 |
 | ★ `src/entities/Skill.h/.cpp` | `Skill`（抽象） | 見 §3.3 |
 | ★ `src/entities/StatusEffect.h` | `StatusType`（enum）、`StatusEffect`（struct） | 只放通用種類：`SpeedUp`、`SlowDown`、`Blind`、`Invisible`；欄位：種類、來源字串、剩餘秒數、數值 |
@@ -247,12 +247,14 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 ```
 - **可重現性**：截圖模式**不註冊鍵盤與滑鼠事件來源**（`setRealInputEnabled(false)`），真實游標位置與按鍵都不影響畫面；只吃 `--input`。亂數固定種子；音量設 0；跳過淡入淡出（`changeScene` 仍延後到該幀 update 結束後才換）。
 - `tap` 定義：第 f 幀開頭按下、第 f+1 幀開頭放開（`wasPressed` 在第 f 幀為真）。
+- **`applyDebugOption()` 呼叫時機**：截圖模式依序「建構場景 → `onEnter()` → 依命令列順序呼叫每個 `--set` 的 `applyDebugOption()` → 開始第 1 幀」。因此各小遊戲**在建構子建立遊戲物件**（`onEnter()` 只負責 BGM 等不會覆蓋狀態的事），除錯設定不會被初始化蓋掉。暫停選單「重新開始」重建場景時**不重套**除錯設定。
 - 每幀依序：套用該幀的模擬輸入 → update → draw →（若是要存的幀）`al_save_bitmap()` → `al_flip_display()`。**存檔一定在 flip 之前**。截圖模式不等 timer，盡快跑完。
 - 若 backbuffer 存檔失敗或全黑：截圖模式改為先畫到 1280×720 離屏 bitmap，再存該 bitmap 並貼到 backbuffer。
 - 存完最後一幀即結束，回傳碼 0；參數錯誤時印出用法、回傳碼 1。
 - `result` 場景的 `--set`：`outcome=p1win|p2win|draw|coopclear|coopfail`、`game=crown|fighting|knitting`。
 
-### 3.7 素材（本計畫複製；來源均為 `reference/crown-cocos/assets/`）
+### 3.7 素材（來源均為 `reference/crown-cocos/assets/`）
+> **2026-11-22 變更**：素材改由主對話**直接匯入 main**（讓組員 B 也能用），本計畫實作時**不自行複製**，改為 `git merge main` 取得 `assets/`；下表為預期用途，**實際路徑以 main 上的檔案為準**，若不同則程式配合 main。
 | 新路徑 | 來源 | 用途 |
 |---|---|---|
 | `assets/images/ui/title_king_of_the_house.png` | `image/UI/King_of_the_House.png` | 封面標題圖 |
@@ -484,6 +486,10 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 
 #### 意見
 1. 🟡 **`applyDebugOption()` 的呼叫時機沒寫**（§3.1 `Scene`、§3.6）。002 的 `--set holder=1`、`p1pos=`、`spawnitem=` 都必須在場景物件建立**之後**套用，且不能被 `onEnter()` 的初始化蓋掉；另外 PauseMenu「重新開始」重建場景時，這些除錯設定要不要保留也要決定。建議在 §3.6 寫明：截圖模式「建構場景 → `onEnter()` → 依序呼叫 `applyDebugOption()` → 開始第 1 幀」，且各小遊戲在建構子（不是 `onEnter`）建立物件；重新開始時不重套除錯設定。
+   - **回覆**：已修改（§3.6）：截圖模式依序「建構場景 → `onEnter()` → 依序 `applyDebugOption()` → 第 1 幀」；小遊戲在建構子建立物件；重新開始不重套除錯設定。
 2. 🟡 **stub 的除錯鍵 `1`／`2` 讀不到**（§3.1 `CrownGame`、§3.5）。`InputManager` 只提供 Up/Down/Left/Right/Action1–3 與選單查詢，沒有查原始按鍵的函式；之後再加就要改 ★ `InputManager.h`。建議現在就在介面加一個 `bool wasKeyPressed(int allegroKeycode) const`（註明「僅除錯用」），003 測試時也用得到。
+   - **回覆**：已修改（§3.1 `InputManager`）：新增 `wasKeyPressed(int allegroKeycode)`，註明僅除錯用。
 3. 🟢 `GameObject::pos` 的存取權限沒寫。002 的技能要移動擁有者與對手（衝刺、瞬移、吸附、`TeleportEffect`），建議寫明 `pos` 為 protected 並提供 public `position()`／`setPosition()`，維持 §3.2「封裝」的說法。
+   - **回覆**：已修改（§3.1 `GameObject`）：`pos` 為 protected，提供 public `position()`／`setPosition()`；`alive` 以 `isAlive()`／`kill()` 存取。
 4. 🟢 §3.5 寫「選單中 ESC 返回上一頁」，`MiniGame` 又是「ESC 開關 PauseMenu」，暫停選單內的 ESC 行為（＝繼續）可在 §3.1 `PauseMenu` 補一句，避免實作時兩邊各自處理。
+   - **回覆**：已修改（§3.1 `PauseMenu`）：暫停選單開著時 ESC＝繼續，由 `MiniGame` 統一處理。
