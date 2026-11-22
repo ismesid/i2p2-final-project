@@ -1,7 +1,7 @@
 # 素材總覽（assets/）
 
 > 素材來源與授權見 `CREDITS.md`。新增素材請依 `AGENTS.md` 命名規則（小寫英文 + 底線，無空白／中文），並登記 CREDITS。
-> 2026-11-22 自《King of the House》（林芷瀅舊作）匯入「實際有被使用」的素材；舊作中與名偵探柯南相關的同人圖、第三方圖片、未使用的檔案**沒有**匯入。
+> 2026-11-22 自《King of the House》（林芷瀅舊作）匯入「實際有被使用」的素材；舊作中唯一未匯入的「有使用」素材是 `about.0.1.png`（怪盜基德同人頭像，柯南版權角色）；舊作未使用的檔案也沒有匯入。
 
 ## images/characters/
 | 資料夾 | 內容 | 檔名規則 |
@@ -22,7 +22,7 @@
 | `panel_settings.png`、`text_box.png` | 面板、對話框底 |
 | `button_red*.png`、`button_white*.png`、`button_old*.png` | 三種按鈕（一般／hover／pressed） |
 | `arrow_decor.png` | 選擇箭頭 |
-| `text_menu*.png`、`text_exit*.png`、`text_victory.png`、`text_defeat.png` | 文字圖 |
+| `text_menu*.png`、`text_exit*.png`、`text_victory.png`、`text_defeat.png`、`text_login.png` | 文字圖 |
 | `portraits/<角色>.png`、`portraits/<角色>_selected.png` | 角色頭像（選角、HUD） |
 | `icons/effect_*.png` | 狀態效果圖示：blind（視野縮小）、dizzy（暈眩）、slow、speed_up、teleport、time_plus |
 | `icons/skill_*.png` | 4 角色大招圖示 |
@@ -37,14 +37,15 @@
 | 資料夾 | 內容 |
 |---|---|
 | `rooftop/` | 清大宿舍屋頂：`rooftop_full.png`（整張 2048×1152 已拼好的地圖）、各圖塊（牆、女兒牆、地板、陰影、樓梯）、`tileset_sheet_reference.png`（圖塊總表，參考用） |
-| `campus/` | 舊作戶外校園地圖素材（草地背景 4096×2304、湖、橋、大禮堂、樹、石頭、柵欄…），可給對打「成功湖畔」或大廳使用 |
+| `campus/` | 舊作戶外校園地圖素材（草地背景 4096×2304、湖、橋、大禮堂、樹、石頭、柵欄、`house.png` 小屋…），可給對打「成功湖畔」或大廳使用 |
 
 ## audio/
+> BGM 一律用 `.ogg`（MSYS2 的 Allegro 不支援 mp3）。舊作 mp3 已用 ffmpeg 轉成 ogg（品質 q4）。
 | 檔案 | 用途 |
 |---|---|
-| `bgm/menu_1.mp3`、`bgm/menu_2.mp3` | 選單／大廳 |
-| `bgm/crown_game.mp3` | 搶蝸牛殼遊戲中 |
-| `bgm/game_over.mp3` | 結算 |
+| `bgm/menu_1.ogg`、`bgm/menu_2.ogg` | 選單／大廳 |
+| `bgm/crown_game.ogg` | 搶蝸牛殼遊戲中 |
+| `bgm/game_over.ogg` | 結算 |
 | `sfx/click.wav`、`click_scifi.wav`、`select.wav` | UI |
 | `sfx/footstep.wav`、`skill_boost.wav`、`punch.wav`、`dog_bark.wav`、`taunt.wav` | 遊戲音效 |
 
