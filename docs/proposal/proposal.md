@@ -6,19 +6,14 @@
 - **組員**：113034038 林芷瀅、112022145 黃昱僖
 - **類型**：雙人同機（共用一個鍵盤）小遊戲合集，C++17 + Allegro 5
 - **故事**：傳說擁有「魔幻蝸牛殼」的人保證抽中宿舍，兩名學生為它展開三場比賽。
-- **素材**：角色與地圖沿用林芷瀅舊作（Cocos Creator）中吳是悅繪製的素材，已取得繪者同意並經助教確認；程式全部以 C++ 重寫。
 
 ## 1. 遊戲架構
 
 ![遊戲架構](images/architecture.png)
 
-<img src="images/screenshot_menu.png" width="49%"> <img src="images/screenshot_lobby.png" width="49%">
-
-*遊戲截圖：主選單、自由模式大廳*
-
 ## 2. 角色（4 位，三款遊戲共用）
 
-<img src="images/screenshot_charselect.png" width="70%">
+<img src="images/characters_concept.png" width="80%">
 
 | 角色 | 搶蝸牛殼大招 | 對打技能 |
 |---|---|---|
@@ -29,9 +24,9 @@
 
 ## 3. 小遊戲一：搶蝸牛殼（俯視角）
 
-<img src="images/screenshot_crown.png" width="70%">
+<img src="images/crown_concept.png" width="70%">
 
-*遊戲截圖：左右分割畫面，各自跟隨 P1、P2*
+*概念圖：左右分割畫面，各自跟隨 P1、P2*
 
 - **玩法**：在校園地圖（小屋、湖與橋、宿舍屋頂、禮堂）搶一顆蝸牛殼，碰到持有者就能搶走。
 - **獲勝**：先累積持有 **30 秒**者獲勝。
