@@ -78,13 +78,13 @@ void PauseMenu::draw(ResourceManager& resources, const AudioManager& audio) cons
     al_draw_filled_rectangle(0, 0, Game::SCREEN_W, Game::SCREEN_H, al_premul_rgba(0, 0, 0, 128));
     UiDraw::panel(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, al_premul_rgba(40, 28, 24, 235), al_map_rgb(230, 190, 120));
 
-    ALLEGRO_FONT* titleFont = resources.font(AssetPaths::FONT_CHINESE, 44);
-    ALLEGRO_FONT* font = resources.font(AssetPaths::FONT_CHINESE, 30);
+    ALLEGRO_FONT* titleFont = resources.font(AssetPaths::FONT_NUMBER, 36);
+    ALLEGRO_FONT* font = resources.font(AssetPaths::FONT_NUMBER, 24);
     ALLEGRO_COLOR white = al_map_rgb(255, 245, 225);
     ALLEGRO_COLOR gold = al_map_rgb(255, 210, 90);
     ALLEGRO_COLOR dark = al_map_rgb(30, 15, 10);
 
-    UiDraw::outlinedText(titleFont, gold, dark, Game::SCREEN_W / 2.0f, PANEL_Y + 30, ALLEGRO_ALIGN_CENTRE, "暫停");
+    UiDraw::outlinedText(titleFont, gold, dark, Game::SCREEN_W / 2.0f, PANEL_Y + 30, ALLEGRO_ALIGN_CENTRE, "Paused");
 
     for (int i = 0; i < ITEM_COUNT; i++) {
         Rect r = itemRect(i);
@@ -98,10 +98,10 @@ void PauseMenu::draw(ResourceManager& resources, const AudioManager& audio) cons
 
         std::string label;
         switch (i) {
-        case RESUME: label = "繼續"; break;
-        case RESTART: label = "重新開始"; break;
-        case BGM: label = "音樂音量"; break;
-        case SFX: label = "音效音量"; break;
+        case RESUME: label = "Resume"; break;
+        case RESTART: label = "Restart"; break;
+        case BGM: label = "Music Volume"; break;
+        case SFX: label = "Sound Volume"; break;
         default: label = exitText; break;
         }
 

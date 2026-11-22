@@ -50,22 +50,22 @@ bool SceneFactory::isAvailable(GameId id) { return id == GameId::Crown; }
 
 std::string SceneFactory::gameName(GameId id) {
     switch (id) {
-    case GameId::Crown: return "搶蝸牛殼";
-    case GameId::Fighting: return "蝸牛殼保衛戰";
-    case GameId::Knitting: return "寒冬織圍巾";
+    case GameId::Crown: return "Snail Scramble";
+    case GameId::Fighting: return "Shell Showdown";
+    case GameId::Knitting: return "Winter Knitting";
     }
     return "";
 }
 
 std::unique_ptr<Scene> SceneFactory::createSettings(Game& game) {
-    return std::make_unique<PlaceholderScene>(game, "設定", "音量設定與存檔由組員 B 實作。\n（遊戲中可按 ESC 在暫停選單調整音量）",
+    return std::make_unique<PlaceholderScene>(game, "Settings", "音量設定與存檔由組員 B 實作。\n（遊戲中可按 ESC 在暫停選單調整音量）",
                                               [&game]() {
                                                   game.scenes().changeScene(std::make_unique<MainMenuScene>(game));
                                               });
 }
 
 std::unique_ptr<Scene> SceneFactory::createLeaderboard(Game& game, bool backToLobby) {
-    return std::make_unique<PlaceholderScene>(game, "排行榜", "排行榜由組員 B 實作。", [&game, backToLobby]() {
+    return std::make_unique<PlaceholderScene>(game, "Leaderboard", "排行榜由組員 B 實作。", [&game, backToLobby]() {
         if (backToLobby) {
             game.scenes().changeScene(std::make_unique<LobbyScene>(game));
         } else {

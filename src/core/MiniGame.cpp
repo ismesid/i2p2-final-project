@@ -9,7 +9,7 @@
 #include <memory>
 
 MiniGame::MiniGame(Game& game, GameId id)
-    : Scene(game), id(id), pauseMenu(game.session().mode == GameMode::Story ? "回主選單" : "回大廳") {}
+    : Scene(game), id(id), pauseMenu(game.session().mode == GameMode::Story ? "Main Menu" : "Back to Lobby") {}
 
 void MiniGame::update(double dt) {
     if (finished) return;

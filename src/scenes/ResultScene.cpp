@@ -25,9 +25,9 @@ bool isVersus(Outcome o) { return o == Outcome::P1Win || o == Outcome::P2Win; }
 
 ResultScene::ResultScene(Game& game) : Scene(game), result(game.session().lastResult) {
     bool story = game.session().mode == GameMode::Story;
-    menu.addButton(Button(Rect(170, 600, 280, 84), "再玩一次", ButtonStyle::Red));
-    menu.addButton(Button(Rect(500, 600, 280, 84), story ? "下一關" : "回大廳", ButtonStyle::Red));
-    menu.addButton(Button(Rect(830, 600, 280, 84), "主選單", ButtonStyle::Red));
+    menu.addButton(Button(Rect(170, 600, 280, 84), "Restart", ButtonStyle::Red));
+    menu.addButton(Button(Rect(500, 600, 280, 84), story ? "Next Stage" : "Back to Lobby", ButtonStyle::Red));
+    menu.addButton(Button(Rect(830, 600, 280, 84), "Main Menu", ButtonStyle::Red));
     setupCharacters();
 }
 
@@ -85,11 +85,11 @@ void ResultScene::update(double dt) {
 
 std::string ResultScene::headline() const {
     switch (result.outcome) {
-    case Outcome::P1Win: return "P1 獲勝！";
-    case Outcome::P2Win: return "P2 獲勝！";
-    case Outcome::Draw: return "平手！";
-    case Outcome::CoopClear: return "合作成功！";
-    case Outcome::CoopFail: return "合作失敗……";
+    case Outcome::P1Win: return "P1 Wins!";
+    case Outcome::P2Win: return "P2 Wins!";
+    case Outcome::Draw: return "Draw!";
+    case Outcome::CoopClear: return "Co-op Clear!";
+    case Outcome::CoopFail: return "Co-op Failed";
     }
     return "";
 }
@@ -107,10 +107,10 @@ void ResultScene::draw() {
     ResourceManager& res = game.resources();
     UiDraw::coverScreen(res.bitmap(AssetPaths::MENU_BACKGROUND), al_map_rgba_f(0.45f, 0.45f, 0.5f, 1));
 
-    ALLEGRO_FONT* big = res.font(AssetPaths::FONT_CHINESE, 72);
+    ALLEGRO_FONT* big = res.font(AssetPaths::FONT_NUMBER, 48);
     ALLEGRO_COLOR gold = al_map_rgb(255, 215, 90);
     UiDraw::outlinedText(big, gold, al_map_rgb(50, 20, 10), Game::SCREEN_W / 2.0f, 30, ALLEGRO_ALIGN_CENTRE,
-                         SceneFactory::gameName(result.game) + "　" + headline(), 4);
+                         SceneFactory::gameName(result.game) + " - " + headline(), 4);
 
     // 角色
     if (isVersus(result.outcome)) {
@@ -125,9 +125,9 @@ void ResultScene::draw() {
         drawCharacter(winner, frame, x, FEET_Y, false);
         drawCharacter(loser, nullptr, LOSER_X, FEET_Y, true);
 
-        ALLEGRO_FONT* tag = res.font(AssetPaths::FONT_CHINESE, 30);
+        ALLEGRO_FONT* tag = res.font(AssetPaths::FONT_NUMBER, 24);
         UiDraw::outlinedText(tag, gold, al_map_rgb(20, 10, 0), x, FEET_Y + 6, ALLEGRO_ALIGN_CENTRE,
-                             p1Won ? "P1 勝利" : "P2 勝利", 2);
+                             p1Won ? "P1 Wins" : "P2 Wins", 2);
         UiDraw::outlinedText(tag, al_map_rgb(180, 180, 190), al_map_rgb(20, 20, 20), LOSER_X, FEET_Y + 6,
                              ALLEGRO_ALIGN_CENTRE, p1Won ? "P2" : "P1", 2);
     } else {

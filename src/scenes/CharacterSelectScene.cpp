@@ -170,7 +170,7 @@ void CharacterSelectScene::drawPlayerPanel(int player, int cursor, bool confirme
     UiDraw::outlinedText(head, playerColor(player), al_map_rgb(10, 10, 10), tx, y + 18, 0, header, 2);
     al_draw_text(font, al_map_rgb(230, 220, 200), tx, y + 66, 0, ("定位：" + info.role()).c_str());
     al_draw_multiline_text(font, al_map_rgb(255, 245, 225), tx, y + 102, w - 180, al_get_font_line_height(font) + 6,
-                           0, ("搶蝸牛殼大招：" + info.crownSkill()).c_str());
+                           0, ("大招：" + info.crownSkill()).c_str());
 
     std::string status;
     if (confirmed) {

@@ -6,6 +6,8 @@
 
 #include <allegro5/allegro.h>
 
+#include <algorithm>
+
 Button::Button(const Rect& rect, const std::string& label, ButtonStyle style)
     : area(rect), text(label), style(style) {}
 
@@ -27,7 +29,11 @@ void Button::draw(ResourceManager& resources, bool hovered, bool pressed) const 
                                  area.x - grow, area.y - grow / 2, area.w + grow * 2, area.h + grow, 0);
 
     // 文字：紅色按鈕用米白字＋深色描邊；白色按鈕底圖是半透明的，用白字＋深色粗描邊才看得清楚
-    ALLEGRO_FONT* font = resources.font(AssetPaths::FONT_CHINESE, style == ButtonStyle::Red ? 30 : 36);
+    // 英文按鈕使用英數像素字型。含中文的標籤使用可顯示中文的字型。
+    bool isAscii = std::all_of(text.begin(), text.end(), [](unsigned char c) { return c < 0x80; });
+    int fontSize = (style == ButtonStyle::Red) ? 24 : 30;
+    ALLEGRO_FONT* font = resources.font(isAscii ? AssetPaths::FONT_NUMBER : AssetPaths::FONT_CHINESE,
+                                        isAscii ? fontSize : fontSize + 6);
     ALLEGRO_COLOR color = isEnabled ? al_map_rgb(255, 245, 220) : al_map_rgb(170, 170, 170);
     ALLEGRO_COLOR outline = (style == ButtonStyle::Red) ? al_map_rgb(70, 25, 20) : al_map_rgb(40, 30, 50);
     int thickness = (style == ButtonStyle::Red) ? 2 : 3;

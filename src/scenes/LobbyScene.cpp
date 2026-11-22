@@ -17,13 +17,13 @@ enum Item { GAME_0 = 0, GAME_1, GAME_2, LEADERBOARD, BACK };
 LobbyScene::LobbyScene(Game& game) : Scene(game) {
     for (int i = 0; i < 3; i++) {
         bool ok = SceneFactory::isAvailable(GAMES[i]);
-        std::string label = SceneFactory::gameName(GAMES[i]) + (ok ? "" : "（製作中）");
-        Button b(Rect(440, 150 + i * 96, 400, 84), label, ButtonStyle::Red);
+        std::string label = SceneFactory::gameName(GAMES[i]) + (ok ? "" : " (WIP)");
+        Button b(Rect(420, 150 + i * 96, 440, 84), label, ButtonStyle::Red);
         b.setEnabled(ok);
         menu.addButton(b);
     }
-    menu.addButton(Button(Rect(440, 150 + 3 * 96, 400, 84), "排行榜", ButtonStyle::Red));
-    menu.addButton(Button(Rect(440, 150 + 4 * 96, 400, 84), "回主選單", ButtonStyle::Red));
+    menu.addButton(Button(Rect(420, 150 + 3 * 96, 440, 84), "Leaderboard", ButtonStyle::Red));
+    menu.addButton(Button(Rect(420, 150 + 4 * 96, 440, 84), "Main Menu", ButtonStyle::Red));
 }
 
 void LobbyScene::onEnter() {
@@ -53,9 +53,9 @@ void LobbyScene::update(double /*dt*/) {
 void LobbyScene::draw() {
     ResourceManager& res = game.resources();
     UiDraw::coverScreen(res.bitmap(AssetPaths::MENU_BACKGROUND), al_map_rgba_f(0.5f, 0.5f, 0.55f, 1));
-    ALLEGRO_FONT* titleFont = res.font(AssetPaths::FONT_CHINESE, 56);
+    ALLEGRO_FONT* titleFont = res.font(AssetPaths::FONT_NUMBER, 42);
     UiDraw::outlinedText(titleFont, al_map_rgb(255, 236, 190), al_map_rgb(60, 30, 50), Game::SCREEN_W / 2.0f, 50,
-                         ALLEGRO_ALIGN_CENTRE, "大廳（自由模式）", 4);
+                         ALLEGRO_ALIGN_CENTRE, "Free Play Lobby", 4);
     menu.draw(res);
 
     ALLEGRO_FONT* small = res.font(AssetPaths::FONT_CHINESE, 22);

@@ -31,10 +31,10 @@ void AboutScene::draw() {
     UiDraw::coverScreen(res.bitmap(AssetPaths::MENU_BACKGROUND), al_map_rgba_f(0.3f, 0.3f, 0.3f, 1));
     UiDraw::panel(140, 40, 1000, 640, al_premul_rgba(30, 22, 30, 225), al_map_rgb(230, 190, 120));
 
-    ALLEGRO_FONT* titleFont = res.font(AssetPaths::FONT_CHINESE, 48);
+    ALLEGRO_FONT* titleFont = res.font(AssetPaths::FONT_NUMBER, 42);
     ALLEGRO_FONT* font = res.font(AssetPaths::FONT_CHINESE, 24);
     UiDraw::outlinedText(titleFont, al_map_rgb(255, 210, 90), al_map_rgb(30, 15, 10), Game::SCREEN_W / 2.0f, 60,
-                         ALLEGRO_ALIGN_CENTRE, "關於", 3);
+                         ALLEGRO_ALIGN_CENTRE, "About", 3);
 
     // 以「#」開頭的行當小標題（金色）
     float y = 140;

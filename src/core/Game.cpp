@@ -43,7 +43,7 @@ bool Game::init() {
 
     setupAssetDirectory();
 
-    al_set_new_window_title("清大宿舍抽籤季 King of the House");
+    al_set_new_window_title("King of the House");
     display = al_create_display(SCREEN_W, SCREEN_H);
     if (!display) {
         std::fprintf(stderr, "無法建立視窗\n");

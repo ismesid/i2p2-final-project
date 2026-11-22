@@ -5,6 +5,7 @@
 #include "scenes/CharacterSelectScene.h"
 #include "scenes/LobbyScene.h"
 #include "scenes/MainMenuScene.h"
+#include "scenes/SceneFactory.h"
 #include "ui/UiDraw.h"
 
 #include <memory>
@@ -14,9 +15,9 @@ enum Item { STORY = 0, FREE, BACK };
 }
 
 ModeSelectScene::ModeSelectScene(Game& game) : Scene(game) {
-    menu.addButton(Button(Rect(300, 290, 320, 120), "故事模式", ButtonStyle::White));
-    menu.addButton(Button(Rect(660, 290, 320, 120), "自由模式", ButtonStyle::White));
-    menu.addButton(Button(Rect(505, 590, 270, 84), "返回", ButtonStyle::Red));
+    menu.addButton(Button(Rect(300, 290, 320, 120), "Story Mode", ButtonStyle::White));
+    menu.addButton(Button(Rect(660, 290, 320, 120), "Free Play", ButtonStyle::White));
+    menu.addButton(Button(Rect(505, 590, 270, 84), "Back", ButtonStyle::Red));
 }
 
 void ModeSelectScene::onEnter() { game.audio().playBgm(AssetPaths::BGM_LOBBY); }
@@ -51,13 +52,16 @@ void ModeSelectScene::draw() {
     menu.draw(res);
 
     // 目前選到的模式說明
-    const char* desc = "";
+    std::string desc;
     switch (menu.selected()) {
-    case STORY: desc = "依序挑戰三關：搶蝸牛殼 → 蝸牛殼保衛戰 → 寒冬織圍巾，關卡之間有劇情。"; break;
+    case STORY:
+        desc = SceneFactory::gameName(GameId::Crown) + " → " + SceneFactory::gameName(GameId::Fighting) +
+               " → " + SceneFactory::gameName(GameId::Knitting) + "，關卡之間有劇情。";
+        break;
     case FREE: desc = "進入大廳，自由選擇想玩的小遊戲、查看排行榜。"; break;
     default: desc = "回到主選單。"; break;
     }
     UiDraw::panel(100, 450, 1080, 90, al_premul_rgba(30, 22, 30, 200), al_map_rgb(230, 190, 120));
     ALLEGRO_FONT* font = res.font(AssetPaths::FONT_CHINESE, 26);
-    al_draw_text(font, al_map_rgb(255, 245, 225), Game::SCREEN_W / 2.0f, 480, ALLEGRO_ALIGN_CENTRE, desc);
+    al_draw_text(font, al_map_rgb(255, 245, 225), Game::SCREEN_W / 2.0f, 480, ALLEGRO_ALIGN_CENTRE, desc.c_str());
 }

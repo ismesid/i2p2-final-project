@@ -2,6 +2,7 @@
 
 #include "core/AssetPaths.h"
 #include "core/Game.h"
+#include "scenes/SceneFactory.h"
 #include "ui/UiDraw.h"
 
 #include <allegro5/allegro_primitives.h>
@@ -86,10 +87,10 @@ void CrownGame::drawGame() {
 
     // 上方說明
     ResourceManager& res = game.resources();
-    ALLEGRO_FONT* font = res.font(AssetPaths::FONT_CHINESE, 34);
+    ALLEGRO_FONT* font = res.font(AssetPaths::FONT_NUMBER, 28);
     ALLEGRO_FONT* small = res.font(AssetPaths::FONT_CHINESE, 22);
     UiDraw::outlinedText(font, al_map_rgb(255, 236, 190), al_map_rgb(40, 20, 10), Game::SCREEN_W / 2.0f, 30,
-                         ALLEGRO_ALIGN_CENTRE, "搶蝸牛殼（M1 測試場地，完整玩法製作中）", 3);
+                         ALLEGRO_ALIGN_CENTRE, SceneFactory::gameName(gameId()) + " - M1 Test Arena", 3);
     UiDraw::outlinedText(small, al_map_rgb(255, 255, 255), al_map_rgb(20, 20, 20), Game::SCREEN_W / 2.0f, 90,
                          ALLEGRO_ALIGN_CENTRE, "P1：WASD　P2：方向鍵　按 1 / 2 模擬 P1 / P2 獲勝　ESC 暫停", 2);
 }

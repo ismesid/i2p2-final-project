@@ -14,7 +14,7 @@ enum MenuItem { START = 0, ABOUT, SETTINGS, LEADERBOARD, EXIT };
 }
 
 MainMenuScene::MainMenuScene(Game& game) : Scene(game) {
-    const char* labels[] = {"開始遊戲", "關於", "設定", "排行榜", "離開"};
+    const char* labels[] = {"Start", "About", "Settings", "Leaderboard", "Exit"};
     for (int i = 0; i < 5; i++) {
         menu.addButton(Button(Rect(850, 160 + i * 100, 290, 88), labels[i], ButtonStyle::Red));
     }

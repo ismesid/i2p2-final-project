@@ -9,7 +9,7 @@
 PlaceholderScene::PlaceholderScene(Game& game, const std::string& title, const std::string& message,
                                    std::function<void()> onConfirm)
     : Scene(game), title(title), message(message), onConfirm(std::move(onConfirm)) {
-    menu.addButton(Button(Rect(Game::SCREEN_W / 2.0 - 140, 540, 280, 88), "確認", ButtonStyle::Red));
+    menu.addButton(Button(Rect(Game::SCREEN_W / 2.0 - 140, 540, 280, 88), "Continue", ButtonStyle::Red));
 }
 
 void PlaceholderScene::update(double /*dt*/) {
