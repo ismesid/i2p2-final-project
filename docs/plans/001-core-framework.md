@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 實作中：M1 已完成，等組員 A 試玩（核准：2026-11-22，AI 第 2 輪審查通過，依組員 A 授權） |
+| 狀態 | M1 已完成，由 PR #1 交付（核准：2026-11-22，AI 第 2 輪審查通過，依組員 A 授權） |
 | 負責組員 | 組員 A |
 | 撰寫 AI | Claude |
 | 建立日期 | 2026-11-22 |
@@ -357,7 +357,7 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 - **R4 截圖存 backbuffer**：備案為離屏 bitmap（§3.6）。
 - **R5 鍵盤鬼鍵**：兩人同時按多鍵可能吃鍵；Demo 前實機測，必要時調整按鍵並同步 proposal §9。
 - **R6 共用介面與分工**：B 的 Settings、Leaderboard、Lobby、劇情、結局接在 `Scene`、`AudioManager`、`GameSession`、`StoryFlow`、`SceneFactory` 上。合併後這些 `.h` 要改需走計畫流程並在 PR 標註。**`StoryFlow` 的關卡順序由組員 A 維護，劇情與結局場景由組員 B 實作**——B 只需把 `StoryFlow` 中對應的 `PlaceholderScene` 換成自己的場景。
-- **R7 字型缺字**：組員 A 核准新增 Noto Sans TC 備用字型（只含「瀅」）。`ResourceManager` 透過 Allegro 的備用字型功能補字，路徑常數新增於共用標頭 ★ `src/core/AssetPaths.h`。補字已通過截圖驗收，About 現採 Linda 與待補署名。
+- **R7 字型缺字**：About 現採 Linda 與待補署名，M1 使用 Cubic 11 與 Manaspace。為舊署名準備的 Noto Sans TC 單字備用字型保留於原搶蝸牛殼分支，素材登記完成後可另行納入。
 - **R8 時程**：proposal §14 的對打核心（11/30 前）與半成品影片（12/14，拍對打）依賴計畫 003，由組員 A 親自做；本計畫先完成讓 003 有基礎可用。若 003 進度落後，半成品影片可能來不及，屬組員 A 的排程決定。
 
 ## 7. Demo 解說重點

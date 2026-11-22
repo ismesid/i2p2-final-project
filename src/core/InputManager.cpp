@@ -27,6 +27,13 @@ void InputManager::handleEvent(const ALLEGRO_EVENT& event) {
         mousePosY = event.mouse.y;
         if (event.mouse.button == 1) mouseClickedFlag = true;
         break;
+    case ALLEGRO_EVENT_DISPLAY_SWITCH_OUT:
+        // 切出視窗時可能收不到放開按鍵的事件。
+        for (bool& down : keyDown) down = false;
+        endFrame();
+        mousePosX = -1;
+        mousePosY = -1;
+        break;
     default:
         break;
     }
