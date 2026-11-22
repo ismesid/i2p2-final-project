@@ -21,6 +21,7 @@ Game::~Game() {
     resourceManager.clear();
     if (queue) al_destroy_event_queue(queue);
     if (timer) al_destroy_timer(timer);
+    if (sceneCanvas) al_destroy_bitmap(sceneCanvas);
     if (display) al_destroy_display(display);
 }
 
@@ -44,11 +45,21 @@ bool Game::init() {
     setupAssetDirectory();
 
     al_set_new_window_title("King of the House");
+    al_set_new_display_flags(options.screenshot ? ALLEGRO_WINDOWED : ALLEGRO_FULLSCREEN_WINDOW);
     display = al_create_display(SCREEN_W, SCREEN_H);
     if (!display) {
         std::fprintf(stderr, "無法建立視窗\n");
         return false;
     }
+    if (!options.screenshot) {
+        sceneCanvas = al_create_bitmap(SCREEN_W, SCREEN_H);
+        if (!sceneCanvas) {
+            std::fprintf(stderr, "無法建立遊戲畫布\n");
+            return false;
+        }
+        updateDisplayArea();
+    }
+
     timer = al_create_timer(FRAME_DT);
     queue = al_create_event_queue();
     al_register_event_source(queue, al_get_display_event_source(display));
@@ -94,6 +105,56 @@ int Game::run() {
     return options.screenshot ? runScreenshot() : runNormal();
 }
 
+void Game::updateDisplayArea() {
+    const int width = al_get_display_width(display);
+    const int height = al_get_display_height(display);
+    displayScale = std::min(static_cast<double>(width) / SCREEN_W, static_cast<double>(height) / SCREEN_H);
+    const double scaledWidth = SCREEN_W * displayScale;
+    const double scaledHeight = SCREEN_H * displayScale;
+    displayArea = Rect((width - scaledWidth) / 2.0, (height - scaledHeight) / 2.0, scaledWidth, scaledHeight);
+}
+
+void Game::handleDisplayInput(const ALLEGRO_EVENT& event) {
+    if (event.type != ALLEGRO_EVENT_MOUSE_AXES && event.type != ALLEGRO_EVENT_MOUSE_BUTTON_DOWN) {
+        inputManager.handleEvent(event);
+        return;
+    }
+
+    // 用繪製畫布的同一份尺寸與偏移，把滑鼠座標換回選單使用的座標。
+    ALLEGRO_EVENT logicalEvent = event;
+    const double x = (event.mouse.x - displayArea.x) / displayScale;
+    const double y = (event.mouse.y - displayArea.y) / displayScale;
+    if (x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H) {
+        logicalEvent.mouse.x = static_cast<int>(x);
+        logicalEvent.mouse.y = static_cast<int>(y);
+    } else {
+        // 點在黑邊沒有遊戲動作。滑鼠移到黑邊時回報畫布外的位置。
+        if (event.type == ALLEGRO_EVENT_MOUSE_BUTTON_DOWN) return;
+        logicalEvent.mouse.x = -1;
+        logicalEvent.mouse.y = -1;
+    }
+    inputManager.handleEvent(logicalEvent);
+}
+
+void Game::drawFullscreenFrame() {
+    ALLEGRO_TRANSFORM identity;
+    al_identity_transform(&identity);
+
+    al_set_target_bitmap(sceneCanvas);
+    al_use_transform(&identity);
+    al_reset_clipping_rectangle();
+    al_clear_to_color(al_map_rgb(0, 0, 0));
+    sceneManager.draw();
+
+    al_set_target_backbuffer(display);
+    al_use_transform(&identity);
+    al_reset_clipping_rectangle();
+    al_clear_to_color(al_map_rgb(0, 0, 0));
+    al_draw_scaled_bitmap(sceneCanvas, 0, 0, SCREEN_W, SCREEN_H,
+                          displayArea.x, displayArea.y, displayArea.w, displayArea.h, 0);
+    al_flip_display();
+}
+
 int Game::runNormal() {
     sceneManager.start(std::make_unique<TitleScene>(*this));
     al_start_timer(timer);
@@ -110,16 +171,22 @@ int Game::runNormal() {
             redraw = true;
         } else if (event.type == ALLEGRO_EVENT_DISPLAY_CLOSE) {
             running = false;
+        } else if (event.type == ALLEGRO_EVENT_DISPLAY_RESIZE) {
+            if (al_acknowledge_resize(display)) {
+                updateDisplayArea();
+                redraw = true;
+            }
+        } else if (event.type == ALLEGRO_EVENT_DISPLAY_SWITCH_IN) {
+            updateDisplayArea();
+            redraw = true;
         } else {
-            inputManager.handleEvent(event);
+            handleDisplayInput(event);
         }
 
         // 事件都處理完才畫，電腦慢時跳過繪圖但不跳過更新
         if (redraw && al_is_event_queue_empty(queue)) {
             redraw = false;
-            al_clear_to_color(al_map_rgb(0, 0, 0));
-            sceneManager.draw();
-            al_flip_display();
+            drawFullscreenFrame();
         }
     }
     return 0;

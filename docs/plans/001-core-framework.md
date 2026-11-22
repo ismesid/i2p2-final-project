@@ -10,12 +10,12 @@
 | 對應 proposal 章節 | §3 模式與流程、§4 角色（共用基底）、§8 系統功能、§9 操作方式、§10 程式架構 |
 | 修訂 | v2（2026-11-22）：依第 1 輪審查修改，回覆見文末 |
 
-> M1 試玩後的全螢幕與搶蝸牛殼結算演出見 [004 顯示與結算增補](004-fullscreen-crown-views.md)，待審查核准。
+> M1 試玩後的全螢幕與搶蝸牛殼結算演出見 [004 顯示與結算增補](004-fullscreen-crown-views.md)，已於 2026-11-22 核准。
 
 ## 1. 目標
 建立整個合集共用的程式骨架，做完之後：
 - `mingw32-make` 可在 PowerShell 與 Git Bash 編譯出 `build/game.exe`，`mingw32-make run` 直接執行；在 `build/` 裡雙擊 exe 也能找到素材。
-- 開啟 1280×720 視窗：開場畫面 → 主選單（Start / About / Settings / Leaderboard / Exit）→ 模式選擇（故事／自由）→ 角色選擇 → **搶蝸牛殼場景（本計畫為最小 stub，計畫 002 填滿）** → 結算畫面（Restart / 下一關或回大廳 / 主選單）。
+- 正常啟動為無邊框全螢幕，畫面以 1280×720 的邏輯畫布等比放大（見 004）：開場畫面 → 主選單（Start / About / Settings / Leaderboard / Exit）→ 模式選擇（故事／自由）→ 角色選擇 → **搶蝸牛殼場景（本計畫為最小 stub，計畫 002 填滿）** → 結算畫面（Restart / 下一關或回大廳 / 主選單）。
 - 所有場景切換都有淡入淡出；每個場景有對應 BGM；遊戲中 ESC 開暫停選單（繼續 / 重新開始 / 音量 / 回大廳或主選單）。
 - 提供 `Character` 基底（HP、能量、暈眩、狀態效果、面向、技能、受傷掛勾），**介面已涵蓋對打（計畫 003）所需**；本計畫另在 `src/games/crown/` 實作 `TopDownCharacter`。
 - 提供截圖除錯參數，讓看不到視窗的 AI 也能用 PNG 驗證畫面。
@@ -25,7 +25,7 @@
 
 ## 2. 範圍
 - **要做**：
-  - `Makefile`、`src/main.cpp`、`Game`（Allegro 初始化、事件佇列、**固定 60 FPS 更新**、素材路徑基準）。
+  - `Makefile`、`src/main.cpp`、`Game`（Allegro 初始化、事件佇列、**固定 60 FPS 更新**、素材路徑基準、固定全螢幕及滑鼠座標換算）。
   - `Scene` 抽象類別、`SceneManager`（延後切換 + 淡入淡出）、`MiniGame` 抽象類別（暫停處理、結束→結算）。
   - `InputManager`（依 proposal §9；ESC 暫停；選單也可用 Enter 與滑鼠）。
   - `ResourceManager`（圖片／字型／音效快取，缺檔用洋紅色佔位圖不當機）、`AudioManager`（BGM 串流切換、BGM/音效音量讀寫）。
@@ -40,7 +40,7 @@
   - Settings 內容與存檔、Leaderboard 內容、`SaveManager`、劇情系統、結局畫面 `EndingScene`、大廳細節 → **組員 B**；本計畫只做佔位畫面與介面（`AudioManager` 音量 getter/setter、`GameResult`、`StoryFlow`、`SceneFactory::isAvailable`）。
   - `PlatformCharacter` 與對打 → 計畫 003（組員 A）；本計畫只保證 `Character` 介面足夠。
   - 搶蝸牛殼完整玩法、`CooldownIcon`（第一個用到的是 002）→ 計畫 002。
-  - About 頁捲動、手把、按鍵自訂、全螢幕。
+  - About 頁捲動、手把、按鍵自訂、顯示模式切換。
   - 「勝利／失敗表情」：本計畫 ResultScene 以「勝者走路、敗者變暗站立」呈現；若之後補畫專用表情影格，由補畫素材的計畫（003 美術）替換圖片即可，不改程式結構。
 
 ## 3. 設計
@@ -219,7 +219,7 @@ protected:
 
 ### 3.4 主迴圈（固定 60 FPS）
 - `ALLEGRO_TIMER` 每 1/60 秒觸發一次；每個 timer 事件呼叫 `sceneManager.update(1.0/60)`（dt 固定），再 `input.endFrame()`，設 `redraw = true`。
-- 事件佇列空了且 `redraw` 才畫一次 → `al_flip_display()`；電腦慢時跳過繪圖、不跳過更新。
+- 事件佇列空了且 `redraw` 才畫一次。正常模式將畫布等比繪製至無邊框全螢幕後呼叫 `al_flip_display()`，滑鼠使用同一倍率與偏移反算座標。電腦慢時可跳過繪圖，更新仍以固定步長執行。
 - `SceneManager::update()`：先更新目前場景，**之後**才處理待切換場景，避免場景在自己的 `update()` 裡被刪掉。
 - 素材路徑基準：`Game` 初始化時用 `al_get_standard_path(ALLEGRO_RESOURCES_PATH)` 取得 exe 所在資料夾；若該處沒有 `assets/`，往上一層找（`build/game.exe` → repo 根目錄），找到後 `al_change_directory()`。之後程式內一律用 `assets/...` 相對路徑。
 
@@ -251,6 +251,7 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
   --shot-at <f1,f2,…>                                 另存中間幀：out.png → out_<幀>.png（插在副檔名前）
   --debug-draw                                        畫碰撞框等除錯線條
 ```
+- 截圖模式使用固定 1280×720 視窗，PNG 尺寸與螢幕解析度無關。
 - **可重現性**：截圖模式**不註冊鍵盤與滑鼠事件來源**（`setRealInputEnabled(false)`），真實游標位置與按鍵都不影響畫面；只吃 `--input`。亂數固定種子；音量設 0；跳過淡入淡出（`changeScene` 仍延後到該幀 update 結束後才換）。
 - `tap` 定義：第 f 幀開頭按下、第 f+1 幀開頭放開（`wasPressed` 在第 f 幀為真）。
 - **`applyDebugOption()` 呼叫時機**：截圖模式依序「建構場景 → `onEnter()` → 依命令列順序呼叫每個 `--set` 的 `applyDebugOption()` → 開始第 1 幀」。因此各小遊戲**在建構子建立遊戲物件**（`onEnter()` 只負責 BGM 等不會覆蓋狀態的事），除錯設定不會被初始化蓋掉。暫停選單「重新開始」重建場景時**不重套**除錯設定。
@@ -286,7 +287,7 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 - **LobbyScene（佔位）**：標題為 `Free Play Lobby`，下方是小遊戲清單。右下角標示大廳細節由組員 B 實作。
 - **CharacterSelectScene**：`select_background`；4 張角色卡（`walk_down_0` 放大 + 名稱 + 定位）；P1 藍框、P2 紅框；下方各自顯示目前角色的搶蝸牛殼大招說明與確認狀態。
 - **ResultScene**（依 `Outcome`）：
-  - `P1Win`／`P2Win`：勝者用 `walk_right` 動畫走到畫面中央偏左後停下；敗者站在右側、朝下、整體變暗；大字 `P1 Wins!`。
+  - `P1Win`／`P2Win`：搶蝸牛殼結算中，勝者從中央戴著蝸牛殼向左走出畫面（見 004）。其餘對戰結算的勝者走到中央偏左後停下。敗者站在右側並變暗，上方顯示勝者。
   - `Draw`：兩人並排站立、`Draw!`。
   - `CoopClear`／`CoopFail`：兩人並排（失敗時變暗）、`Co-op Clear!`／`Co-op Failed`。
   - 下方列出 `stats` 的每一行（標籤 + 數值）與用時。
@@ -320,17 +321,18 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 11. §5 驗收全部通過、清警告 → commit `feat: M1 核心框架與選單流程` → 回報並停下。`Plan.md` 由主對話更新。
 
 **M1 試玩清單（組員 A）**
-1. `mingw32-make run` → 出現蝸牛殼房子封面與 `King of the House` 標題，按任意鍵 → 主選單 5 個按鈕，滑鼠與 W/S 都能移動游標，切換時有淡入淡出與選單 BGM。
+1. `mingw32-make run` → 全螢幕出現蝸牛殼房子封面與 `King of the House` 標題，按任意鍵 → 主選單 5 個按鈕，滑鼠與 W/S 都能移動游標，切換時有淡入淡出與選單 BGM。
 2. 主選單選 `About` → 製作人員顯示 `Linda` 與「組員（姓名待補）」、素材來源含吳是悅。按 ESC 回主選單。`Settings`／`Leaderboard` 各顯示「由組員 B 實作」的佔位畫面。
 3. `Start` → `Free Play` → 大廳（`Shell Showdown`、`Winter Knitting` 為灰色）→ `Snail Scramble` → 選角：P1 用 A/D + F、P2 用 ←/→ + `,` 各自選角，G／`.` 可取消確認，兩人確認後進遊戲。
 4. 空白遊戲場景中 P1 用 WASD、P2 用方向鍵走動，有 4 方向走路動畫、不會走出外框；ESC → 暫停選單，調 BGM 音量立刻有變化，繼續後角色沒有在暫停時移動。
-5. 按 `1` → 結算畫面顯示 `P1 Wins!`（勝者走路、敗者變暗）→ Restart 回到同角色的遊戲 → 再按 `2` → 回大廳。
+5. 按 `1` → 結算顯示 `P1 Wins!`，勝者從中央戴著殼走出畫面左側，敗者變暗。按 `Restart` → 同角色重新開始。再按 `2` → 換 P2 戴著殼離場，按 `Back to Lobby` 回大廳。
 6. 故事模式走一輪：劇情佔位 → 搶蝸牛殼 → 結算選 `Next Stage` → 對打／織圍巾／結局佔位 → 回主選單。
 
 ## 5. 驗收方式
 - [ ] `mingw32-make` 在 PowerShell（PATH 含 `C:\msys64\ucrt64\bin`）與 Git Bash 都能編譯，**0 warning**；`mingw32-make clean` 清掉 `build/`。
 - [ ] repo 內新增原始碼只有 `.cpp/.h`；沒有 commit 腳本、`build/`、`*.exe`。
 - [ ] 從 repo 根目錄執行 `build/game.exe`，以及 `cd build` 後執行 `game.exe`，都能載入素材（截圖不出現洋紅方塊）。
+- [ ] 正常啟動為固定無邊框全螢幕，滑鼠能點中畫面顯示的按鈕。跨比例與切換視窗的驗收見 004 §5。
 - [ ] `--screenshot title 30 t.png` → 蝸牛殼房子背景、`King of the House` 標題圖與 `Press any key` 提示。
 - [ ] `--screenshot menu 30 m.png` → 5 個按鈕文字正確，第 1 個 hover（與真實滑鼠位置無關：執行時把游標放在視窗內第 4 個按鈕上，結果仍相同）。
 - [ ] `--screenshot menu 30 m2.png --input "5:P1_DOWN:tap;10:P1_DOWN:tap"` → hover 在第 3 個（設定）。
@@ -341,7 +343,7 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 - [ ] `--screenshot charselect 40 c2.png --input "5:P1_A1:tap;10:P1_A2:tap"` → P1 回到「未確認」，畫面仍在選角。
 - [ ] `--screenshot crown 60 g.png --input "1:P1_RIGHT:down;1:P2_UP:down" --shot-at 10,20` → `g_10.png`、`g_20.png`、`g.png` 中 P1 逐漸往右、P2 往上，且 `g_10` 與 `g_20` 的腳步影格不同。
 - [ ] `--screenshot crown 30 p.png --input "5:ESC:tap"` → 暫停選單出現；`--screenshot crown 60 p2.png --input "1:P1_RIGHT:down;5:ESC:tap;40:ESC:tap" --shot-at 6` → `p2_6.png` 與 `p2.png` 中 P1 位置只差約 20 幀的移動量（暫停期間沒動）。
-- [ ] `--screenshot result 120 r.png --set outcome=p2win --p2 bob` → Bob 走到中央後停下、敗者變暗、`P2 Wins!`、數據與三個按鈕。
+- [ ] `--screenshot result 200 r.png --set outcome=p2win --p2 bob --shot-at 1,90` → Bob 頭上有殼，從中央走出左側。第 200 幀只剩敗者、`P2 Wins!`、數據與三個按鈕等結算內容。
 - [ ] `--screenshot result 30 r2.png --set outcome=coopclear` → 兩人並排、`Co-op Clear!`；`--set outcome=draw` → `Draw!`。
 - [ ] 手動實機（組員 A）：故事模式 標題→主選單→故事→選角→（劇情佔位）→搶蝸牛殼 stub→按 `1`→結算→下一關→（劇情佔位）→（對打佔位）→…→（結局佔位）→主選單；自由模式 主選單→大廳→搶蝸牛殼→選角→stub→按 `2`→結算→Restart（同遊戲同角色）→ESC→回大廳。每次切換有淡入淡出、BGM 依場景切換且同首不重播。
 - [ ] 暫停選單調整 BGM 音量時，正在播放的 BGM 立即變化；`AudioManager::bgmVolume()` 回傳新值。

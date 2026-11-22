@@ -8,12 +8,19 @@
 #include "scenes/StoryFlow.h"
 #include "ui/UiDraw.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 
 namespace {
 enum Item { RESTART = 0, NEXT, MAIN_MENU };
-const double WALK_SECONDS = 2.0;    // 勝者走路時間
+const double WALK_SECONDS = 2.0;
+const double CROWN_WALK_SECONDS = 3.0;
+const float SHELL_WIDTH = 56;
+const float SHELL_GAP = 4;
+const float HEAD_INSET = 7;   // 四位角色的左向影格上方留有透明像素
+const int TAG_OUTLINE = 2;
+constexpr const char* SHELL_IMAGE = "assets/images/objects/snail_shell.png";
 const float WALK_FROM_X = 140;
 const float WALK_TO_X = 470;
 const float LOSER_X = 810;
@@ -32,12 +39,23 @@ ResultScene::ResultScene(Game& game) : Scene(game), result(game.session().lastRe
 }
 
 void ResultScene::setupCharacters() {
-    // 勝者是誰（平手或合作時用 P1 的角色當走路動畫，但不會播放）
+    winnerWalk = Animation(8);
+    winnerHalfWidth = 0;
+    walkTimer = 0;
+    if (!isVersus(result.outcome)) return;
+
     CharacterId winner = (result.outcome == Outcome::P2Win) ? result.p2Char : result.p1Char;
     const CharacterInfo& info = CharacterInfo::get(winner);
-    winnerWalk = Animation(8);
-    for (int f = 0; f < 4; f++) winnerWalk.addFrame(game.resources().bitmap(info.framePath("walk", "right", f)));
-    walkTimer = 0;
+    const char* direction = (result.game == GameId::Crown) ? "left" : "right";
+    for (int f = 0; f < 4; f++) {
+        ALLEGRO_BITMAP* frame = game.resources().bitmap(info.framePath("walk", direction, f));
+        winnerWalk.addFrame(frame);
+        winnerHalfWidth = std::max(winnerHalfWidth, al_get_bitmap_width(frame) * SPRITE_SCALE / 2.0f);
+    }
+}
+
+double ResultScene::walkDuration() const {
+    return (result.game == GameId::Crown) ? CROWN_WALK_SECONDS : WALK_SECONDS;
 }
 
 void ResultScene::onEnter() { game.audio().playBgm(AssetPaths::BGM_RESULT); }
@@ -49,19 +67,21 @@ void ResultScene::applyDebugOption(const std::string& key, const std::string& va
         if (value == "draw") result.outcome = Outcome::Draw;
         if (value == "coopclear") result.outcome = Outcome::CoopClear;
         if (value == "coopfail") result.outcome = Outcome::CoopFail;
-        setupCharacters();
     } else if (key == "game") {
         if (value == "crown") result.game = GameId::Crown;
         if (value == "fighting") result.game = GameId::Fighting;
         if (value == "knitting") result.game = GameId::Knitting;
+    } else {
+        return;
     }
+    setupCharacters();
     game.session().lastResult = result;
 }
 
 void ResultScene::update(double dt) {
     if (leaving) return;
-    if (walkTimer < WALK_SECONDS) {
-        walkTimer += dt;
+    if (walkTimer < walkDuration()) {
+        walkTimer = std::min(walkTimer + dt, walkDuration());
         winnerWalk.update(dt);
     }
 
@@ -103,6 +123,36 @@ void ResultScene::drawCharacter(CharacterId id, ALLEGRO_BITMAP* frame, float x, 
                                  x - w / 2, y - h, w, h, 0);
 }
 
+void ResultScene::drawWinner(CharacterId id, const char* label, ALLEGRO_FONT* font, ALLEGRO_COLOR color) {
+    const bool crown = result.game == GameId::Crown;
+    const double progress = walkTimer / walkDuration();
+    if (crown && progress >= 1) return;
+
+    float fromX = WALK_FROM_X;
+    float toX = WALK_TO_X;
+    if (crown) {
+        // 把角色、殼和名字最寬的部分都移過左緣，才算走完。
+        const float labelHalfWidth = al_get_text_width(font, label) / 2.0f + TAG_OUTLINE;
+        fromX = Game::SCREEN_W / 2.0f;
+        toX = -std::max({winnerHalfWidth, SHELL_WIDTH / 2.0f, labelHalfWidth});
+    }
+    const float x = fromX + static_cast<float>(progress) * (toX - fromX);
+    ALLEGRO_BITMAP* frame = (progress < 1) ? winnerWalk.currentFrame() : nullptr;
+    drawCharacter(id, frame, x, FEET_Y, false);
+
+    if (crown && frame) {
+        ALLEGRO_BITMAP* shell = game.resources().bitmap(SHELL_IMAGE);
+        const float height = SHELL_WIDTH * al_get_bitmap_height(shell) / al_get_bitmap_width(shell);
+        const float headY = FEET_Y - (al_get_bitmap_height(frame) - HEAD_INSET) * SPRITE_SCALE;
+        const float top = headY - SHELL_GAP - height;
+        al_draw_scaled_bitmap(shell, 0, 0, al_get_bitmap_width(shell), al_get_bitmap_height(shell),
+                              x - SHELL_WIDTH / 2.0f, top, SHELL_WIDTH, height, 0);
+    }
+
+    UiDraw::outlinedText(font, color, al_map_rgb(20, 10, 0), x, FEET_Y + 6,
+                         ALLEGRO_ALIGN_CENTRE, label, TAG_OUTLINE);
+}
+
 void ResultScene::draw() {
     ResourceManager& res = game.resources();
     UiDraw::coverScreen(res.bitmap(AssetPaths::MENU_BACKGROUND), al_map_rgba_f(0.45f, 0.45f, 0.5f, 1));
@@ -117,17 +167,9 @@ void ResultScene::draw() {
         bool p1Won = result.outcome == Outcome::P1Win;
         CharacterId winner = p1Won ? result.p1Char : result.p2Char;
         CharacterId loser = p1Won ? result.p2Char : result.p1Char;
-        double t = walkTimer / WALK_SECONDS;
-        if (t > 1) t = 1;
-        float x = WALK_FROM_X + static_cast<float>(t) * (WALK_TO_X - WALK_FROM_X);
-        // 走完後轉身面向前方
-        ALLEGRO_BITMAP* frame = (t < 1) ? winnerWalk.currentFrame() : nullptr;
-        drawCharacter(winner, frame, x, FEET_Y, false);
-        drawCharacter(loser, nullptr, LOSER_X, FEET_Y, true);
-
         ALLEGRO_FONT* tag = res.font(AssetPaths::FONT_NUMBER, 24);
-        UiDraw::outlinedText(tag, gold, al_map_rgb(20, 10, 0), x, FEET_Y + 6, ALLEGRO_ALIGN_CENTRE,
-                             p1Won ? "P1 Wins" : "P2 Wins", 2);
+        drawWinner(winner, p1Won ? "P1 Wins" : "P2 Wins", tag, gold);
+        drawCharacter(loser, nullptr, LOSER_X, FEET_Y, true);
         UiDraw::outlinedText(tag, al_map_rgb(180, 180, 190), al_map_rgb(20, 20, 20), LOSER_X, FEET_Y + 6,
                              ALLEGRO_ALIGN_CENTRE, p1Won ? "P2" : "P1", 2);
     } else {

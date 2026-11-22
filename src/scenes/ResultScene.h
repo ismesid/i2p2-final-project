@@ -5,6 +5,8 @@
 #include "entities/Animation.h"
 #include "ui/ButtonMenu.h"
 
+#include <allegro5/allegro_font.h>
+
 // 共用結算畫面：依 Outcome 顯示勝／敗／平手／合作成功／合作失敗
 // 按鈕：再玩一次 / 下一關（故事模式）或回大廳（自由模式）/ 主選單
 class ResultScene : public Scene {
@@ -18,6 +20,8 @@ public:
 
 private:
     void setupCharacters();
+    double walkDuration() const;
+    void drawWinner(CharacterId id, const char* label, ALLEGRO_FONT* font, ALLEGRO_COLOR color);
     void drawCharacter(CharacterId id, ALLEGRO_BITMAP* frame, float x, float y, bool dimmed);
     std::string headline() const;
 
@@ -25,7 +29,8 @@ private:
     ButtonMenu menu;
     bool leaving = false;
 
-    // 勝者走路動畫：從左邊走到中間
+    // 勝者走路動畫與影格寬度，供搶蝸牛殼結算計算離場終點。
     Animation winnerWalk;
+    float winnerHalfWidth = 0;
     double walkTimer = 0;
 };

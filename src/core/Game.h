@@ -7,6 +7,7 @@
 #include "core/ResourceManager.h"
 #include "core/SceneManager.h"
 #include "utils/Random.h"
+#include "utils/Rect.h"
 
 #include <allegro5/allegro.h>
 
@@ -42,9 +43,15 @@ private:
     int runScreenshot();
     void setupAssetDirectory();
     void applySessionOptions();
+    void updateDisplayArea();
+    void handleDisplayInput(const ALLEGRO_EVENT& event);
+    void drawFullscreenFrame();
 
     DebugOptions options;
     ALLEGRO_DISPLAY* display = nullptr;
+    ALLEGRO_BITMAP* sceneCanvas = nullptr;
+    Rect displayArea;
+    double displayScale = 1.0;
     ALLEGRO_TIMER* timer = nullptr;
     ALLEGRO_EVENT_QUEUE* queue = nullptr;
 
