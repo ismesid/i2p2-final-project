@@ -85,6 +85,8 @@
 
 > M1 實作時另加兩個小工具（不影響其他介面）：★ `src/core/AssetPaths.h`（`AssetPaths`：共用素材路徑常數集中一處，素材改名只改這裡）、★ `src/ui/UiDraw.h/.cpp`（`UiDraw`：描邊文字、背景圖填滿、面板等靜態繪圖函式）。
 
+> M1 素材路徑修正：共用標頭 ★ `src/core/AssetPaths.h` 的主選單、大廳與結算 BGM 常數改指向現有的 `.ogg` 檔案。
+
 > `TopDownCharacter`／`TopDownWorld` 依 `AGENTS.md`「只有一款小遊戲用到 → `src/games/<遊戲>/`」放在搶蝸牛殼資料夾；若之後 B 的大廳要讓角色走動，再走計畫流程搬到 `entities/`。
 
 ### 3.2 類別關係

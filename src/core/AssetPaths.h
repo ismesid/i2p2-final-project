@@ -23,9 +23,9 @@ struct AssetPaths {
     static constexpr const char* ICON_DIZZY = "assets/images/ui/icons/effect_dizzy.png";
 
     // 音樂與音效
-    static constexpr const char* BGM_MENU = "assets/audio/bgm/menu_1.mp3";
-    static constexpr const char* BGM_LOBBY = "assets/audio/bgm/menu_2.mp3";
-    static constexpr const char* BGM_RESULT = "assets/audio/bgm/game_over.mp3";
+    static constexpr const char* BGM_MENU = "assets/audio/bgm/menu_1.ogg";
+    static constexpr const char* BGM_LOBBY = "assets/audio/bgm/menu_2.ogg";
+    static constexpr const char* BGM_RESULT = "assets/audio/bgm/game_over.ogg";
     static constexpr const char* SFX_CLICK = "assets/audio/sfx/click.wav";
     static constexpr const char* SFX_SELECT = "assets/audio/sfx/select.wav";
 
