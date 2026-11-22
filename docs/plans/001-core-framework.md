@@ -448,3 +448,42 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
    - **回覆**：已修改（§3.1 `SceneManager`、§3.4、§3.6）：`changeScene()` 只記錄下一個場景，目前 `update()` 跑完才換；截圖模式跳過淡入淡出時也一樣。
 15. 🟢 狀態欄寫「組員 A 授權：審查通過即視為核准」，請在通過時把核准日期和授權來源（例如對話日期）填進「核准日期」，符合 `workflow.md` ⑥。
    - **回覆**：已修改：「核准日期」欄位改為「審查通過時填入日期 + 依組員 A 2026-11-22 對話授權」。
+
+### 第 2 輪審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理（第 2 輪） |
+| 日期 | 2026-11-22 |
+| 判定 | 通過 |
+
+> 審查依據：`AGENTS.md`、`docs/workflow.md`、`docs/rules/project_rule.md`、`docs/proposal/proposal.md`、`docs/design/crown.md`、`docs/design/fighting.md`、`Plan.md`、計畫 002 v2；抽查舊作 `PlayerController.ts`、`Crown.ts`。依組員 A 裁示，不再討論 001/002 與 003 的先後順序。
+
+#### 第 1 輪 🔴 逐條確認
+| 第 1 輪 | 結果 | 本文對應位置 |
+|---|---|---|
+| 🔴1 狀態效果互相覆蓋 | ✅ 已解決 | §3.3 `addEffect(type, sec, value, source)`、「狀態效果規則」：同種同來源取較大時間與數值、不同來源並存相乘；`speedMultiplier()` 為 virtual，`effectProduct(type, skipSource)` 讓 002 能「持殼時略過來源 item 的減速」。與 002 §3.4、§3.7 的來源字串（`boost`／`roach`／`item`／`ledge`）一致。 |
+| 🔴2 `Skill`／`Character` 掛勾不足 | ✅ 已解決 | §3.3：`Skill` 有 `onOwnerStunned()`、`draw()`、`isActive()`、`protected startCooldown()`、`virtual canActivate()`、`activate()` 回傳 bool；`Character` 寫明暈眩中仍呼叫 `updateControl()`、`modifyIncomingDamage()`、virtual `speedMultiplier()`、`facing()/setFacing()`，另補能量與 `applyKnockback()`。逐一對照 002 §3.0 的依賴清單與 4 個大招的冷卻起點（按下／木牆消失／隱形結束／開始回程），介面都足夠，002 不需改共用 `.h`。對照 `fighting.md` 的防禦、Bob 無敵、能量技能、硬直，003 也有掛勾。 |
+| 🔴3 `GameResult` 無法表示合作／平手 | ✅ 已解決 | §3.3 `Outcome { P1Win, P2Win, Draw, CoopClear, CoopFail }`、`elapsedSeconds`、`score`、`stats`；§3.8 各 Outcome 版面；§5 加 `coopclear`／`draw` 截圖驗收。 |
+
+第 1 輪 🟡／🟢 的回覆也都能在本文找到對應修改（`MiniGame` 移 `core/`、`TopDown*` 移 `games/crown/`、截圖可重現性、Makefile、素材路徑基準、`isAvailable`、音量 getter 等）。
+
+#### 檢查清單
+- [x] 規則：只用 Allegro + C++、有 OOP、無抄襲／模板相似風險
+- [x] 與 proposal 一致（§3 流程、§8 系統、§9 操作、§10 架構；B 的部分只做佔位與介面）
+- [x] 時程可行、沒有過度設計（組員 A 已裁示順序；M1 範圍明確）
+- [x] 檔案放在正確資料夾、命名符合 `AGENTS.md`
+- [x] 不會破壞對方負責的模組；共用介面變更已說明（★ 標記、R6）
+- [x] 組員能在 Demo 時解釋（§7）
+- [x] 驗收方式具體可檢查（§5 截圖指令＋M1 試玩清單「做什麼 → 看到什麼」）
+
+#### 里程碑（M1）確認
+- M1 結束時可編譯、可從封面一路玩到結算並回主選單，試玩清單 6 條都具體（按鍵 → 預期畫面）。
+- M1 內部步驟順序正確（utils → core → 截圖 → 素材 → UI → 場景 → entities → 選角／MiniGame／stub／結算），步驟 8 的 `TopDownCharacter` 在步驟 9 的 stub 之前完成。
+- M1 提供的介面已涵蓋 002 M2–M6 所需（見上表 🔴2），M2 可直接接上。
+
+#### 意見
+1. 🟡 **`applyDebugOption()` 的呼叫時機沒寫**（§3.1 `Scene`、§3.6）。002 的 `--set holder=1`、`p1pos=`、`spawnitem=` 都必須在場景物件建立**之後**套用，且不能被 `onEnter()` 的初始化蓋掉；另外 PauseMenu「重新開始」重建場景時，這些除錯設定要不要保留也要決定。建議在 §3.6 寫明：截圖模式「建構場景 → `onEnter()` → 依序呼叫 `applyDebugOption()` → 開始第 1 幀」，且各小遊戲在建構子（不是 `onEnter`）建立物件；重新開始時不重套除錯設定。
+2. 🟡 **stub 的除錯鍵 `1`／`2` 讀不到**（§3.1 `CrownGame`、§3.5）。`InputManager` 只提供 Up/Down/Left/Right/Action1–3 與選單查詢，沒有查原始按鍵的函式；之後再加就要改 ★ `InputManager.h`。建議現在就在介面加一個 `bool wasKeyPressed(int allegroKeycode) const`（註明「僅除錯用」），003 測試時也用得到。
+3. 🟢 `GameObject::pos` 的存取權限沒寫。002 的技能要移動擁有者與對手（衝刺、瞬移、吸附、`TeleportEffect`），建議寫明 `pos` 為 protected 並提供 public `position()`／`setPosition()`，維持 §3.2「封裝」的說法。
+4. 🟢 §3.5 寫「選單中 ESC 返回上一頁」，`MiniGame` 又是「ESC 開關 PauseMenu」，暫停選單內的 ESC 行為（＝繼續）可在 §3.1 `PauseMenu` 補一句，避免實作時兩邊各自處理。
