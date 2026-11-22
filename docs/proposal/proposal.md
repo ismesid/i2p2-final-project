@@ -37,7 +37,7 @@
 - **獲勝**：先累積持有 **30 秒**者獲勝。
 - **技能**：加速、角色大招。
 - **道具**：碰到流浪狗會掉道具箱，6 種隨機效果（加速、減速、暈眩、對手視野縮小、持有 +5 秒、瞬移）。
-- **NPC**：舍監，碰到會暈眩。
+- **NPC**：清大校長「高維園」會追著玩家跑，碰到會暈眩。
 
 ## 4. 小遊戲二：蝸牛殼保衛戰（橫向對打）
 
@@ -89,7 +89,7 @@
 | `GameObject` | 抽象類別 | 場上物件的位置、碰撞框、繪製 |
 | `Character` | `GameObject` | 玩家角色（動畫、狀態、技能） |
 | `TopDownCharacter`、`PlatformCharacter` | `Character` | 俯視移動（搶殼）／重力跳躍（對打） |
-| `NPC`、`Item`、`Projectile` | `GameObject` | 舍監與狗、道具箱、飛行道具（書、筆） |
+| `NPC`、`Item`、`Projectile` | `GameObject` | 高維園與流浪狗、道具箱、飛行道具（書、筆） |
 | `Skill` | 抽象類別 | 各角色技能子類別（多型） |
 | `ItemEffect` | 抽象類別 | 6 種道具效果子類別（多型） |
 | `InputManager`、`ResourceManager`、`AudioManager`、`SaveManager` | — | 雙人按鍵、素材載入、音樂音效、設定與排行榜存檔 |
