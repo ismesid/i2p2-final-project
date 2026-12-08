@@ -86,6 +86,7 @@ private:
     void updateGuard();
     void updateAttack(double dt);
     void tryStartAttack();
+    bool lightBlockedByPen() const;           // Bob：場上已有筆 → 輕攻擊暫時不能用
     void startAttack(const Move& move);
     void applyGravity(double dt);
     void moveAndCollide(double dt);

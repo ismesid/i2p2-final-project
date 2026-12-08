@@ -98,7 +98,8 @@ void FightingGame::drawMapSelect() {
 
 void FightingGame::beginMatch(int index) {
     mapIndex = index;
-    map = (index == MAP_ROOFTOP) ? FightingMap::rooftop() : FightingMap::lakeside();
+    // 先換地圖、再由 startRound 立刻重建角色：舊角色記的「站在哪塊平台」指向舊地圖，之後不會再被用到
+    map =(index == MAP_ROOFTOP) ? FightingMap::rooftop() : FightingMap::lakeside();
     roundNumber = 0;
     wins[0] = wins[1] = 0;
     damageDealt[0] = damageDealt[1] = 0;
@@ -303,22 +304,28 @@ bool FightingGame::applyHit(int i, const AttackData& attack, int direction) {
 void FightingGame::checkHits() {
     // 先找出「這一幀」雙方各自有沒有打中，全部套用完才判斷勝負
     // （如果 P1 打中就馬上結束回合，P2 同一幀的攻擊會被忽略，互相 KO 的平手就不會發生）
+    // 第一圈同時「記下雙方用什麼招打中」：第二圈套用 P1 的命中時，P2 被打會中斷自己的招式（例如衝刺），
+    // 如果第二圈才去讀 P2 的招式，就會讀到錯的資料
     bool hits[2] = {false, false};
+    const AttackData* attacks[2] = {nullptr, nullptr};
+    AttackKind kinds[2] = {AttackKind::Melee, AttackKind::Melee};
     for (int i = 0; i < 2; ++i) {
         PlatformCharacter& attacker = *players[i];
         PlatformCharacter& defender = *players[1 - i];
         hits[i] = attacker.hasActiveHitbox() && attacker.attackHitbox().overlaps(defender.bodyRect());
+        if (hits[i]) {
+            attacks[i] = &attacker.currentAttack();
+            kinds[i] = attacker.currentKind();
+            attacker.markAttackConnected();
+        }
     }
 
     for (int i = 0; i < 2; ++i) {
         if (!hits[i]) continue;
         PlatformCharacter& attacker = *players[i];
         PlatformCharacter& defender = *players[1 - i];
-        const AttackData& attack = attacker.currentAttack();
-        AttackKind kind = attacker.currentKind();
-
-        attacker.markAttackConnected();
-        bool blocked = applyHit(i, attack, attacker.facingSign());
+        AttackKind kind = kinds[i];
+        bool blocked = applyHit(i, *attacks[i], attacker.facingSign());
 
         if (blocked) {
             // 被正面格擋：攻擊方被往後推開（不會被推出平台）；衝刺立刻停下
@@ -359,10 +366,10 @@ void FightingGame::spawnProjectile(Character& owner, const AttackData& attack, c
     projectiles.push_back(std::make_unique<Projectile>(owner, attack, center, direction, speed, type, map));
 }
 
-int FightingGame::countOwnedBy(const Character& owner) const {
+int FightingGame::countOwnedBy(const Character& owner, ProjectileType type) const {
     int n = 0;
     for (const auto& p : projectiles) {
-        if (p->isAlive() && &p->owner() == &owner) ++n;
+        if (p->isAlive() && &p->owner() == &owner && p->type() == type) ++n;
     }
     return n;
 }
@@ -492,7 +499,7 @@ void FightingGame::applyDebugOption(const std::string& key, const std::string& v
     }
     if (key == "guardian") {
         guardian = (value == "p1") ? 1 : (value == "p2") ? 2 : 0;
-        storyGuardian = guardian;
+        storyGuardian = guardian;   // 只在截圖除錯時發生：之後同一次執行的故事模式也會沿用
         beginMatch(state == RoundState::MapSelect ? MAP_ROOFTOP : mapIndex);
         return;
     }

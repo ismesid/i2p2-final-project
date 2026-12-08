@@ -324,14 +324,18 @@ void PlatformCharacter::tryStartAttack() {
         spendEnergy(HEAVY_COST);
         heavyCooldown = HEAVY_COOLDOWN;
         startAttack(moves.heavy);
-    } else if (attackBufferTimer > 0) {
-        // Bob 的筆：場上已經有一支 → 不出招（不空揮），等筆消失
-        if (moves.light.kind == AttackKind::Shoot && spawner.countOwnedBy(*this) >= PEN_LIMIT) return;
+    } else if (attackBufferTimer > 0 && !lightBlockedByPen()) {
         startAttack(moves.light);
     } else if (skillBufferTimer > 0 && mySkill) {
         // 技能：多型呼叫，不需要知道是哪一個角色的技能
         if (mySkill->tryActivate()) skillBufferTimer = 0;
     }
+}
+
+bool PlatformCharacter::lightBlockedByPen() const {
+    // Bob 的筆：場上已經有一支 → 不出招（不空揮），等筆消失；這段時間按 H 技能照樣可以用
+    return moves.light.kind == AttackKind::Shoot &&
+           spawner.countOwnedBy(*this, moves.light.projectileType) >= PEN_LIMIT;
 }
 
 void PlatformCharacter::startAttack(const Move& m) {

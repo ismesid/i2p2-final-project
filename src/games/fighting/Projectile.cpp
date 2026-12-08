@@ -8,7 +8,7 @@
 
 Projectile::Projectile(Character& owner, const AttackData& attack, const Vec2& center, int direction, double speed,
                        ProjectileType type, const FightingMap& map)
-    : shooter(owner), data(attack), dir(direction), speed(speed), type(type), map(map) {
+    : shooter(owner), data(attack), dir(direction), speed(speed), look(type), map(map) {
     pos = center;
 }
 
@@ -16,10 +16,16 @@ void Projectile::update(double dt) {
     pos.x += dir * speed * dt;
 
     // 飛出畫面 → 消失
-    if (pos.x < -60 || pos.x > Game::SCREEN_W + 60) kill();
+    if (pos.x < -60 || pos.x > Game::SCREEN_W + 60) {
+        kill();
+        return;
+    }
     // 撞到實心地面（屋頂側邊）→ 消失；可下穿的平台不擋
     for (const Platform& p : map.platforms()) {
-        if (!p.passThrough && hitbox().overlaps(p.box)) kill();
+        if (!p.passThrough && hitbox().overlaps(p.box)) {
+            kill();
+            return;
+        }
     }
 }
 
@@ -30,6 +36,7 @@ Rect Projectile::hitbox() const {
 const Character& Projectile::owner() const { return shooter; }
 const AttackData& Projectile::attack() const { return data; }
 int Projectile::direction() const { return dir; }
+ProjectileType Projectile::type() const { return look; }
 
 void Projectile::draw() {
     // F3 用簡單圖形；計畫 007 換成圖片
@@ -38,16 +45,16 @@ void Projectile::draw() {
     ALLEGRO_COLOR team = PlatformCharacter::playerColor(shooter.playerIndex());
     double tipX = (dir > 0) ? b.right() : b.x;   // 筆尖在飛行方向那一端
 
-    switch (type) {
+    switch (look) {
     case ProjectileType::Pen:
     case ProjectileType::HeavyArrow: {
-        float thick = (type == ProjectileType::Pen) ? 4 : 8;
+        float thick = (look == ProjectileType::Pen) ? 4 : 8;
         double tailX = (dir > 0) ? b.x : b.right();
         double cy = b.center().y;
         al_draw_line(tailX, cy, tipX - dir * 6, cy, team, thick);
         al_draw_filled_triangle(tipX, cy, tipX - dir * 10, cy - thick, tipX - dir * 10, cy + thick,
                                 al_map_rgb(240, 235, 220));
-        if (type == ProjectileType::HeavyArrow) {
+        if (look == ProjectileType::HeavyArrow) {
             // 重筆箭：尾巴加兩道速度線
             al_draw_line(tailX - dir * 18, cy - 6, tailX - dir * 4, cy - 6, al_map_rgba(255, 255, 255, 160), 2);
             al_draw_line(tailX - dir * 18, cy + 6, tailX - dir * 4, cy + 6, al_map_rgba(255, 255, 255, 160), 2);

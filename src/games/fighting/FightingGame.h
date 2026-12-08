@@ -27,7 +27,7 @@ public:
     // ProjectileSpawner
     void spawnProjectile(Character& owner, const AttackData& attack, const Vec2& center, int direction,
                          double speed, ProjectileType type) override;
-    int countOwnedBy(const Character& owner) const override;
+    int countOwnedBy(const Character& owner, ProjectileType type) const override;
 
 protected:
     void updateGame(double dt) override;

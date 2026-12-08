@@ -15,6 +15,6 @@ public:
     // center = 飛行道具中心；direction = +1 往右、-1 往左
     virtual void spawnProjectile(Character& owner, const AttackData& attack, const Vec2& center, int direction,
                                  double speed, ProjectileType type) = 0;
-    // 這個角色在場上還有幾個飛行道具（Bob 的筆最多 1 支）
-    virtual int countOwnedBy(const Character& owner) const = 0;
+    // 這個角色在場上還有幾個某種飛行道具（Bob 的筆最多 1 支；重筆箭不算）
+    virtual int countOwnedBy(const Character& owner, ProjectileType type) const = 0;
 };

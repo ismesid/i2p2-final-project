@@ -23,12 +23,13 @@ public:
     const Character& owner() const;
     const AttackData& attack() const;
     int direction() const;   // 擊退方向＝飛行方向
+    ProjectileType type() const;
 
 private:
     Character& shooter;
     const AttackData& data;
     int dir;
     double speed;
-    ProjectileType type;
+    ProjectileType look;
     const FightingMap& map;
 };
