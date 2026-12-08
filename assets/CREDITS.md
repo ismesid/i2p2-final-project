@@ -13,6 +13,9 @@
 | `images/effects/taunt_emotes.png` | Kenney（kenney.nl，Emotes Pack） | CC0 | |
 | `audio/sfx/click_scifi.wav` 等 Mixkit 音效 | Mixkit（mixkit.co） | Mixkit Free License | 其餘 sfx 來源待確認 |
 | `audio/bgm/*.ogg`（`fighting.ogg` 除外） | 待確認 | 待確認 | 由舊作 mp3 轉檔 |
+| `images/characters/*/fight_*.png` | 本組以 GPT 圖像模型生成，參考吳是悅原圖（原作者同意），再後處理（鎖原圖色盤、去背、對齊） | 同吳是悅授權 | 對打動作影格 |
+| `images/maps/fighting/lakeside_bg.png`、`rooftop_bg.png` | 本組以 GPT 圖像模型生成，風格參考封面圖 | 本專題使用 | 對打背景 |
+| `images/maps/fighting/tile_*.png` | 本組自製（Python 程式繪製像素圖塊） | 自製 | 對打地面、浮台、屋頂、吊籃 |
 | `audio/bgm/fighting.ogg` | "8-bit Battle Loop"，Wolfgang_（https://opengameart.org/content/8-bit-battle-loop） | CC0 | 對打 BGM，原檔轉存 |
 | `audio/sfx/fight_hit_light.wav`、`fight_guard.wav` | "Punch"，qubodup（https://opengameart.org/content/punch） | CC0 | 由 `qubodupPunch01/02` 剪輯；格擋音另做升調與高通濾波 |
 | `audio/sfx/fight_hit_heavy.wav`、`fight_ko.wav` | "37 hits/punches"，Independent.nu（https://opengameart.org/content/37-hitspunches） | CC0 | 由 `hit08`、`hit05` 剪輯；KO 音另做降調與回音 |

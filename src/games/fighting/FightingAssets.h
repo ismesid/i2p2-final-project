@@ -15,4 +15,14 @@ inline constexpr const char* SFX_JUMP = "assets/audio/sfx/fight_jump.wav";
 inline constexpr const char* SFX_ROUND = "assets/audio/sfx/fight_round.wav";     // 「Round N」
 inline constexpr const char* SFX_GO = "assets/audio/sfx/fight_go.wav";           // 「Fight!」
 
+// ── 地圖（背景：GPT 生成，風格參考封面圖；圖塊：本組自製）──
+inline constexpr const char* BG_LAKESIDE = "assets/images/maps/fighting/lakeside_bg.png";
+inline constexpr const char* BG_ROOFTOP = "assets/images/maps/fighting/rooftop_bg.png";
+inline constexpr const char* TILE_GROUND = "assets/images/maps/fighting/tile_ground.png";
+inline constexpr const char* TILE_GROUND_EDGE = "assets/images/maps/fighting/tile_ground_edge.png";
+inline constexpr const char* TILE_PLANK = "assets/images/maps/fighting/tile_plank.png";
+inline constexpr const char* TILE_ROOF = "assets/images/maps/fighting/tile_roof.png";
+inline constexpr const char* TILE_ROOF_TOP = "assets/images/maps/fighting/tile_roof_top.png";   // 女兒牆（只畫在最上面）
+inline constexpr const char* TILE_GONDOLA = "assets/images/maps/fighting/tile_gondola.png";
+
 }  // namespace FightingAssets

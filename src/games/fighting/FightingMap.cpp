@@ -1,9 +1,13 @@
 #include "games/fighting/FightingMap.h"
 
 #include "core/Game.h"
+#include "core/ResourceManager.h"
+#include "games/fighting/FightingAssets.h"
 #include "games/fighting/FightingConfig.h"
 
 #include <allegro5/allegro_primitives.h>
+
+#include <algorithm>
 
 namespace {
 // 出局邊界：左右超出畫面 100 px、或掉到畫面下方 100 px（上方不設限，被打高還會掉回來）
@@ -28,7 +32,6 @@ FightingMap FightingMap::lakeside() {
     m.spawns[0] = Vec2(440, 600);
     m.spawns[1] = Vec2(840, 600);
     m.safeArea = standardSafeArea();
-    m.waterY = 630;
     return m;
 }
 
@@ -94,79 +97,62 @@ void FightingMap::reset() {
 }
 
 void FightingMap::drawEdgeWarning(double x, double y) {
+    // 紅白斜線（細一點，畫在圖塊上方）：提醒「再過去就會掉下去」
     const double w = FightingConfig::EDGE_WARNING_W;
-    const double h = 14;
-    al_draw_filled_rectangle(x, y, x + w, y + h, al_map_rgb(205, 60, 50));
-    for (double k = 0; k + 8 <= w; k += 10) {
-        al_draw_line(x + k, y + h, x + k + 8, y, al_map_rgb(245, 235, 225), 3);
+    const double h = 8;
+    al_draw_filled_rectangle(x, y, x + w, y + h, al_map_rgba(205, 60, 50, 220));
+    for (double k = 0; k + 6 <= w; k += 8) {
+        al_draw_line(x + k, y + h, x + k + 6, y, al_map_rgb(245, 235, 225), 2);
     }
 }
 
-// ───────────────────────── 繪製（F3：簡單圖形，計畫 007 換背景圖） ─────────────────────────
-
-void FightingMap::draw() const {
-    // 不用 al_clear_to_color：選地圖畫面會把整張地圖縮小畫在卡片裡
-    if (theme == Theme::Lakeside) drawLakesideBackground();
-    else drawRooftopBackground();
-
-    for (const Platform& p : platformList) {
-        const Rect& b = p.box;
-        if (p.speedX != 0) {
-            // 吊籃：平台＋兩條吊索
-            al_draw_line(b.x + 12, 0, b.x + 12, b.y, al_map_rgb(70, 70, 80), 2);
-            al_draw_line(b.right() - 12, 0, b.right() - 12, b.y, al_map_rgb(70, 70, 80), 2);
-            al_draw_filled_rectangle(b.x, b.y, b.right(), b.y + 30, al_map_rgb(200, 170, 60));
-            al_draw_rectangle(b.x, b.y, b.right(), b.y + 30, al_map_rgb(60, 55, 40), 2);
-        } else if (p.passThrough) {
-            // 木板平台
-            al_draw_filled_rectangle(b.x, b.y, b.right(), b.bottom(), al_map_rgb(150, 105, 70));
-            al_draw_line(b.x, b.y + 2, b.right(), b.y + 2, al_map_rgb(190, 145, 100), 3);
-        } else {
-            if (theme == Theme::Lakeside) {
-                // 地面：草皮 + 泥土
-                al_draw_filled_rectangle(b.x, b.y, b.right(), b.bottom(), al_map_rgb(120, 95, 70));
-                al_draw_filled_rectangle(b.x, b.y, b.right(), b.y + 14, al_map_rgb(95, 150, 80));
-            } else {
-                // 屋頂：水泥 + 女兒牆 + 窗戶
-                al_draw_filled_rectangle(b.x, b.y, b.right(), b.bottom(), al_map_rgb(95, 95, 110));
-                al_draw_filled_rectangle(b.x, b.y, b.right(), b.y + 14, al_map_rgb(150, 150, 160));
-                for (double wy = b.y + 50; wy + 34 < b.bottom(); wy += 70) {
-                    for (double wx = b.x + 30; wx + 40 < b.right(); wx += 80) {
-                        al_draw_filled_rectangle(wx, wy, wx + 40, wy + 34, al_map_rgb(230, 200, 120));
-                    }
-                }
-            }
-            // 兩端邊緣：紅白警示斜線，提醒「再過去就會掉下去」
-            drawEdgeWarning(b.x, b.y);
-            drawEdgeWarning(b.right() - FightingConfig::EDGE_WARNING_W, b.y);
+void FightingMap::drawTiled(ALLEGRO_BITMAP* tile, const Rect& box) {
+    // 把圖塊橫向、直向重複貼滿碰撞框；最後一塊只畫剩下的部分（不超出碰撞框）
+    if (!tile) return;
+    const double tw = al_get_bitmap_width(tile);
+    const double th = al_get_bitmap_height(tile);
+    for (double y = box.y; y < box.bottom(); y += th) {
+        double h = std::min(th, box.bottom() - y);
+        for (double x = box.x; x < box.right(); x += tw) {
+            double w = std::min(tw, box.right() - x);
+            al_draw_bitmap_region(tile, 0, 0, w, h, x, y, 0);
         }
     }
 }
 
-void FightingMap::drawLakesideBackground() const {
-    const float W = Game::SCREEN_W;
-    const float H = Game::SCREEN_H;
-    // 天空（低彩度，不搶角色焦點）
-    al_draw_filled_rectangle(0, 0, W, H, al_map_rgb(176, 196, 214));
-    // 遠方樹林
-    al_draw_filled_rectangle(0, 520, W, waterY, al_map_rgb(120, 150, 125));
-    // 湖
-    al_draw_filled_rectangle(0, waterY, W, H, al_map_rgb(92, 130, 170));
-    for (int i = 0; i < 6; ++i) {   // 水波紋
-        double y = waterY + 18 + i * 16;
-        al_draw_line(0, y, W, y, al_map_rgb(110, 150, 190), 2);
-    }
-}
+// ───────────────────────── 繪製（計畫 007：背景圖＋圖塊） ─────────────────────────
 
-void FightingMap::drawRooftopBackground() const {
-    const float W = Game::SCREEN_W;
-    const float H = Game::SCREEN_H;
-    // 夜空
-    al_draw_filled_rectangle(0, 0, W, H, al_map_rgb(48, 50, 88));
-    // 遠方山與城市燈光
-    al_draw_filled_rectangle(0, 470, W, H, al_map_rgb(40, 42, 70));
-    for (int i = 0; i < 16; ++i) {
-        float x = 30 + i * 80.0f;
-        al_draw_filled_rectangle(x, 485 + (i % 3) * 10, x + 6, 491 + (i % 3) * 10, al_map_rgb(230, 200, 120));
+void FightingMap::draw(ResourceManager& res) const {
+    // 背景圖（1280×720，畫滿畫面）；不用 al_clear_to_color：選地圖畫面會把整張地圖縮小畫在卡片裡
+    ALLEGRO_BITMAP* bg = res.bitmap(theme == Theme::Lakeside ? FightingAssets::BG_LAKESIDE : FightingAssets::BG_ROOFTOP);
+    al_draw_scaled_bitmap(bg, 0, 0, al_get_bitmap_width(bg), al_get_bitmap_height(bg), 0, 0, Game::SCREEN_W,
+                          Game::SCREEN_H, 0);
+
+    for (const Platform& p : platformList) {
+        const Rect& b = p.box;
+        if (p.speedX != 0) {
+            // 吊籃：兩條吊索＋吊籃圖
+            al_draw_line(b.x + 12, 0, b.x + 12, b.y, al_map_rgb(40, 40, 50), 2);
+            al_draw_line(b.right() - 12, 0, b.right() - 12, b.y, al_map_rgb(40, 40, 50), 2);
+            ALLEGRO_BITMAP* g = res.bitmap(FightingAssets::TILE_GONDOLA);
+            al_draw_scaled_bitmap(g, 0, 0, al_get_bitmap_width(g), al_get_bitmap_height(g), b.x, b.y, b.w,
+                                  al_get_bitmap_height(g), 0);
+        } else if (p.passThrough) {
+            drawTiled(res.bitmap(FightingAssets::TILE_PLANK), b);   // 木棧板浮台
+        } else {
+            if (theme == Theme::Lakeside) {
+                drawTiled(res.bitmap(FightingAssets::TILE_GROUND), b);
+                // 兩端石塊邊緣（右端水平翻轉）
+                ALLEGRO_BITMAP* e = res.bitmap(FightingAssets::TILE_GROUND_EDGE);
+                al_draw_bitmap(e, b.x, b.y, 0);
+                al_draw_bitmap(e, b.right() - al_get_bitmap_width(e), b.y, ALLEGRO_FLIP_HORIZONTAL);
+            } else {
+                drawTiled(res.bitmap(FightingAssets::TILE_ROOF), b);
+                ALLEGRO_BITMAP* top = res.bitmap(FightingAssets::TILE_ROOF_TOP);
+                drawTiled(top, Rect(b.x, b.y, b.w, al_get_bitmap_height(top)));
+            }
+            drawEdgeWarning(b.x, b.y);
+            drawEdgeWarning(b.right() - FightingConfig::EDGE_WARNING_W, b.y);
+        }
     }
 }

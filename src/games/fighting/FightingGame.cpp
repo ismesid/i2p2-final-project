@@ -79,7 +79,7 @@ void FightingGame::drawMapSelect() {
         al_translate_transform(&t, x, cardY);
         al_compose_transform(&t, &old);
         al_use_transform(&t);
-        previews[i].draw();
+        previews[i].draw(res);
         al_use_transform(&old);
 
         bool selected = (i == mapCursor);
@@ -461,7 +461,7 @@ void FightingGame::drawGame() {
     al_translate_transform(&shaken, shakeOffset.x, shakeOffset.y);
     al_use_transform(&shaken);
 
-    map.draw();
+    map.draw(game.resources());
     // 出招中的角色最後畫，拳頭才不會被對手蓋住
     bool p1OnTop = players[0]->isAttacking() && !players[1]->isAttacking();
     if (p1OnTop) {

@@ -3,8 +3,12 @@
 #include "utils/Rect.h"
 #include "utils/Vec2.h"
 
+#include <allegro5/allegro.h>
+
 #include <string>
 #include <vector>
+
+class ResourceManager;
 
 // 一塊平台
 // passThrough = true：單向平台，只能從上面踩上去，從下面跳可以穿過，也可以按 下＋跳 往下穿
@@ -41,17 +45,15 @@ public:
     void update(double dt);   // 移動平台前進，記下 deltaX
     void reset();             // 移動平台回到起點（每回合開始）
 
-    void draw() const;
+    void draw(ResourceManager& res) const;   // 背景圖＋平台圖塊
 
 private:
     static void drawEdgeWarning(double x, double y);   // 實心地面邊緣的紅白斜線
-    void drawLakesideBackground() const;
-    void drawRooftopBackground() const;
+    static void drawTiled(ALLEGRO_BITMAP* tile, const Rect& box);   // 圖塊重複貼滿碰撞框
 
     Theme theme = Theme::Lakeside;
     std::string mapName;
     std::vector<Platform> platformList;
     Vec2 spawns[2];
     Rect safeArea;    // 在這個範圍內就不算場外
-    double waterY = 0;    // 湖面高度（只用來畫湖畔背景）
 };
