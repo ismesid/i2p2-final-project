@@ -11,7 +11,7 @@ class InputManager;
 
 // 對打用的角色：有重力、會跳、站在平台上、可以出招
 // 繼承 Character（HP、能量、硬直都在父類別），這裡只寫「平台怎麼動、怎麼打」
-// 覆寫的虛擬函式：updateControl（移動與出招）、applyKnockback（被打飛）
+// 覆寫的虛擬函式：updateControl（移動與出招）、applyKnockback（被打飛）、modifyIncomingDamage（格擋減傷）
 class PlatformCharacter : public Character {
 public:
     PlatformCharacter(int playerIndex, CharacterId id, InputManager& input, const FightingMap& map);
@@ -33,15 +33,20 @@ public:
     int facingSign() const;                   // +1 朝右、-1 朝左
     bool isAttacking() const;                 // 出招中（前搖／判定／後搖）
     const Platform* platformBelow() const;    // 站在哪塊平台上（在空中＝nullptr）
+    bool isGuarding() const;
+    double heavyCooldownRatio() const;        // 0 = 重攻擊冷卻好了，1 = 剛用完
 
     // 被打中：扣血、硬直、擊退、閃白。direction = 被打飛的水平方向（+1 / -1）
-    void receiveHit(const AttackData& attack, int direction);
+    // 回傳 true = 被正面格擋（只受少量傷害、不被擊退）
+    bool receiveHit(const AttackData& attack, int direction);
 
     void applyKnockback(const Vec2& impulse) override;
 
 protected:
     // 每幀由 Character::update 呼叫；dt = 0 代表「命中停頓中」：只記錄按鍵，不動
     void updateControl(double dt) override;
+    // 格擋擋下這一擊時，傷害只剩 20%（至少 1）；其他時候照原本傷害
+    int modifyIncomingDamage(int amount) override;
 
 private:
     enum class AttackPhase { None, Startup, Active, Recovery };
@@ -51,10 +56,12 @@ private:
     void jump();
     void updateJump();
     void updateWalk(double dt);
+    void updateGuard();
     void updateAttack(double dt);
+    void startAttack(const AttackData& data);
     void applyGravity(double dt);
     void moveAndCollide(double dt);
-    bool isActing() const;                    // 出招中或硬直中，不能自由行動
+    bool isActing() const;                    // 出招中、受擊硬直、格擋硬直中，不能自由行動
 
     InputManager& input;
     const FightingMap& map;
@@ -75,6 +82,12 @@ private:
     const AttackData* attack = &FightingConfig::LIGHT_ATTACK;
     bool attackConnected = false;
     double attackBufferTimer = 0;
+    double heavyBufferTimer = 0;
+    double heavyCooldown = 0;
+
+    bool guarding = false;
+    double guardStunTimer = 0;                // 格擋硬直：擋下攻擊後短暫不能動（但仍在格擋）
+    bool blockingThisHit = false;             // receiveHit 判定為格擋時暫時設成 true，給 modifyIncomingDamage 用
 
     double flashTimer = 0;
 };

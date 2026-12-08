@@ -1,6 +1,7 @@
 #include "games/fighting/FightingMap.h"
 
 #include "core/Game.h"
+#include "games/fighting/FightingConfig.h"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -31,6 +32,15 @@ const std::string& FightingMap::name() const { return mapName; }
 const std::vector<Platform>& FightingMap::platforms() const { return platformList; }
 Vec2 FightingMap::spawnPoint(int playerIndex) const { return spawns[playerIndex == 1 ? 0 : 1]; }
 
+void FightingMap::drawEdgeWarning(double x, double y) {
+    const double w = FightingConfig::EDGE_WARNING_W;
+    const double h = 14;
+    al_draw_filled_rectangle(x, y, x + w, y + h, al_map_rgb(205, 60, 50));
+    for (double k = 0; k + 8 <= w; k += 10) {
+        al_draw_line(x + k, y + h, x + k + 8, y, al_map_rgb(245, 235, 225), 3);
+    }
+}
+
 bool FightingMap::isOutOfBounds(const Vec2& feet) const { return !safeArea.contains(feet.x, feet.y); }
 
 void FightingMap::draw() const {
@@ -55,6 +65,9 @@ void FightingMap::draw() const {
             // 地面：草皮 + 泥土
             al_draw_filled_rectangle(b.x, b.y, b.right(), b.bottom(), al_map_rgb(120, 95, 70));
             al_draw_filled_rectangle(b.x, b.y, b.right(), b.y + 14, al_map_rgb(95, 150, 80));
+            // 兩端邊緣：紅白警示斜線，提醒「再過去就會掉進湖裡」
+            drawEdgeWarning(b.x, b.y);
+            drawEdgeWarning(b.right() - FightingConfig::EDGE_WARNING_W, b.y);
         }
     }
 }

@@ -31,6 +31,8 @@ public:
     void draw() const;
 
 private:
+    static void drawEdgeWarning(double x, double y);   // 地面邊緣的紅白斜線
+
     std::string mapName;
     std::vector<Platform> platformList;
     Vec2 spawns[2];

@@ -16,7 +16,7 @@ public:
     explicit FightingGame(Game& game);
 
     void onEnter() override;
-    // 截圖除錯：p1hp=、p2hp=、p1pos=x,y、p2pos=x,y、time=
+    // 截圖除錯：p1hp=、p2hp=、p1pos=x,y、p2pos=x,y、p1energy=、p2energy=、time=
     void applyDebugOption(const std::string& key, const std::string& value) override;
 
 protected:
@@ -30,6 +30,8 @@ private:
     enum class RoundState { Intro, Fighting, RoundOver };
 
     void startRound();
+    double computeWorldDt(double dt);   // 命中停頓 → 0、KO 慢動作 → 變慢、其他 → 原本的 dt
+    void startShake();
     void updateFighting(double dt);
     void separateBodies();
     static double pushRoom(const PlatformCharacter& p, int dir);   // 這個方向還能被推多遠
@@ -53,6 +55,9 @@ private:
     bool overtime = false;
     double overtimeBannerTimer = 0;
     double hitstopTimer = 0;     // 命中停頓剩餘時間
+    double slowmoTimer = 0;      // KO 慢動作剩餘時間（真實秒數）
+    double shakeTimer = 0;       // 畫面震動剩餘時間
+    Vec2 shakeOffset;
     double elapsed = 0;          // 整場秒數（結算用）
     int damageDealt[2] = {0, 0};
 };
