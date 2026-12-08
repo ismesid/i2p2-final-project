@@ -251,7 +251,8 @@ void FightingGame::drawGame() {
 void FightingGame::applyDebugOption(const std::string& key, const std::string& value) {
     if (key == "p1hp" || key == "p2hp") {
         PlatformCharacter& p = *players[key == "p1hp" ? 0 : 1];
-        p.takeDamage(p.hp() - std::atoi(value.c_str()));
+        int target = std::clamp(std::atoi(value.c_str()), 0, MAX_HP);
+        p.takeDamage(p.hp() - target);   // 目標比現在高時 takeDamage 收到負數 → 等於補血
     } else if (key == "p1pos" || key == "p2pos") {
         size_t comma = value.find(',');
         if (comma == std::string::npos) return;

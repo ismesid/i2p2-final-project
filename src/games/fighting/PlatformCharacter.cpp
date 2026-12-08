@@ -10,7 +10,7 @@
 using namespace FightingConfig;
 
 namespace {
-// 讓 value 以每秒 amount 的速度往 0 靠近（不會衝過頭）
+// 讓 value 往 0 靠近 amount（不會衝過頭）
 double approachZero(double value, double amount) {
     if (value > 0) return std::max(0.0, value - amount);
     return std::min(0.0, value + amount);
@@ -43,8 +43,6 @@ void PlatformCharacter::updateControl(double dt) {
     updateWalk(dt);
     applyGravity(dt);
     moveAndCollide(dt);
-
-    upWasDown = controlEnabled && input.isDown(playerIndex(), Action::Up);
 }
 
 void PlatformCharacter::recordInput() {
@@ -76,9 +74,9 @@ void PlatformCharacter::jump() {
 }
 
 void PlatformCharacter::updateJump() {
-    // 可變跳躍高度：上升中「剛放開」跳躍鍵 → 速度減半，跳得比較矮
+    // 可變跳躍高度：跳起來後，上升中只要沒按住跳躍鍵 → 速度減半一次，跳得比較矮
     bool upDown = controlEnabled && input.isDown(playerIndex(), Action::Up);
-    if (jumpCutAvailable && velocity.y < 0 && upWasDown && !upDown) {
+    if (jumpCutAvailable && velocity.y < 0 && !upDown) {
         velocity.y *= JUMP_CUT;
         jumpCutAvailable = false;
     }
@@ -159,7 +157,7 @@ void PlatformCharacter::moveAndCollide(double dt) {
                 velocity.y = 0;
                 onGround = true;
                 standingOn = &p;
-                break;
+                break;   // 一幀最多移動約 20 px（1200 px/s ÷ 60），不會同時穿過兩塊平台
             }
         }
     }
@@ -222,11 +220,12 @@ void PlatformCharacter::receiveHit(const AttackData& hit, int direction) {
     takeDamage(hit.damage);
     stun(hit.hitstun);
     phase = AttackPhase::None;   // 被打會中斷自己的招式
+    jumpCutAvailable = false;    // 被打飛的上升速度不能被「放開跳躍鍵」砍半
     flashTimer = HIT_FLASH_TIME;
     setFacing(Vec2(-direction, 0));   // 轉向攻擊者
 
     // 擊退：方向＝往被打的方向＋往上 30°
-    const double angle = KNOCKBACK_ANGLE_DEG * 3.14159265358979 / 180.0;
+    const double angle = KNOCKBACK_ANGLE_DEG * ALLEGRO_PI / 180.0;
     applyKnockback(Vec2(direction * std::cos(angle) * hit.knockback, -std::sin(angle) * hit.knockback));
 }
 

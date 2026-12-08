@@ -67,7 +67,6 @@ private:
     double coyoteTimer = 0;
     double jumpBufferTimer = 0;
     bool jumpCutAvailable = false;            // 這次跳躍還能不能「放開按鍵變矮」
-    bool upWasDown = false;                   // 上一幀有沒有按住跳（偵測放開）
     double dropTimer = 0;                     // 下穿中：忽略可下穿平台
     const Platform* droppingFrom = nullptr;
 
