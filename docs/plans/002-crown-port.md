@@ -613,3 +613,51 @@ M4 自測（2026-12-08）：一般版與除錯版（清除物件檔後全量重�
 5. 🟢 **流程用 `Phase` enum + `switch` 表達，比多個 bool 旗標清楚。** 倒數、遊戲、橫幅三段各自只做該做的事，§3.9 的「倒數中只更新倒數、橫幅中只更新橫幅計時」一目了然。
 6. 🟢 **繪製排序擴充得自然。** `drawOrder` 改成 `vector<GameObject*>` 加 `stable_sort`，被持有的殼 `sortY = 持有者 + 0.01` 保證畫在持有者之後；M4/M5 加木牆、狗、道具箱只要放進同一個 vector。
 7. 🟢 **005 程式審查第 1 輪 5 條 🟡 都已處理且有回覆。** 湖右端 `block`、缺底圖改純色草地（`CrownMap.cpp:131`，靠 64×64 替代圖尺寸判斷，註解已說明來源）、`CrownConfig::DEFAULT_*` 預設值、資料檔順序註解、先驗關鍵字再載圖。
+
+### M4 程式審查第 1 輪
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理（唯讀程式審查） |
+| 日期 | 2026-12-08 |
+| 審查對象 | commit `173bf3a`（`feat: M4 加速與四角色大招、冷卻圖示（新增共用 src/ui/CooldownIcon）`） |
+| 判定 | **通過**（無 🔴；🟡 1 條建議在 M5 前順手修） |
+
+#### 檢查清單
+- [x] 規則：只用 Allegro 5 + C++17 標準庫；`Skill` 五個子類別（`BoostSkill`、`WoodWallSkill`、`RoachPullSkill`、`BobStealthSkill`、`MysteryDashSkill`）覆寫 `activate()`／`update()`／`onOwnerStunned()`／`isActive()`／`draw()`，多型清楚；`WoodWall : GameObject`；無模板相似風險。
+- [x] 與 002 M4 一致：加速 ×1.5／1 秒／冷卻 6 秒（按下起算）；木牆 300×60、中心 = 腳底 + 面向 ×150、橫放、只查地圖牆、5 秒、提早收回、每面牆暈一次、冷卻從牆消失起算；Roachy 蓄力 1 秒＋自我加速、半徑 250、未持殼暈 2 秒、持殼 1200 px/s 吸附、80 px 內直接搶殼並重設搶奪冷卻、被牆擋 0.3 秒放棄、冷卻按下起算；Bob 5 秒、0.5 秒交替、瞬移 120 px ×2、縮短 10 px 不進牆、被暈立即現形但次數保留、冷卻技能結束起算；Mystery 300 px／0.5 秒 sin 曲線（實測剛好 300）、每 8 px 查牆、標記一律倒數 5 秒、回程 1500 px/s 穿牆並跳過 `resolveStuck()`、回程不可中斷、冷卻從回程開始或標記到期起算。
+- [x] 沒有過度設計：大招只有 `CrownPlayer` 建構子一個 `switch`（`CrownPlayer.cpp:33-46`），之後一律 `Skill*`；技能內部狀態用 `enum class State` 表達，好講解。
+- [x] 檔案位置與命名符合 `AGENTS.md`：新檔在 `src/games/crown/`，共用元件只有 ★ `src/ui/CooldownIcon`；`#pragma once`、無 `using namespace`、常數 `UPPER_SNAKE_CASE`。
+- [x] 未改其他共用介面：`git show 173bf3a --stat -- src/core src/entities src/scenes src/ui src/utils src/games/knitting src/games/fighting` 只有新增的 `src/ui/CooldownIcon.h/.cpp`；`Character`／`Skill` 未動。`CooldownIcon` 只依賴 Allegro 與 `UiDraw`，參數是圖片、冷卻比例、剩餘秒數、是否使用中、按鍵字、字型，不認識任何 crown 類別，003 對打 HUD 可直接用。
+- [x] 組員能在 Demo 解釋：技能只透過 `CrownPlayer` 的幾個小工具（`canStandAt`／`tryStep`／`pushBy`／`setPulled`／`setSkillMoving`／`setPassingThroughWalls`）動玩家，`TopDownCharacter::canMoveByInput()` 改成虛擬函式讓 `CrownPlayer` 加上鎖定條件，都很直觀。
+- [x] 驗收可重現：`mingw32-make clean` 後全量 `mingw32-make` 0 warning；`mingw32-make DEBUG=1` 全量 0 warning。
+
+**正確性逐項確認**
+- **冷卻起點**：Boost（`BoostSkill.cpp:19`）、Roachy（`RoachPullSkill.cpp:21`）按下；木牆在 `removeWall()`（`WoodWallSkill.cpp:45`，時間到與提早收回共用）；Bob 在 `skillTimer` 歸零（`BobStealthSkill.cpp:32`）；Mystery 在進入 Returning（`MysteryDashSkill.cpp:35`）或標記到期（`:55`）。放牆失敗、第三次瞬移、衝刺／回程中再按都回傳 false → 不冷卻、不顯示大招姿勢。與 §3.7 表格一致。
+- **`onOwnerStunned()`**：由 `Character::stun()` 統一通知。Roachy 蓄力中 → 回 Idle 並清掉 `"roach"` 加速；吸附中 → `stopPull()`（清對手 `pulled`）。Bob → 只清 `Invisible/"bob"`，`skillTimer`、`teleportsLeft` 保留。Mystery 衝刺中 → `endDash()`（標記照常倒數）；回程中刻意不處理（不可中斷）。
+- **Roachy 吸附中雙方被暈**：Roachy 被暈 → 停止、不搶殼；對手被暈 → 吸附照常（對手本來就不能動），抵達後 `stun(3)` 取較長者。吸附途中殼離開對手 → 下一幀 `stopPull()`。`pulled` 旗標的四個清除路徑（搶到、殼不見、卡住、Roachy 被暈）都經過 `stopPull()`，不會殘留。搶殼直接 `giveTo()` + `startStealCooldown()`，不受原冷卻限制，符合規格。
+- **Bob 隱形單一來源**：可見性只由 `CrownPlayer::isInHiddenPhase()` 讀 `Invisible` 效果剩餘秒數推算（`CrownPlayer.cpp:99-106`），`CrownGame::buildDrawOrder()` 依觀看方決定半透明或略過，角色、頭上殼、星星、P 標記一起處理；`skillTimer` 只管技能時長與瞬移視窗，不影響可見性。瞬移用 `canStandAt()`（含世界邊界與木牆）逐次縮短，找不到不扣次數。
+- **Mystery 回程**：`setPassingThroughWalls(true)` 讓 `resolveStuck()` 提早 return（`CrownPlayer.cpp:65`），抵達後 `clearMark()` 關掉，下一次 `resolveStuck()` 會把被木牆佔住的原點推開。回程中被暈不影響位移（`MysteryDashSkill.cpp:117`）。回程直線兩端都在世界內，不會出界。
+- **木牆生命週期**：`CrownGame` 用 `vector<unique_ptr<WoodWall>>`，`push_back` 重新配置只搬 `unique_ptr`，`WoodWallSkill::wall` 指向的物件位址不變；牆只會被擁有它的技能 `kill()`，同時把 `wall` 設成 `nullptr`，`removeDeadObjects()` 在同一幀最後才 erase，所以技能不會持有懸空指標。`isBlocked()`／`handleWoodWalls()` 都跳過已 kill 的牆。解構順序（`woodWalls` 先於 `players` 解構）也安全：`WoodWall::placedBy` 參考在解構時不被使用。
+- **Restart**：`MiniGame::restart()` 建立全新 `CrownGame`，技能、牆、`pulled`／`skillMoving`／`passingThroughWalls` 全部重建，無靜態狀態。
+
+**審查者實測截圖**（`build/game.exe --screenshot crown ... --seed 1 --set countdown=0`，輸出 `build/rv4/`）：
+- `[M4] 加速`：`boost.png` P1 在 (1798,1000)，HUD 加速圖示暗色扇形約 5/6、顯示「5」。符合。
+- `[M4] Student 木牆`：`wood_90.png` P1 (1173,1000) 未卡牆、木牆 x 1205–1505、P2 停在 (1530,1000) 頭上有暈眩星星、大招圖示亮框。符合。
+- `[M4] Roachy（持殼）`：`roach.png` 殼在 P1 頭上、P2 在旁暈眩、大招圖示「9」。符合。
+- `[M4] Bob`（加 `--set holder=1`）：`bob_10.png` 左側 Bob、殼、P1 標記半透明，右側完全看不到 Bob 與殼。符合。
+- `[M4] Mystery 回程穿牆`：`mysx_160.png` P1 (1236,1875) 在紅磚立面框內正在回程、原點紫色標記；`mysx.png` 回到 (1005,1650)、腳底框不與牆重疊、大招冷卻中。符合。
+- 補測（意見 1）：`--p1 roachy --p2 mystery 100 pulldash.png --debug-draw --set holder=2 --set p1pos=1200,1000 --set p2pos=1440,1000 --input "1:P2_RIGHT:tap;3:P1_A2:tap;64:P2_A2:tap" --shot-at 66,75` → `pulldash_66` 被吸附中的 P2 擺出大招姿勢並在 (1389,1000) 附近留下衝刺標記，代表吸附中仍能發動大招。
+
+#### 意見
+1. 🟡 **被 Roachy 吸附中的對手仍可以用技能，與 §3.7「對手不能操作」不符。**
+   `CrownPlayer::updateControl()`（`CrownPlayer.cpp:53-54`）讀技能鍵時沒看 `pulled`；`canMoveByInput()` 只擋方向鍵。實測 `pulldash_66` 被吸的 Mystery 能衝刺並留下標記（之後還能按回程穿牆脫離）；同理 Student 可在兩人中間放木牆擋住吸附（0.3 秒後放棄、不搶殼）、Bob 可瞬移拉開距離，等於可以反制原本「必定搶到殼」的大招。
+   - 建議：`updateControl()` 在 `TopDownCharacter::updateControl(dt);` 後加 `if (pulled) return;  // 被吸附中不能操作（含技能）`，並在 §5 [M4] 加一條「吸附中按大招無效」的截圖驗收（可直接用上面的 `pulldash` 指令，預期 P2 沒有大招姿勢與標記、最後殼在 P1）。
+   - **回覆**（撰寫 AI 填）：
+2. 🟢 **木牆「提早收回」也會顯示 1 秒大招姿勢。** `WoodWallSkill::activate()` 收回時回傳 true（`WoodWallSkill.cpp:23`），`CrownPlayer` 因此 `showUltPose()`。M4 實作補充寫「沒發動不顯示」，收回算不算發動可自行決定；若不想顯示，可讓 `activate()` 收回後回傳 true 但另用 `isActive()` 判斷，或接受現況並在試玩清單註明。
+3. 🟢 **文件小落差：§3.1 表格仍寫 `WoodWall` 有「剩餘時間」。** 實作改由 `WoodWallSkill` 計時（M4 實作補充已說明理由），建議同步修 §3.1 那一列，Demo 時避免被問「表格和程式不一樣」。
+4. 🟢 **Bob 瞬移只檢查目標點，可越過厚度 < 120 px 的障礙（木牆 60 px、圍欄）。** 符合 §3.7（只要求「不瞬移進牆」，舊作同樣行為），但 Demo 時可能被問到；建議在 §7 或 Demo 講稿補一句「瞬移是位移技，本來就能越過薄牆，只保證不卡進牆」。
+5. 🟢 **`PI` 常數定義了兩次**（`MysteryDashSkill.cpp:12`、`CooldownIcon.cpp:11`）。可改用 Allegro 內建的 `ALLEGRO_PI`，少一個自訂常數。
+6. 🟢 **木牆生命週期設計清楚。** 「技能持有借用指標 + `unique_ptr` 保持位址 + 只有擁有者能 `kill()` + 幀末統一移除」是 Demo 時很好講的物件所有權例子。
+7. 🟢 **`CooldownIcon` 介面通用。** 只吃數值與圖片、不依賴 `Skill` 或 crown 類別，對打 HUD 用能量技能時傳 `cooldownRatio = 0` 也能畫；裁切前先 `al_transform_coordinates()` 換算座標，HUD 縮放時也正確。
+8. 🟢 **M3 審查 3 條 🟡 都已處理且有回覆**（001 §5 補 `countdown=0`、倒數大字移到 30% 高度、同幀撿殼距離近者優先），程式與文件一致。
