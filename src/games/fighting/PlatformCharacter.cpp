@@ -458,7 +458,7 @@ FighterAction PlatformCharacter::currentAction(int& index) const {
     if (phase != AttackPhase::None) {
         // 招式：前搖＝第 0 格、判定＝第 1 格（伸出去的那格）、後搖＝最後一格 → 判定和畫面一定同步
         FighterAction action = (move == &moves.heavy) ? FighterAction::Heavy : FighterAction::Light;
-        int last = sprites->frameCount(action) - 1;
+        int last = sprites->frameCount(action) - 1;   // 超出範圍的編號由 FighterSprites::frame 夾住
         index = (phase == AttackPhase::Startup) ? 0 : (phase == AttackPhase::Active) ? 1 : last;
         return action;
     }
