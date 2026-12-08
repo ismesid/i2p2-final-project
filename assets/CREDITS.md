@@ -11,7 +11,8 @@
 | `images/maps/campus/`（含 `house.png`） | *King of the House* 組（待確認繪者／來源，可能為 AI 生成） | 同上 | |
 | `images/ui/`（標題、按鈕、面板、文字圖、圖示）、`images/objects/`、`images/effects/` | 吳是悅／*King of the House* 組（待確認） | 同上 | `mainmenu_background.png`、`character_select_background.png` 可能為 AI 生成，待確認 |
 | `images/effects/taunt_emotes.png` | Kenney（kenney.nl，Emotes Pack） | CC0 | |
-| `audio/sfx/click_scifi.wav` 等 Mixkit 音效 | Mixkit（mixkit.co） | Mixkit Free License | 其餘 sfx 來源待確認 |
+| `audio/sfx/click_scifi.wav`、`punch.wav`、`dog_bark.wav`、`select.wav`、`taunt.wav` | Mixkit（mixkit.co）：依序為 sci-fi click 900、soft quick punch 2151、happy puppy barks 741、modern technology select 3124、cartoon voice laugh 343（與舊作原檔 md5 相同） | Mixkit Free License | `click_scifi.wav`、`punch.wav` 2026-12-08 由 24-bit 轉成 16-bit PCM（Allegro 才能載入），內容不變 |
+| `audio/sfx/click.wav`、`footstep.wav`、`skill_boost.wav` | 舊作 `sfx_click`、`sfx_footstep`、`sfx_skill_boost`（來源待確認） | 待確認 | `skill_boost.wav` 2026-12-08 由 24-bit 轉成 16-bit PCM，內容不變 |
 | `audio/bgm/*.ogg`（`fighting.ogg` 除外） | 待確認 | 待確認 | 由舊作 mp3 轉檔 |
 | `images/characters/*/fight_*.png` | 本組以 GPT 圖像模型生成，參考吳是悅原圖（原作者同意），再後處理（鎖原圖色盤、去背、對齊） | 同吳是悅授權 | 對打動作影格 |
 | `images/maps/fighting/lakeside_bg.png`、`rooftop_bg.png` | 本組以 GPT 圖像模型生成，風格參考封面圖 | 本專題使用 | 對打背景 |

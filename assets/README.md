@@ -7,7 +7,7 @@
 | 資料夾 | 內容 | 檔名規則 |
 |---|---|---|
 | `student/` `roachy/` `bob/` `mystery/` | 4 位可操作角色，俯視角行走圖（94×169） | `walk_<方向>_<影格>.png`、大招時：`ult_<方向>_<影格>.png`；方向 = `up`/`down`/`left`/`right`，影格 0–3（8 FPS 循環） |
-| `dorm_supervisor/` | 舍監 NPC | `walk_<方向>_<影格>.png` |
+| `dorm_supervisor/` | 高維園（清大校長）NPC | `walk_<方向>_<影格>.png` |
 | `dog_1/` `dog_2/` | 兩隻流浪狗 | `run_<影格>.png`（0–4） |
 
 > 對打（橫向）需要的待機／跳躍／攻擊／受擊／防禦影格尚未繪製，之後補在同資料夾，例：`fight_attack_light_0.png`。

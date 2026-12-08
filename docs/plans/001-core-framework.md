@@ -341,8 +341,8 @@ build/game.exe --screenshot <scene> <frames> <out.png> [選項…]
 - [ ] `--screenshot mode 10 mo.png` → 兩個模式按鈕 + 說明。
 - [ ] `--screenshot charselect 40 c.png --input "5:P1_RIGHT:tap;8:P2_LEFT:tap;12:P1_A1:tap"` → P1 框在 Roachy 且「已確認」，P2 框在 Mystery（從 Student 往左繞回）。
 - [ ] `--screenshot charselect 40 c2.png --input "5:P1_A1:tap;10:P1_A2:tap"` → P1 回到「未確認」，畫面仍在選角。
-- [ ] `--screenshot crown 60 g.png --input "1:P1_RIGHT:down;1:P2_UP:down" --shot-at 10,20` → `g_10.png`、`g_20.png`、`g.png` 中 P1 逐漸往右、P2 往上，且 `g_10` 與 `g_20` 的腳步影格不同。
-- [ ] `--screenshot crown 30 p.png --input "5:ESC:tap"` → 暫停選單出現；`--screenshot crown 60 p2.png --input "1:P1_RIGHT:down;5:ESC:tap;40:ESC:tap" --shot-at 6` → `p2_6.png` 與 `p2.png` 中 P1 位置只差約 20 幀的移動量（暫停期間沒動）。
+- [ ] `--screenshot crown 60 g.png --set countdown=0 --input "1:P1_RIGHT:down;1:P2_UP:down" --shot-at 10,20` → `g_10.png`、`g_20.png`、`g.png` 中 P1 逐漸往右、P2 往上，且 `g_10` 與 `g_20` 的腳步影格不同。
+- [ ] `--screenshot crown 30 p.png --input "5:ESC:tap"` → 暫停選單出現（002 M3 起搶蝸牛殼有開場倒數，需要移動的截圖都加 `--set countdown=0`）；`--screenshot crown 60 p2.png --set countdown=0 --input "1:P1_RIGHT:down;5:ESC:tap;40:ESC:tap" --shot-at 6` → `p2_6.png` 與 `p2.png` 中 P1 位置只差約 20 幀的移動量（暫停期間沒動）。
 - [ ] `--screenshot result 200 r.png --set outcome=p2win --p2 bob --shot-at 1,90` → Bob 頭上有殼，從中央走出左側。第 200 幀只剩敗者、`P2 Wins!`、數據與三個按鈕等結算內容。
 - [ ] `--screenshot result 30 r2.png --set outcome=coopclear` → 兩人並排、`Co-op Clear!`；`--set outcome=draw` → `Draw!`。
 - [ ] 手動實機（組員 A）：故事模式 標題→主選單→故事→選角→（劇情佔位）→搶蝸牛殼 stub→按 `1`→結算→下一關→（劇情佔位）→（對打佔位）→…→（結局佔位）→主選單；自由模式 主選單→大廳→搶蝸牛殼→選角→stub→按 `2`→結算→Restart（同遊戲同角色）→ESC→回大廳。每次切換有淡入淡出、BGM 依場景切換且同首不重播。
