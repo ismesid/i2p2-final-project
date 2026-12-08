@@ -1,5 +1,6 @@
 #include "games/crown/RoachPullSkill.h"
 
+#include "core/AudioManager.h"
 #include "games/crown/CrownConfig.h"
 #include "games/crown/CrownGame.h"
 
@@ -58,11 +59,14 @@ void RoachPullSkill::updatePull(double dt) {
     const Vec2 toMe = player.position() - opponent.position();
     const double dist = toMe.length();
     if (dist < CrownConfig::ROACH_GRAB_RANGE) {
-        // 吸到身邊：直接搶殼（不受原本的搶奪冷卻限制），對手暈眩 3 秒，重新開始搶奪冷卻
+        // 吸到身邊，但 Roachy 自己在空中（跳下高台中）不能碰殼 → 原地等落地再搶
+        if (!player.canTouchShell()) return;
+        // 直接搶殼（不受原本的搶奪冷卻限制），對手暈眩 3 秒，重新開始搶奪冷卻
         stopPull();
         opponent.stun(CrownConfig::STEAL_STUN_SECONDS);
         game.shell().giveTo(player);
         game.shell().startStealCooldown();
+        game.audio().playSfx(CrownConfig::SFX_HIT);
         return;
     }
 
