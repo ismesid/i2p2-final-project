@@ -35,14 +35,14 @@
 
 ## 對打自主實作循環（另一個 Claude session，2026-12-08 更新）
 - **授權（組員 A 2026-12-08）**：對打 003 F1→F2、006 F3、007 美術音效由 AI 自主連續做；每個里程碑自行截圖驗證動畫／打擊／手感＋獨立 AI 程式審查後直接進下一個；只有重大設計修改才停下問；每階段在對話框簡短回報。**不碰** `../final_project_crown` 與 `plan/001-002-core-and-crown`。
-- worktree：`C:/Users/User/Documents/NTHU GRADE 3/I2P2/final_project_fighting`，目前分支 `plan/006-fighting-characters-maps`。
+- worktree：`C:/Users/User/Documents/NTHU GRADE 3/I2P2/final_project_fighting`，目前分支 `plan/007-fighting-art-audio`。
 - 編譯／截圖（Git Bash）：先 `export PATH="/c/msys64/ucrt64/bin:$PATH"`，再 `mingw32-make`；`./build/game.exe --screenshot fighting <frames> <out.png> [--p1 bob] [--mode story] --set map=lakeside|rooftop --set guardian=p1 --set p1pos=x,y --set p1energy=100 --input "125:P1_A3:tap" --shot-at a,b [--debug-draw]`（map=/guardian= 寫最前面；Intro 120 幀）。拼圖腳本 `scratchpad/tools/montage.py`，用 `/c/Python314/python` 且不要加 msys PATH。
 
 | 項目 | 狀態 |
 |---|---|
 | 計畫 003 F1＋F2 | **已 merge**（PR #3、#4） |
-| 計畫 006 F3 | 實作完成 `0a6fef1`，§5 截圖全過；**獨立程式審查進行中** → 修 → PR → squash merge |
+| 計畫 006 F3 | **已 merge**（PR #6，審查第 2 輪通過） |
 | 計畫 007 F4 | 已核准；背景兩張已用 GPT 生成（scratchpad `art/lakeside_bg.png`、`rooftop_bg.png`，品質接近封面圖），006 merge 後開分支 `plan/007-fighting-art-audio` 整合 |
 
-- 下一步：006 審查 → 修 → PR/merge → 007 A1（背景＋BGM）→ A2（基本影格）→ A3（攻擊／特效／音效）→ A4（調整／CREDITS／PR）。
+- 下一步：007 A1（背景＋BGM）→ A2（基本影格）→ A3（攻擊／特效／音效）→ A4（調整／CREDITS／PR）。
 - 美術：GPT 圖像模型以原素材為參考（原作者同意），呼叫方式見記憶 `gpt-image-via-codex`。對打技能類別不可與 crown 的 `MysteryDashSkill`、`RoachPullSkill` 同名（已用 BookThrow／Flutter／Backstep／DashStrike）。
