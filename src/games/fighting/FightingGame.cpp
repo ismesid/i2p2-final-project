@@ -6,6 +6,7 @@
 #include "games/fighting/BookThrowSkill.h"
 #include "games/fighting/DashStrikeSkill.h"
 #include "games/fighting/FlutterSkill.h"
+#include "games/fighting/FightingAssets.h"
 #include "ui/UiDraw.h"
 
 #include <allegro5/allegro_primitives.h>
@@ -38,8 +39,8 @@ FightingGame::FightingGame(Game& game) : MiniGame(game, GameId::Fighting), map(F
 }
 
 void FightingGame::onEnter() {
-    // 對打 BGM 在計畫 007 加入，先停掉選單音樂
-    game.audio().stopBgm();
+    // 對打 BGM（選地圖時就開始播）
+    game.audio().playBgm(FightingAssets::BGM);   // 暫停時繼續播；結算畫面會自己換音樂
 }
 
 // ───────────────────────── 選地圖 ─────────────────────────
@@ -133,6 +134,7 @@ void FightingGame::startRound() {
     slowmoTimer = 0;
     roundWinner = 0;
     hud.resetRound();
+    game.audio().playSfx(FightingAssets::SFX_ROUND);
     setControl(false);
 }
 
@@ -170,6 +172,7 @@ void FightingGame::updateGame(double dt) {
         if (stateTimer <= 0) {
             state = RoundState::Fighting;
             setControl(true);
+            game.audio().playSfx(FightingAssets::SFX_GO);
         }
         break;
 
@@ -223,6 +226,11 @@ void FightingGame::updateWorld(double worldDt) {
     map.update(worldDt);
     for (auto& p : players) p->update(worldDt);
     for (auto& proj : projectiles) proj->update(worldDt);
+    // 角色這一幀的動作事件 → 播音效（音效集中在這裡播，角色類別不用知道音效）
+    for (auto& p : players) {
+        if (p->jumpedThisFrame()) game.audio().playSfx(FightingAssets::SFX_JUMP, 0.6);
+        if (p->swungThisFrame()) game.audio().playSfx(FightingAssets::SFX_WHOOSH, 0.7);
+    }
 }
 
 void FightingGame::updateFighting(double dt) {
@@ -291,12 +299,14 @@ bool FightingGame::applyHit(int i, const AttackData& attack, int direction) {
     if (blocked) {
         defender.addEnergy(ENERGY_WHEN_BLOCK);   // 擋下也有一點能量
         hitstopTimer = std::max(hitstopTimer, GUARD_HITSTOP);
+        game.audio().playSfx(FightingAssets::SFX_GUARD);
     } else {
         // 打中：攻擊方和被打的一方都累積能量 → 被打的人也有機會翻盤
         attacker.addEnergy(attack.energyOnHit);
         defender.addEnergy(ENERGY_WHEN_HIT);
         hitstopTimer = std::max(hitstopTimer, attack.hitstop);
         if (attack.shakeOnHit) startShake();
+        game.audio().playSfx(attack.shakeOnHit ? FightingAssets::SFX_HIT_HEAVY : FightingAssets::SFX_HIT_LIGHT);
     }
     return blocked;
 }
@@ -363,6 +373,7 @@ void FightingGame::removeDeadProjectiles() {
 
 void FightingGame::spawnProjectile(Character& owner, const AttackData& attack, const Vec2& center, int direction,
                                    double speed, ProjectileType type) {
+    game.audio().playSfx(FightingAssets::SFX_WHOOSH, 0.7);   // 丟書、射筆
     projectiles.push_back(std::make_unique<Projectile>(owner, attack, center, direction, speed, type, map));
 }
 
@@ -412,6 +423,8 @@ void FightingGame::endRound(int winner) {
     roundWinner = winner;
     if (winner != 0) ++wins[winner - 1];
     setControl(false);   // 勝負已定：之後的按鍵無效、也不再判定命中
+    bool ringOut = map.isOutOfBounds(players[0]->position()) || map.isOutOfBounds(players[1]->position());
+    if (ko || ringOut) game.audio().playSfx(FightingAssets::SFX_KO);
 }
 
 void FightingGame::finishMatch() {

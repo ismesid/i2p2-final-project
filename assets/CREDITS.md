@@ -12,6 +12,11 @@
 | `images/ui/`（標題、按鈕、面板、文字圖、圖示）、`images/objects/`、`images/effects/` | 吳是悅／*King of the House* 組（待確認） | 同上 | `mainmenu_background.png`、`character_select_background.png` 可能為 AI 生成，待確認 |
 | `images/effects/taunt_emotes.png` | Kenney（kenney.nl，Emotes Pack） | CC0 | |
 | `audio/sfx/click_scifi.wav` 等 Mixkit 音效 | Mixkit（mixkit.co） | Mixkit Free License | 其餘 sfx 來源待確認 |
-| `audio/bgm/*.ogg` | 待確認 | 待確認 | 由舊作 mp3 轉檔 |
+| `audio/bgm/*.ogg`（`fighting.ogg` 除外） | 待確認 | 待確認 | 由舊作 mp3 轉檔 |
+| `audio/bgm/fighting.ogg` | "8-bit Battle Loop"，Wolfgang_（https://opengameart.org/content/8-bit-battle-loop） | CC0 | 對打 BGM，原檔轉存 |
+| `audio/sfx/fight_hit_light.wav`、`fight_guard.wav` | "Punch"，qubodup（https://opengameart.org/content/punch） | CC0 | 由 `qubodupPunch01/02` 剪輯；格擋音另做升調與高通濾波 |
+| `audio/sfx/fight_hit_heavy.wav`、`fight_ko.wav` | "37 hits/punches"，Independent.nu（https://opengameart.org/content/37-hitspunches） | CC0 | 由 `hit08`、`hit05` 剪輯；KO 音另做降調與回音 |
+| `audio/sfx/fight_whoosh.wav`、`fight_jump.wav` | "Swishes Sound Pack"，artisticdude（https://opengameart.org/content/swishes-sound-pack） | CC0 | 由 `swish-7`、`swish-12` 轉檔；跳躍音另做升調 |
+| `audio/sfx/fight_round.wav`、`fight_go.wav` | 本組自製（ffmpeg 正弦波合成） | 自製 | 回合開始／Fight 提示音 |
 | `fonts/cubic_11.ttf` | 俐方體 11 號（Cubic 11） | SIL Open Font License 1.1 | |
 | `fonts/manaspace.ttf` | Manaspace，codeman38 | 免費字型（待確認授權文字） | |

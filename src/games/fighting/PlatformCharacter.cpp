@@ -47,6 +47,8 @@ void PlatformCharacter::setControlEnabled(bool enabled) { controlEnabled = enabl
 // ───────────────────────── 每幀更新 ─────────────────────────
 
 void PlatformCharacter::updateControl(double dt) {
+    jumpEvent = false;   // 事件只維持一幀
+    swingEvent = false;
     recordInput();
     // 命中停頓中（dt = 0）：只記錄按鍵緩衝，位置與計時器都不動
     if (dt <= 0) return;
@@ -112,6 +114,7 @@ void PlatformCharacter::startDashAttack(const AttackData& data, double seconds) 
     dashAttack = &data;
     dashTimer = seconds;
     dashConnected = false;
+    swingEvent = true;
 }
 
 void PlatformCharacter::updateForcedMove(double dt) {
@@ -183,6 +186,7 @@ void PlatformCharacter::jump() {
     jumpBufferTimer = 0;
     coyoteTimer = 0;
     jumpCutAvailable = true;
+    jumpEvent = true;
     guarding = false;   // 離地就不算格擋（同一幀的命中判定也不會被擋）
 }
 
@@ -300,6 +304,7 @@ void PlatformCharacter::updateAttack(double dt) {
             if (phase == AttackPhase::Startup) {
                 phase = AttackPhase::Active;
                 phaseTimer += move->data->active;
+                if (move->kind != AttackKind::Shoot) swingEvent = true;
                 // 射擊型：進入判定階段的那一幀射出一次飛行道具
                 if (move->kind == AttackKind::Shoot) {
                     fireProjectile(*move->data, move->projectileSpeed, move->projectileType);
@@ -509,3 +514,6 @@ void PlatformCharacter::drawAttack() const {
         break;
     }
 }
+
+bool PlatformCharacter::jumpedThisFrame() const { return jumpEvent; }
+bool PlatformCharacter::swungThisFrame() const { return swingEvent; }

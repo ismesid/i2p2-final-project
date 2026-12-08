@@ -50,6 +50,9 @@ public:
     bool isGuarding() const;
     double heavyCooldownRatio() const;        // 0 = 重攻擊冷卻好了，1 = 剛用完
     double skillCooldownRatio() const;        // 0 = 技能可用，1 = 剛用完
+    // 這一幀發生的動作事件（給 FightingGame 播音效；角色本身不碰音效）
+    bool jumpedThisFrame() const;
+    bool swungThisFrame() const;              // 近戰／拉人出判定、或衝刺開始
 
     // 被打中：扣血、硬直、擊退、閃白。direction = 被打飛的水平方向（+1 / -1）
     // 回傳 true = 被正面格擋（只受少量傷害、不被擊退）
@@ -132,4 +135,6 @@ private:
     bool blockingThisHit = false;             // receiveHit 判定為格擋時暫時設成 true，給 modifyIncomingDamage 用
 
     double flashTimer = 0;
+    bool jumpEvent = false;
+    bool swingEvent = false;
 };
