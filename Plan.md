@@ -140,6 +140,6 @@
 |---|---|---|---|
 | 001 | 核心框架（主迴圈、Scene 系統、輸入、資源/音訊、主選單封面、模式選擇、最小大廳、角色選擇、`Character` 基底）＝ **M1** | 組員 A（AI 背景執行） | **已核准**（第 2 輪 AI 審查通過）→ M1 已完成，由 PR #1 交付 |
 | 002 | 搶蝸牛殼移植（舊作 Cocos → Allegro C++，沿用素材）＝ **M2–M6** | 組員 A（AI 背景執行） | **已核准**（第 3 輪 AI 審查通過）→ M2–M6 在原分支 `plan/001-002-core-and-crown` 續作 |
-| 003 | [對打核心 F1＋F2](docs/plans/003-fighting-core.md)（移動手感、輕／重攻擊、格擋、HP、場外、三戰兩勝） | 組員 A | AI 審查通過（第 2 輪），待組員 A 核准；核准後於 worktree `../final_project_fighting`、分支 `plan/003-fighting-core` 實作。F1 目標 12/11（供半成品影片） |
+| 003 | [對打核心 F1＋F2](docs/plans/003-fighting-core.md)（移動手感、輕／重攻擊、格擋、HP、場外、三戰兩勝） | 組員 A | **已核准**（2026-12-08），F1 實作中，於 worktree `../final_project_fighting`、分支 `plan/003-fighting-core` 實作。F1 目標 12/11（供半成品影片） |
 | 006 | 對打角色差異 F3（四技能、Bob 射筆、Roachy 拉人、宿舍頂樓、選地圖、守護者站位） | 組員 A | 未開始（003 之後，預計 12/15 起） |
 | 004 | [固定全螢幕、搶蝸牛殼雙視角與結算演出](docs/plans/004-fullscreen-crown-views.md) | 組員 A | 已核准（第 3 輪獨立審查通過），M1 修正由 PR #1 交付，M2–M5 續作 |
