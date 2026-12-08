@@ -674,3 +674,52 @@ M5 自測（2026-12-08）：`mingw32-make clean` 後一般版與除錯版全量�
 6. 🟢 **木牆生命週期設計清楚。** 「技能持有借用指標 + `unique_ptr` 保持位址 + 只有擁有者能 `kill()` + 幀末統一移除」是 Demo 時很好講的物件所有權例子。
 7. 🟢 **`CooldownIcon` 介面通用。** 只吃數值與圖片、不依賴 `Skill` 或 crown 類別，對打 HUD 用能量技能時傳 `cooldownRatio = 0` 也能畫；裁切前先 `al_transform_coordinates()` 換算座標，HUD 縮放時也正確。
 8. 🟢 **M3 審查 3 條 🟡 都已處理且有回覆**（001 §5 補 `countdown=0`、倒數大字移到 30% 高度、同幀撿殼距離近者優先），程式與文件一致。
+
+### M5 程式審查第 1 輪
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理（唯讀程式審查） |
+| 日期 | 2026-12-08 |
+| 審查對象 | commit `db2d64c`（`feat: M5 流浪狗、六種道具與狀態圖示`） |
+| 判定 | **通過**（無 🔴；🟡 1 條請在 M6 寫 `DormSupervisor` 前處理） |
+
+#### 檢查清單
+- [x] 規則：只用 Allegro 5 + C++17 標準庫；`WanderingNpc`（抽象，`think`／`onTouchPlayer` 純虛擬）← `Dog`；`ItemEffect`（抽象，`apply`／`name`／`isGood` 純虛擬）← 6 個子類別；`ItemBox`、`FloatingText : GameObject`。多型清楚、無模板相似風險。
+- [x] 與 002 M5 一致（逐項見下方「正確性」）；音效與「瞬移到空中對手的落地點」明確延到 M6，已寫在 M5 實作補充與程式註解。
+- [x] 沒有過度設計：道具種類唯一 `switch` 在 `ItemEffect::create()`（`ItemEffect.cpp:18-26`），`createRandom()` 只呼叫它；`CrownGame::handleItems()` 只呼叫 `effect->apply()`。每個效果子類別 10 行左右，好講解。
+- [x] 檔案位置與命名：新檔全在 `src/games/crown/`；`#pragma once`、無 `using namespace`、常數集中在 `CrownConfig`。
+- [x] 共用介面：`git show db2d64c --stat -- src/core src/entities src/scenes src/ui src/utils src/games/knitting src/games/fighting src/main.cpp Makefile` 只有 `src/ui/CooldownIcon.cpp`（繪製細節），`CooldownIcon.h` 未動，公開介面不變；未碰組員 B 模組。
+- [x] 素材：`background.png` 新舊版以 PyMuPDF 逐像素比對，尺寸同為 4096×2304 RGBA，**只有 384 個像素不同，範圍 x 1224–1247、y 1016–1047**（恰好 24×32 的那塊紅色），與 M5 實作補充一致。檔案變小只是重新壓縮。
+- [x] 組員能在 Demo 解釋：`WanderingNpc::update()` = `think → moveStep → onBlocked` 三步、`ItemBox` 用 `unique_ptr` 持有效果、撿起時 `takeEffect()` 交出所有權，都是很直觀的講稿。
+- [x] 驗收可重現：刪除 `build/obj`、`build/debug/obj` 後全量 `mingw32-make` 與 `mingw32-make DEBUG=1` 皆 **0 warning**。
+
+**正確性逐項確認**
+- **0.5 秒後才能撿／40 px**：`ItemBox::canPickUp()` 用 `age >= 0.5`（`ItemBox.cpp:16`）；`handleItems()` 用腳底中心距離 `< 40`，兩人都在範圍內取較近者（`CrownGame.cpp:306-332`）。
+- **6 種效果**：Blind → 對手 `addEffect(Blind,3,1,"item")`；SpeedUp → 自己 `(SpeedUp,5,1.5,"item")`；SlowDown → 自己 `(SlowDown,5,1.5,"item")`；SelfStun → `stun(1.5)`；TimeBonus → `addHoldTime(5)` + HUD 閃時鐘；Teleport → `setPosition(對手位置)` + HUD 閃瞬移，當幀稍後 `resolveStuck()` 兜底。對象、數值、來源字串皆與 §3.7 相符。
+- **持殼時道具減速不生效**：`CrownPlayer::speedMultiplier()` 持殼時 `effectProduct(SlowDown, "item")` 略過 `"item"`（`CrownPlayer.cpp:118-125`），`"ledge"` 仍會套用，符合 §3.4。
+- **加速相乘、互不覆蓋**：技能來源 `"boost"`、Roachy `"roach"`、道具 `"item"`；`Character::addEffect()` 只合併「同種同來源」，`effectProduct()` 全部相乘。HUD 取 `effectRemaining()` 最長值顯示。
+- **視野縮小**：`drawGame()` 只對身上有 Blind 的玩家那側鏡頭 ×2（`CrownGame.cpp:478-479`），HUD 在恢復單位矩陣後才畫，大小不變。
+- **狗**：`dogTimer` 只在 `updatePlaying()` 倒數（開場倒數不算），到 0 → `releaseDogs()`：Dog1 `randomDogSpot()`（邊緣內縮 80 px、檢查狗腳底框 70×30、重試 20 次、失敗用殼出生點），Dog2 取 `center*2 - Dog1`，被擋則另取邊緣點；`--set dogpos=` 放出的狗不重放。每 10 秒 `setRandomDirection()`；撞牆 `chooseFreeDirection()`（12 次、24／90 px 都可站，否則反向）；連續沒移動地撞牆 4 次 → `appearAt(randomDogSpot())`。碰到玩家 → `spawnItemNear()`、消失、5 秒後邊緣重生。
+- **`unique_ptr<ItemEffect>` 生命週期**：`takeEffect()` 把效果移到 `handleItems()` 的區域變數，`apply()`、`name()`、`isGood()` 都在同一個迴圈內用完才解構；箱子 `kill()` 後於 `removeDeadObjects()` 移除。
+- **迭代中新增／刪除**：`handleItems()` 迭代 `itemBoxes` 時只會 push 到 `floatingTexts` 與 HUD `flashes`，不動 `itemBoxes`；`handleDogs()` 迭代 `dogs`（`std::array`）時才會 push `itemBoxes`；所有刪除都集中在幀末 `removeDeadObjects()`。沒有迭代器失效。
+- **勝負**：`updateHoldTime()` 兩人都檢查 ≥ 30，+5 秒讓未持殼者達標也會勝利（`tb.png` 實測）。
+- **Restart**：`MiniGame::restart()` 建立全新 `CrownGame`，狗、道具箱、漂浮文字、HUD 閃爍清單、`dogTimer`／`dogsReleased` 都重建，無靜態狀態。
+
+**審查者實測截圖**（`build/game.exe --screenshot crown ... --seed 1 --set countdown=0`，輸出 `build/rv5/`）：
+- `[M5] 狗`：`dog_30.png` 狗 0 已消失、P1 腳邊有道具箱（被腳擋住一半）。符合。
+- `[M5] 狗首次出現`：`dog0_590.png` 無狗；`dog0_601.png`（全圖）上緣約 (1168,80) 與下緣約 (2928,2217) 各一隻，對 (2048,1148.5) 點對稱、都在草地上。符合。
+- `[M5] 6 種道具`（N=0、5）：`it0_32.png` 只有右半鏡頭放大 2×，P2 狀態列視野圖示「3.0」，P1 頭上綠字「對手視野縮小！」，HUD 尺寸不變；`it5_32.png` P1 跳到 (1800,1100)、被 P2 圖蓋住，頭上「瞬移！」，P1 狀態列有瞬移圖示（無秒數）。符合。
+- `[M5] 加速不蓋掉道具`：`stack.png`（第 40 幀按加速）第 150 幀 P1 狀態列加速圖示「3.0」、加速技能冷卻中央白色大字「5」、按鍵 F 在角落深色小方塊。符合，也確認 M4 回饋③。
+- `[M5] +5 秒`：`tb.png` 為「P1 搶到入住憑證！」橫幅、P1 30.0 / 30.0、頭上「+5 秒！」、狀態列時鐘圖示。符合。
+
+#### 意見
+1. 🟡 **`WanderingNpc` 還不夠讓 `DormSupervisor` 只靠覆寫完成「限制在 `npc_area` 內」。**
+   §3.7 要求舍監遊走時限制在 `npc_area` 內（碰到邊界反彈），但 `moveStep()` 只透過非虛擬的 `canStandAt()`（`WanderingNpc.h:36`、`WanderingNpc.cpp:28-35`）問 `isAreaBlocked()`，子類別無法把「走出 `npc_area`」也當成被擋。M5 實作補充寫「M6 的 `DormSupervisor` 只要覆寫 `think`、`onBlocked`、`onTouchPlayer`」並不完全成立；若在 `think()` 裡事後夾回位置，會繞過 `onBlocked()` 反彈與 `wallCooldown`。
+   - 建議：把 `canStandAt()` 改成 `virtual`（`Dog` 不覆寫；`DormSupervisor` 覆寫為「基底可站 && 腳底在 `npc_area` 內」），撞到範圍邊界就自然走 `onBlocked()` 換方向，`chooseFreeDirection()` 的 24／90 px 檢查也會自動避開範圍外。M6 動手前改，並同步更新 M5 實作補充那句話。另外舍監追人需要讀兩名玩家，M6 記得在 `CrownGame` 加一個公開的 `player(i)`（或 `players()`）存取函式。
+2. 🟢 **M6 加入「空中」狀態時，`handleDogs()`／`handleItems()` 要跳過空中的玩家。** §3.5 寫空中「不碰撞、舍監與狗不會碰到」；目前兩個函式都沒有條件（`CrownGame.cpp:293-332`），M5 尚無空中狀態所以正確，M6 別漏掉（可沿用 `canTouchShell()` 的同類判斷，或另寫 `canTouchObjects()`）。
+3. 🟢 **Bob 隱形時撿道具，漂浮文字會在對手那側畫出來，等於短暫暴露位置。** `FloatingText` 在 `drawWorld()` 對兩側都畫（`CrownGame.cpp:421`）。舊作與計畫都沒規定；若想更一致，可讓 `FloatingText` 記住是誰撿的，`viewer` 是對手且該玩家正在隱形段時略過。屬可選的細節，不影響驗收。
+4. 🟢 **暈眩中的玩家可以撿道具箱，但不能撿殼。** §3.6 只對殼明訂「暈眩中不能撿」，道具沒寫，現況（暈眩中走不動、但被推／被吸經過時仍會撿到）可接受；若組員 A 試玩覺得怪，`handleItems()` 加 `player.isStunned()` 判斷即可。建議在 Demo 講稿備一句「殼要能主動搶，所以暈眩不能撿；道具是踩到就觸發」。
+5. 🟢 **`ItemEffect` 子類別的 `#include "games/crown/CrownGame.h"`** 在 `BlindEffect`、`SpeedUpEffect`、`SlowDownEffect`、`SelfStunEffect` 用不到 `game`，可省略以減少重新編譯範圍；不影響正確性。
+6. 🟢 **所有權設計好講解**：`ItemBox` 持有 `unique_ptr<ItemEffect>` → 撿起時 `takeEffect()` 交出 → 用完自動釋放；物件一律「先 `kill()`、幀末統一移除」，和 M4 木牆同一套規則，Demo 可以一起講。
+7. 🟢 **M4 審查 🟡1 與 3 個試玩回饋都已正確處理**：`pulled` 時 `updateControl()` 提早 return（`CrownPlayer.cpp:51`）；技能地面圖移到所有世界物件之後畫；`CooldownIcon` 秒數白色放大 1.6 倍、按鍵提示改成角落深色小方塊黃字（只改 `.cpp`）；底圖只改那 384 個紅色像素；`PI` 改用 `ALLEGRO_PI`。
