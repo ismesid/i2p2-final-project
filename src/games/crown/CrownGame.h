@@ -6,6 +6,8 @@
 #include "games/crown/CrownMap.h"
 #include "games/crown/CrownPlayer.h"
 #include "games/crown/Dog.h"
+#include "games/crown/DormSupervisor.h"
+#include "games/crown/EffectSprite.h"
 #include "games/crown/FloatingText.h"
 #include "games/crown/ItemBox.h"
 #include "games/crown/SnailShell.h"
@@ -16,11 +18,12 @@
 #include <memory>
 #include <vector>
 
+class AudioManager;
 class GameObject;
 class Random;
 
 // 搶蝸牛殼整場流程：開場倒數 → 遊戲 → 勝利橫幅 → finish() 進結算。
-// 擁有地圖、兩名玩家、蝸牛殼、兩隻狗、道具箱、木牆、漂浮文字、兩個鏡頭與 HUD；
+// 擁有地圖、兩名玩家、蝸牛殼、兩隻狗、舍監、道具箱、木牆、漂浮文字、光效、兩個鏡頭與 HUD；
 // 每種互動寫成一個 private 函式（順序見計畫 002 §3.9）。
 class CrownGame : public MiniGame, public TopDownWorld {
 public:
@@ -51,6 +54,13 @@ public:
     // 在某位玩家的 HUD 狀態列短暫顯示圖示（+5 秒、瞬移）
     void flashHudIcon(const CrownPlayer& player, const char* iconPath);
 
+    // ---- 舍監、音效、光效（M6）----
+    CrownPlayer& player(int index);   // index 1 = P1、2 = P2（舍監找最近的玩家用）
+    AudioManager& audio();            // 音量由設定／暫停選單控制，這裡只負責播放
+    enum GlowColor { TELEPORT_GLOW, DASH_GLOW };
+    // 在地上放一圈一次性光效；owner 是造成光效的玩家（Bob 隱形時對手那側不畫）
+    void addEffectSprite(const Vec2& ground, GlowColor glow, const CrownPlayer* owner);
+
 protected:
     void updateGame(double dt) override;
     void drawGame() override;
@@ -66,6 +76,7 @@ private:
     void releaseDogs();
     void handleDogs();                    // 玩家碰到狗 → 狗掉道具箱、消失
     void handleItems();                   // 玩家撿道具箱 → 效果 apply()、頭上漂浮文字
+    void handleSupervisor();              // 舍監碰到玩家 → 暈眩 2 秒（不掉殼）
     Vec2 findFreeSpot(const Vec2& ground, double w, double h) const;
     void removeDeadObjects();
     void updateHoldTime(double dt);       // 持有秒數累加、勝利判定
@@ -75,6 +86,8 @@ private:
     // viewer：從哪位玩家的鏡頭看（1、2）；0 = 全圖除錯，兩人都顯示
     void drawWorld(int viewer);
     std::vector<GameObject*> buildDrawOrder(int viewer);
+    // 某位玩家造成的東西（漂浮文字、光效）要不要對 viewer 隱藏：Bob 隱形中且 viewer 是對手
+    bool isHiddenFrom(int ownerIndex, int viewer) const;
     void drawHud();
 
     CrownMap campusMap;
@@ -82,8 +95,10 @@ private:
     SnailShell snailShell;
     std::vector<std::unique_ptr<WoodWall>> woodWalls;   // unique_ptr：vector 變動時牆的位址不變
     std::array<Dog, 2> dogs;
+    DormSupervisor supervisor;
     std::vector<std::unique_ptr<ItemBox>> itemBoxes;
     std::vector<std::unique_ptr<FloatingText>> floatingTexts;
+    std::vector<std::unique_ptr<EffectSprite>> effectSprites;
     std::array<CrownCamera, 2> cameras;
     CrownCamera overviewCamera;
     CrownHud hud;

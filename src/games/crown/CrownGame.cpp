@@ -32,17 +32,22 @@ CrownGame::CrownGame(Game& game)
               CrownPlayer(2, game.session().p2Char, game.input(), game.resources(), *this, campusMap.playerSpawn(2))},
       snailShell(game.resources(), campusMap.shellSpawnPoint()),
       dogs{Dog(*this, game.resources(), 0), Dog(*this, game.resources(), 1)},
+      supervisor(*this, game.resources()),
       cameras{CrownCamera(Rect(0, 0, VIEW_WIDTH, Game::SCREEN_H)),
               CrownCamera(Rect(VIEW_WIDTH, 0, VIEW_WIDTH, Game::SCREEN_H))},
       overviewCamera(Rect(0, 0, Game::SCREEN_W, Game::SCREEN_H)),
       hud(game.resources()),
       zoom(CrownConfig::CAMERA_ZOOM),
       countdownTimer(CrownConfig::COUNTDOWN_SECONDS),
-      dogTimer(CrownConfig::DOG_FIRST_DELAY) {}
+      dogTimer(CrownConfig::DOG_FIRST_DELAY) {
+    // 舍監開局站在屋頂下層活動範圍的中央（被擋就找最近的空位）
+    supervisor.placeAt(findFreeSpot(campusMap.supervisorArea().center(), CrownConfig::SUPERVISOR_FEET_W,
+                                    CrownConfig::SUPERVISOR_FEET_H));
+}
 
 void CrownGame::onEnter() {
-    // 搶蝸牛殼的 BGM 在 M6 接上。
-    game.audio().stopBgm();
+    // 搶蝸牛殼 BGM（重新開始時是同一首，AudioManager 不會重播）
+    game.audio().playBgm(CrownConfig::BGM_CROWN);
 }
 
 bool CrownGame::isBlocked(const Rect& feet, const TopDownCharacter& /*who*/) const {
@@ -73,11 +78,12 @@ WoodWall& CrownGame::addWoodWall(const Vec2& center, const CrownPlayer& owner) {
 
 void CrownGame::onWoodWallPlaced(WoodWall& wall) {
     CrownPlayer& opponent = opponentOf(wall.owner());
-    if (!opponent.feetRect().overlaps(wall.box())) return;
+    if (!opponent.canTouchObjects() || !opponent.feetRect().overlaps(wall.box())) return;   // 空中不碰撞
     // 牆直接放在對手身上：推到最近的空位（含木牆的卡牆保險）並暈眩，這面牆之後不再暈他
     opponent.resolveStuck();
     opponent.stun(CrownConfig::WALL_STUN_SECONDS);
     wall.markStunnedOpponent();
+    game.audio().playSfx(CrownConfig::SFX_HIT);
 }
 
 Random& CrownGame::random() { return game.random(); }
@@ -126,6 +132,16 @@ Vec2 CrownGame::findFreeSpot(const Vec2& ground, double w, double h) const {
 
 void CrownGame::flashHudIcon(const CrownPlayer& player, const char* iconPath) {
     hud.flashIcon(player.playerIndex(), iconPath);
+}
+
+CrownPlayer& CrownGame::player(int index) { return players[index == 1 ? 0 : 1]; }
+
+AudioManager& CrownGame::audio() { return game.audio(); }
+
+void CrownGame::addEffectSprite(const Vec2& ground, GlowColor glow, const CrownPlayer* owner) {
+    // 瞬移光是青色、Mystery 衝刺光是紫色
+    const ALLEGRO_COLOR color = (glow == TELEPORT_GLOW) ? al_map_rgb(90, 230, 255) : al_map_rgb(190, 90, 255);
+    effectSprites.push_back(std::make_unique<EffectSprite>(ground, color, owner ? owner->playerIndex() : 0));
 }
 
 void CrownGame::applyDebugOption(const std::string& key, const std::string& value) {
@@ -182,6 +198,14 @@ void CrownGame::applyDebugOption(const std::string& key, const std::string& valu
         if ((input >> seconds) && (input >> std::ws).eof() && std::isfinite(seconds) && seconds >= 0) {
             players[key == "p1time" ? 0 : 1].setHoldTime(seconds);
         }
+    } else if (key == "npcpos") {
+        // npcpos=<x>,<y>：舍監移到指定位置（世界座標）
+        Vec2 point;
+        char comma;
+        if ((input >> point.x >> comma >> point.y) && comma == ',' && (input >> std::ws).eof() &&
+            std::isfinite(point.x) && std::isfinite(point.y)) {
+            supervisor.placeAt(point);
+        }
     }
 }
 
@@ -216,14 +240,17 @@ void CrownGame::updatePlaying(double dt) {
     for (CrownPlayer& player : players) player.update(dt);   // 含技能（加速、大招）
     updateDogTimer(dt);
     for (Dog& dog : dogs) dog.update(dt);
+    supervisor.update(dt);
     for (auto& box : itemBoxes) box->update(dt);
     for (auto& wall : woodWalls) wall->update(dt);
     for (auto& text : floatingTexts) text->update(dt);
+    for (auto& sprite : effectSprites) sprite->update(dt);
     hud.update(dt);
     handleShell();
     handleWoodWalls();
     handleDogs();
     handleItems();
+    handleSupervisor();
     for (CrownPlayer& player : players) player.resolveStuck();
     snailShell.update(dt);
     updateHoldTime(dt);
@@ -256,6 +283,7 @@ void CrownGame::handleShell() {
     holder.stun(CrownConfig::STEAL_STUN_SECONDS);
     snailShell.giveTo(other);
     snailShell.startStealCooldown();
+    game.audio().playSfx(CrownConfig::SFX_HIT);
 }
 
 void CrownGame::handleWoodWalls() {
@@ -263,9 +291,11 @@ void CrownGame::handleWoodWalls() {
     for (auto& wall : woodWalls) {
         if (!wall->isAlive() || wall->hasStunnedOpponent()) continue;
         CrownPlayer& opponent = opponentOf(wall->owner());
+        if (!opponent.canTouchObjects()) continue;   // 空中不碰撞
         if (opponent.feetRect().inflated(CrownConfig::WALL_TOUCH_MARGIN).overlaps(wall->box())) {
             opponent.stun(CrownConfig::WALL_STUN_SECONDS);
             wall->markStunnedOpponent();
+            game.audio().playSfx(CrownConfig::SFX_HIT);
         }
     }
 }
@@ -295,7 +325,7 @@ void CrownGame::handleDogs() {
     for (Dog& dog : dogs) {
         if (!dog.isPresent()) continue;
         for (CrownPlayer& player : players) {
-            if (dog.feetRect().overlaps(player.feetRect())) {
+            if (player.canTouchObjects() && dog.feetRect().overlaps(player.feetRect())) {
                 dog.onTouchPlayer(player);
                 break;
             }
@@ -311,7 +341,7 @@ void CrownGame::handleItems() {
         double best = CrownConfig::ITEM_PICKUP_RANGE;
         for (CrownPlayer& player : players) {
             const double d = distance(player.position(), box->position());
-            if (d < best) {
+            if (player.canTouchObjects() && d < best) {
                 picker = &player;
                 best = d;
             }
@@ -323,12 +353,25 @@ void CrownGame::handleItems() {
         if (!effect) continue;
         // 多型：不管是哪一種道具，都只呼叫 apply()
         effect->apply(*picker, opponentOf(*picker), *this);
+        game.audio().playSfx(CrownConfig::SFX_ITEM);
 
         // 頭上漂浮效果名稱：好事綠字、壞事紅字（瞬移後 picker 已經在新位置）
         const ALLEGRO_COLOR color = effect->isGood() ? al_map_rgb(120, 255, 140) : al_map_rgb(255, 110, 100);
         const Vec2 start(picker->position().x, picker->headTopY() - CrownConfig::FLOAT_TEXT_LIFT);
         ALLEGRO_FONT* font = game.resources().font(AssetPaths::FONT_CHINESE, 24);
-        floatingTexts.push_back(std::make_unique<FloatingText>(font, effect->name(), start, color));
+        floatingTexts.push_back(
+            std::make_unique<FloatingText>(font, effect->name(), start, color, picker->playerIndex()));
+    }
+}
+
+void CrownGame::handleSupervisor() {
+    // 舍監的腳底框碰到「沒暈眩、不在空中、舍監現在可以碰」的玩家 → 舍監決定怎麼處理（暈眩 2 秒）
+    for (CrownPlayer& player : players) {
+        if (!player.canTouchObjects() || player.isStunned() || !supervisor.canTouch(player)) continue;
+        if (supervisor.feetRect().overlaps(player.feetRect())) {
+            supervisor.onTouchPlayer(player);
+            return;   // 舍監碰到一個人後自己進入 3 秒冷卻，同一幀不會再碰第二個
+        }
     }
 }
 
@@ -338,6 +381,7 @@ void CrownGame::removeDeadObjects() {
     woodWalls.erase(std::remove_if(woodWalls.begin(), woodWalls.end(), dead), woodWalls.end());
     itemBoxes.erase(std::remove_if(itemBoxes.begin(), itemBoxes.end(), dead), itemBoxes.end());
     floatingTexts.erase(std::remove_if(floatingTexts.begin(), floatingTexts.end(), dead), floatingTexts.end());
+    effectSprites.erase(std::remove_if(effectSprites.begin(), effectSprites.end(), dead), effectSprites.end());
 }
 
 void CrownGame::updateHoldTime(double dt) {
@@ -354,6 +398,7 @@ void CrownGame::updateHoldTime(double dt) {
 }
 
 void CrownGame::startWinBanner(int player) {
+    game.audio().playSfx(CrownConfig::SFX_LAUGH);   // 勝利笑聲
     phase = Phase::WinBanner;
     winner = player;
     bannerTimer = CrownConfig::WIN_BANNER_SECONDS;
@@ -381,6 +426,7 @@ std::vector<GameObject*> CrownGame::buildDrawOrder(int viewer) {
     for (Dog& dog : dogs) {
         if (dog.isPresent()) order.push_back(&dog);
     }
+    order.push_back(&supervisor);
 
     // Bob 隱形（004 §3.3）：隱形那半秒，自己這側畫成半透明、對手那側整組不畫
     // （角色、P 標記、暈眩星星、頭上的殼都跟著角色一起處理）。全圖除錯（viewer 0）兩人都畫。
@@ -397,6 +443,11 @@ std::vector<GameObject*> CrownGame::buildDrawOrder(int viewer) {
     std::stable_sort(order.begin(), order.end(),
                      [](const GameObject* a, const GameObject* b) { return a->sortY() < b->sortY(); });
     return order;
+}
+
+bool CrownGame::isHiddenFrom(int ownerIndex, int viewer) const {
+    if (ownerIndex == 0 || viewer == 0 || viewer == ownerIndex) return false;
+    return players[ownerIndex - 1].isInHiddenPhase();
 }
 
 void CrownGame::drawWorld(int viewer) {
@@ -418,7 +469,13 @@ void CrownGame::drawWorld(int viewer) {
             if (Skill* s = player.skill(slot)) s->draw();
         }
     }
-    for (auto& text : floatingTexts) text->draw();
+    // 光效與漂浮文字：Bob 隱形時，他造成的光效和頭上的字也不讓對手看到（不暴露位置）
+    for (auto& sprite : effectSprites) {
+        if (!isHiddenFrom(sprite->ownerIndex(), viewer)) sprite->draw();
+    }
+    for (auto& text : floatingTexts) {
+        if (!isHiddenFrom(text->ownerIndex(), viewer)) text->draw();
+    }
 
     if (!game.isDebugDraw()) return;
 
@@ -436,6 +493,10 @@ void CrownGame::drawWorld(int viewer) {
         std::snprintf(coordinate, sizeof(coordinate), "dog(%.0f,%.0f)", dog.position().x, dog.position().y);
         UiDraw::outlinedText(font, al_map_rgb(255, 200, 90), al_map_rgb(20, 20, 20), dog.position().x,
                              dog.position().y + 4, ALLEGRO_ALIGN_CENTRE, coordinate, 1);
+    }
+    {   // 舍監的腳底框（橘框）
+        const Rect feet = supervisor.feetRect();
+        al_draw_rectangle(feet.x, feet.y, feet.right(), feet.bottom(), al_map_rgb(255, 160, 40), 3);
     }
     for (const CrownPlayer& player : players) {
         Rect feet = player.feetRect();

@@ -1,10 +1,12 @@
 #include "games/crown/BobStealthSkill.h"
 
+#include "core/AudioManager.h"
 #include "games/crown/CrownConfig.h"
+#include "games/crown/CrownGame.h"
 #include "games/crown/CrownPlayer.h"
 
-BobStealthSkill::BobStealthSkill(CrownPlayer& owner)
-    : Skill(owner, CrownConfig::ULT_COOLDOWN, CrownConfig::BOB_ICON), player(owner) {}
+BobStealthSkill::BobStealthSkill(CrownPlayer& owner, CrownGame& game)
+    : Skill(owner, CrownConfig::ULT_COOLDOWN, CrownConfig::BOB_ICON), player(owner), game(game) {}
 
 bool BobStealthSkill::isActive() const { return skillTimer > 0; }
 
@@ -39,7 +41,11 @@ bool BobStealthSkill::teleport() {
     for (double d = CrownConfig::BOB_TELEPORT_DISTANCE; d > 0; d -= CrownConfig::BOB_TELEPORT_SHRINK) {
         const Vec2 target = player.position() + dir * d;
         if (player.canStandAt(target)) {
+            // 起點與終點各一圈光（光效屬於 Bob：Bob 隱形時對手那側看不到）
+            game.addEffectSprite(player.position(), CrownGame::TELEPORT_GLOW, &player);
             player.setPosition(target);
+            game.addEffectSprite(target, CrownGame::TELEPORT_GLOW, &player);
+            game.audio().playSfx(CrownConfig::SFX_TELEPORT);
             teleportsLeft--;
             return true;
         }

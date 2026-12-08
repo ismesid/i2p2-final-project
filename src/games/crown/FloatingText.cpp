@@ -5,10 +5,13 @@
 
 #include <algorithm>
 
-FloatingText::FloatingText(ALLEGRO_FONT* font, const std::string& text, const Vec2& start, ALLEGRO_COLOR color)
-    : font(font), text(text), color(color) {
+FloatingText::FloatingText(ALLEGRO_FONT* font, const std::string& text, const Vec2& start, ALLEGRO_COLOR color,
+                           int ownerIndex)
+    : font(font), text(text), color(color), owner(ownerIndex) {
     pos = start;
 }
+
+int FloatingText::ownerIndex() const { return owner; }
 
 void FloatingText::update(double dt) {
     age += dt;

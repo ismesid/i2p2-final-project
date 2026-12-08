@@ -200,6 +200,14 @@ bool CrownMap::wallBlocks(const Rect& feet) const {
 const Rect& CrownMap::worldBounds() const { return world; }
 Vec2 CrownMap::playerSpawn(int playerIndex) const { return playerSpawns[playerIndex - 1]; }
 Vec2 CrownMap::shellSpawnPoint() const { return shellSpawn; }
+const Rect& CrownMap::supervisorArea() const { return npcArea; }
+
+const CrownMap::Ledge* CrownMap::ledgeAt(const Vec2& feet) const {
+    for (const Ledge& ledge : ledges) {
+        if (ledge.area.contains(feet.x, feet.y)) return &ledge;
+    }
+    return nullptr;
+}
 
 Vec2 CrownMap::randomEdgePoint(Random& random) const {
     // 先選上、下、左、右哪一條邊，再在那條邊上隨機取位置
@@ -222,6 +230,7 @@ void CrownMap::drawDebug() const {
     for (const Rect& wall : walls) outline(wall, al_map_rgb(35, 245, 95));
     if (upper.w > 0) outline(upper, al_map_rgb(50, 230, 255));
     for (const Ledge& ledge : ledges) outline(ledge.area, al_map_rgb(255, 220, 65));
+    if (npcArea.w > 0) outline(npcArea, al_map_rgb(255, 140, 40), 3);   // 舍監範圍（橘框）
     // 地標接地線（洋紅）：玩家腳底低於這條線才會畫在地標前面
     for (const MapImage& prop : propImages) {
         al_draw_line(prop.dest.x, prop.groundY, prop.dest.right(), prop.groundY, al_map_rgb(255, 60, 220), 2);

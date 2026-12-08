@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 已核准（2026-11-22，AI 第 3 輪審查通過），M2 與 M2 增補（005 校園地圖，2026-12-08）已完成自測；M3 已完成自測並通過程式審查第 1 輪（🟡 已於 M4 修正）；M4 已完成自測並通過程式審查第 1 輪（🟡 已於 M5 修正）；**M5 已完成自測**（2026-12-08），待組員 A 試玩 |
+| 狀態 | 已核准（2026-11-22，AI 第 3 輪審查通過），M2 與 M2 增補（005 校園地圖，2026-12-08）已完成自測；M3 已完成自測並通過程式審查第 1 輪（🟡 已於 M4 修正）；M4 已完成自測並通過程式審查第 1 輪（🟡 已於 M5 修正）；M5 已完成自測並通過程式審查第 1 輪（🟡 已於 M6 修正）；M6 已完成自測（2026-12-08）。**M2–M6 已完成自測，待組員 A 實機** |
 | 負責組員 | 組員 A |
 | 撰寫 AI | Claude |
 | 建立日期 | 2026-11-22 |
@@ -69,7 +69,7 @@
 | `CrownCamera.h/.cpp` | `CrownCamera` | 左右獨立鏡頭（§3.8） |
 | `CrownHud.h/.cpp` | `CrownHud` | HUD（§3.10），含「+5 秒／瞬移」1.5 秒的短暫圖示 |
 | `FloatingText.h/.cpp` | `FloatingText : GameObject` | 頭上漂浮文字，1.2 秒淡出 |
-| `EffectSprite.h/.cpp` | `EffectSprite : GameObject` | 一次性特效圖（瞬移光、衝刺原點標記） |
+| `EffectSprite.h/.cpp` | `EffectSprite : GameObject` | 一次性光效（瞬移光、衝刺起點光；M6 改用圖形函式畫，原點標記仍由技能畫，見 M6 實作補充） |
 | ★ `src/ui/CooldownIcon.h/.cpp` | `CooldownIcon` | 技能圖示 + 冷卻暗色扇形 + 剩餘秒數；`isActive` 時加亮框 |
 
 ### 3.2 類別關係
@@ -309,7 +309,7 @@ M4 自測（2026-12-08）：一般版與除錯版（清除物件檔後全量重�
   6. 持殼時撿到減速 → 速度不變（照舊作）；加速技能與道具加速同時 → 更快且道具效果不會被技能蓋掉。
 
 M5 自測（2026-12-08）：`mingw32-make clean` 後一般版與除錯版全量各 0 個編譯警告。截圖在 `build/m5/`，§5 [M5] 各項結果寫在該項後面。實作補充與小調整：
-- **`WanderingNpc`**（抽象）：`update()` = `think(dt)`（純虛擬，決定方向）→ `moveStep(dt)`（整步能站才移動）→ 撞牆呼叫 `onBlocked()`（預設 `chooseFreeDirection()`：12 個隨機方向、前方 24／90 px 都可站才採用，否則反向）；`onTouchPlayer()` 純虛擬、`isPresent()` 虛擬。M6 的 `DormSupervisor` 只要覆寫 `think`（追人、`wallCooldown`）、`onBlocked`、`onTouchPlayer`。
+- **`WanderingNpc`**（抽象）：`update()` = `think(dt)`（純虛擬，決定方向）→ `moveStep(dt)`（整步能站才移動）→ 撞牆呼叫 `onBlocked()`（預設 `chooseFreeDirection()`：12 個隨機方向、前方 24／90 px 都可站才採用，否則反向）；`onTouchPlayer()` 純虛擬、`isPresent()` 虛擬。M6 的 `DormSupervisor` 覆寫 `think`（追人、`wallCooldown`）、`onBlocked`、`onTouchPlayer`，以及 M6 改成 `virtual` 的 `canStandAt()`（加上「在 `npc_area` 內」，見 M5 程式審查 🟡1）。
 - **`Dog`**：`appearAt()`／`hasAppeared()`；消失中自己倒數 5 秒、呼叫 `CrownGame::randomDogSpot()` 重生。連續撞牆（期間沒有任何移動）4 次就重生。開局 10 秒的「Dog1 邊緣點 + Dog2 點對稱」由 `CrownGame::releaseDogs()` 安排；用 `--set dogpos=` 已放出的狗不重放。
 - **可站判斷**：新增 `CrownGame::isAreaBlocked(rect)`（地圖牆＋世界外框＋木牆），玩家的 `isBlocked()` 改為呼叫它；狗與道具箱落點共用。§3.1 原寫 `CrownMap::randomEdgePoint(random)` 與 `findFreeSpot(pos, isBlockedFn)`：實作為 `CrownMap::randomEdgePoint(Random&)` 只負責「邊上隨機一點」，重試 20 次與檢查木牆放在 `CrownGame::randomDogSpot()`；`findFreeSpot` 放在 `CrownGame`（要查木牆，不用傳函式物件，較好講解）。
 - **道具**：`ItemEffect::create(type)` 是唯一 `switch`，`createRandom()` 只呼叫它；`ItemBox` 用 `unique_ptr<ItemEffect>` 持有效果，撿起時 `takeEffect()` → `apply(picker, opponent, game)`。兩人同時在 40 px 內 → 較近者撿到（同殼）。效果名稱漂浮在撿到者頭上（好事綠字、壞事紅字）；未撿前 0.5 秒箱子半透明並上下浮動。
@@ -330,10 +330,25 @@ M5 自測（2026-12-08）：`mingw32-make clean` 後一般版與除錯版全量�
   4. Bob 瞬移有光效、Mystery 原點有標記、加速有殘影；按 H／`/` 頭上出現嘲諷表情（若未刪）。
   5. 4 角色各完整玩一場，全程順暢（約 60 FPS），兩人同時按多鍵不吃鍵。
 
+M6 自測（2026-12-08）：刪除 `build/obj`、`build/debug/obj` 後一般版與除錯版全量各 0 個編譯警告。截圖在 `build/m6/`，§5 [M6] 各項結果寫在該項後面；另有 `bobglow_22`（Bob 瞬移起點與終點兩圈青色光，對手側看不到）、`mysglow_8`（Mystery 衝刺起點紫色光＋原點標記）、`ghost.png`（加速時身後藍色殘影）、`taunt.png`（P1、P2 頭右上方「HAHA」表情）、`npcmap`（全圖，舍監在 `npc_area` 內）。實作補充與小調整：
+- **M5 程式審查 🟡1**：`WanderingNpc::canStandAt()` 改 `virtual`，`DormSupervisor` 覆寫成「基底可站 && 腳底在 `npc_area` 內」，走到範圍邊界就和撞牆一樣走 `onBlocked()`（換方向 + 1 秒不追人）。`CrownGame` 新增公開 `player(index)`（1／2）給舍監找人。
+- **`DormSupervisor`**：開局放在 `npc_area` 中心（被擋則找最近空位）；`think()` 先找「在 `npc_area` 內（腳底點）、不在忽略名單」的最近玩家並直線追，沒有目標就每 3 ×（0.5～1.5）秒隨機換方向。**整個舍監都限制在 `npc_area` 內**（舊作追人時改用整張地圖範圍；這裡目標本來就必須在範圍內，限制在範圍內較好講解，也避免舍監跑上高台或草地），屬小調整。碰撞判定在 `CrownGame::handleSupervisor()`：玩家沒暈眩、不在空中、`supervisor.canTouch(player)`（自身 3 秒冷卻、7 秒忽略名單）且腳底框重疊 → `onTouchPlayer()`：暈眩 2 秒（不掉殼）、打擊音效。
+- **跳下高台**：`CrownMap` 新增 `ledgeAt(feet)`、`supervisorArea()`（`Ledge` 改成公開 struct）；`--debug-draw` 多畫舍監範圍（橘框）與舍監腳底框。`CrownPlayer` 在地上、可操作、按住下且腳底在跳下帶 → `startJump()`：持殼就 `shell().drop()` 在起跳點（殼中心比腳底高 25 px，整顆留在高台上）；空中 0.4 秒只跑 `updateJump()`（暈眩中也照常落下），腳底 y 線性移到 `landY`，畫圖時才加上拋物線高度（最高 60 px）並在地上畫影子；落地加 `SlowDown`（1.5 秒、÷2、來源 `"ledge"`）。空中：`canTouchShell()`／新增 `canTouchObjects()` 為 false，所以不撿殼、不被搶、不碰狗與道具、不被舍監與木牆碰到；`resolveStuck()` 也跳過（腳底正穿過紅磚立面）。`isAirborne()`、`landingPoint()` 公開給 `TeleportEffect`。
+- **瞬移道具**：對手在空中時改用 `opponent.landingPoint()`（M5 延後項）。
+- **音效（皆經 `AudioManager::playSfx()`，受設定／暫停選單音效音量影響；BGM 用 `playBgm()` 受 BGM 音量影響）**：BGM `crown_game.ogg`（`onEnter()`）；搶奪、木牆撞暈、舍監打擊 → `punch.wav`；加速 → `skill_boost.wav`；狗被碰到 → `dog_bark.wav`；撿道具 → `select.wav`（舊作 Mixkit modern technology select）；瞬移道具、Bob 瞬移、Mystery 開始回程 → `click_scifi.wav`（舊作 Mixkit sci-fi click）；勝利橫幅與嘲諷 → `taunt.wav`（舊作 Mixkit cartoon voice laugh，舊作勝利笑聲與嘲諷是同一個檔）；走路 → `footstep.wav`（每 0.35 秒、音量 ×0.4）。§3.12 表中的 `boost.wav`、`win_laugh.wav`、`item_pickup.wav`、`teleport.wav` 是舊檔名，實際以 main 匯入的檔名為準（內容以 md5 確認相同）。
+- **素材修正**：`click_scifi.wav`、`punch.wav`、`skill_boost.wav` 原本是 24-bit PCM（`WAVE_FORMAT_EXTENSIBLE`），Allegro 5.2.11 的 `al_load_sample()` 載入失敗（會靜音）。用 ffmpeg 轉成 16-bit PCM（取樣率、聲道、長度不變），以小程式逐一確認 8 個 sfx 與 BGM 都能載入。
+- **`EffectSprite`**：一次性光圈（0.4 秒擴大淡出）。舊作 `image/teleport.png` 實際是「傳送板」圖案、不適合當光效，所以用圖形函式畫（青色＝瞬移、紫色＝Mystery）；用在 Bob 瞬移起點／終點、瞬移道具起點／終點、Mystery 衝刺起點與回程抵達。**Mystery 原點標記維持由技能自己畫**（存在時間由技能決定，不是固定長度），§3.1 原寫的「衝刺原點標記用 `EffectSprite`」改為「衝刺起點光」。
+- **M5 程式審查 🟢3**：`FloatingText`、`EffectSprite` 記住 `ownerIndex`，`CrownGame::isHiddenFrom()`：Bob 在隱形段時，他造成的文字與光效不在對手那側畫。
+- **加速殘影**：`BoostSkill` 使用中且在移動時，每 0.05 秒記下位置與目前影格，藍色半透明 0.3 秒淡出（`TopDownCharacter::currentFrame()` 改為 protected）。
+- **嘲諷表情（H／`/`）**：頭右上方 `taunt_emotes.png` 1.2 秒（前 0.15 秒彈出）＋笑聲，冷卻 2 秒；純裝飾。
+- **技能拿到世界**：`BobStealthSkill`、`MysteryDashSkill` 建構時多收 `CrownGame&`（同 `RoachPullSkill`），用來放光效與播音效；`CrownPlayer` 改存 `CrownGame&`。共用 `.h`（`src/core|entities|scenes|ui`）都沒有改。
+- **proposal §5 對照**（proposal 現行章節為 §3「搶蝸牛殼」）：校園地圖（小屋、湖與橋、宿舍屋頂、禮堂）✔ M2；碰到持有者搶走 ✔ M3；累積持有秒數獲勝 ✔ M3；共通加速 ✔ M4；四角色大招（木牆暈眩、蓄力吸人／搶殼／暈眩、隱形＋兩次瞬移、衝刺標記＋回原點）✔ M4；狗掉道具箱、6 種效果 ✔ M5；高維園追玩家、碰到暈眩 ✔ M6；左右分割畫面 ✔ M2；BGM 與音效、ESC 暫停 ✔ M6／M1。§1 目標中的「跳下高台會掉蝸牛殼」✔ M6。
+- **刪減**：§6 刪減清單一項都沒砍（嘲諷、殘影、腳步聲、`EffectSprite`、`FloatingText`、倒數、草地背景皆保留）。
+
 ## 5. 驗收方式
 共用前置：`build/game.exe --screenshot crown <幀數> <檔名> --seed 1 --set countdown=0`，以下只寫額外參數。座標皆為**世界座標**，以 `assets/data/crown_campus.txt` 與 `crown_rooftop.txt`（換算後）為準，幾何見 §3.3。
 > 2026-12-08 依 005 改為校園地圖座標。M3 之後的案例只先校對幾何（測試點皆確認腳底框不與牆重疊、路線無阻擋），行為在各里程碑實測。常用測試點：**中央草地** `(1200,1000)` 往右 600 px 內無障礙；**屋頂下層** `(500,2000)`～`(1100,2000)` 在舍監範圍內；**跳下帶** `(983,1705)`。
-- [ ] [每個里程碑] `mingw32-make` 0 warning；新增檔案只有 `.cpp/.h`、素材、`assets/data/crown_campus.txt`、`crown_rooftop.txt`。
+- [x] [每個里程碑] `mingw32-make` 0 warning；新增檔案只有 `.cpp/.h`、素材、`assets/data/crown_campus.txt`、`crown_rooftop.txt`。**實測**（M6）刪除 `build/obj`、`build/debug/obj` 後一般版與 `DEBUG=1` 全量各 0 warning；M6 新增檔案只有 `DormSupervisor`、`EffectSprite` 兩組 `.h/.cpp`。
 - [x] [M2] **地圖**：`5 map.png --debug-draw --set view=map` → 一整片草地上有左上小屋、右上湖橋、左下屋頂（白框 1536×800，約佔全圖寬 37.5%）、右下禮堂；綠框只在地圖外緣以內的地標實體與屋頂牆上，青框是高台，黃帶在紅磚立面上緣。
 - [x] [M2] **出生構圖**：`30 start.png`（不設位置）→ P1、P2 在各自畫面中央附近，P1 右緣見殼左半、P2 左緣見殼右半；`20 start_move.png --input "5:P1_RIGHT:down"` → 左側看到整顆殼、右側仍見右半。
 - [x] [M2] **碰撞與滑牆**：`120 c.png --debug-draw --set p1pos=983,2050 --input "1:P1_UP:down;1:P1_RIGHT:down;60:P1_RIGHT:up"` → P1 經南側入口進入下層、停在立面下緣（y 約 1909，立面底 1877.9 + 腳底框高 28），沿立面滑到 x 約 1192，沒有進牆。
@@ -348,13 +363,13 @@ M5 自測（2026-12-08）：`mingw32-make clean` 後一般版與除錯版全量�
 - [x] [M3] **搶奪與冷卻**：`240 steal.png --set holder=1 --set p1pos=1500,1000 --set p2pos=1550,1000 --shot-at 10,100` → `steal_10`：殼在 P2 頭上、P1 頭上有暈眩星星（HUD 暈眩圖示屬 M5 狀態列，M3 不檢查）；`steal_100`：兩人仍重疊、殼仍在 P2（冷卻中且 P1 暈眩中）；`steal.png`（第 240 幀，冷卻與暈眩都已結束）：殼回到 P1 頭上、P2 暈眩。
 - [x] [M3] **勝利**：`200 win.png --set holder=1 --set p1time=29.5 --shot-at 60` → `win_60` 出現「P1 搶到入住憑證！」；`win.png` 為 `ResultScene`、P1 獲勝與雙方秒數。
 - [x] [M5] **+5 秒**：`80 tb.png --set p1time=26 --set p1pos=1200,1000 --set spawnitem=4@1200,1000` → 第 30 幀後撿到，最終畫面為勝利橫幅或結算。**實測** `tb.png` 為「P1 搶到入住憑證！」橫幅、P1 30.0、頭上「+5 秒！」、狀態列時鐘圖示。
-- [ ] [M6] **跳下高台**：`90 jump.png --debug-draw --set holder=1 --set p1pos=983,1705 --input "1:P1_DOWN:down" --shot-at 12` → `jump_12`：P1 在空中且有影子、殼留在約 (983,1705)；`jump.png`：P1 在立面下方（y ≈ 1912 以下）、殼仍在高台邊緣、HUD 有減速圖示。
+- [x] [M6] **跳下高台**：`90 jump.png --debug-draw --set holder=1 --set p1pos=983,1705 --input "1:P1_DOWN:down" --shot-at 12` → `jump_12`：P1 在空中且有影子、殼留在約 (983,1705)；`jump.png`：P1 在立面下方（y ≈ 1912 以下）、殼仍在高台邊緣、HUD 有減速圖示。**實測** `jump_12` P1 腳底 (983,1800) 在立面範圍內（空中）、地上有影子、HUD P1 秒數停在 0.0（殼已掉）；殼中心放在 (983,1680)（腳底往上半個殼，整顆留在高台上，被空中的 P1 圖片遮住）；`jump_24` 快落地、影子清楚、殼在高台邊緣；`jump.png` P1 (983,1940)（仍按著下，落地後減速往下走）、殼在高台邊緣、狀態列減速「0.4」。另：起點附近的舍監在落地後碰到 P1，所以最終畫面 P1 也有暈眩（屬正常規則）。
 - [x] [M4] **加速**：`90 boost.png --debug-draw --set p1pos=1200,1000 --input "1:P1_RIGHT:down;30:P1_A1:tap" --shot-at 30` → `boost_30` 的 x 約 1345；`boost.png` 的 x 約 1795（第 30–90 幀 ×1.5），HUD 加速圖示冷卻中。**實測** `boost_30` x 1350、`boost.png` x 1798，加速圖示冷卻扇形剩約 5/6、顯示「5」。
 - [x] [M5] **加速不蓋掉道具**：`150 stack.png --set p1pos=1200,1000 --set spawnitem=1@1200,1000 --input "40:P1_A1:tap"` → 第 150 幀 HUD 仍顯示道具加速圖示（道具約第 31 幀撿到、第 ~331 幀到期，第 150 幀剩約 3.0 秒）。**實測** 狀態列加速圖示「3.0」、加速技能圖示冷卻「5」。補測 `slowhold`（P1 持殼、P2 未持殼，各撿減速後同時往右 60 幀）：P1 走 259 px（只有持殼 ×0.85）、P2 走 203 px（÷1.5）。
 - [x] [M4] **Student 木牆**：`--p1 student 200 wood.png --debug-draw --set p1pos=1200,1000 --set p2pos=1700,1000 --input "1:P1_RIGHT:tap;5:P1_A2:tap;10:P2_LEFT:down" --shot-at 6,90` → 木牆中心約 (1355,1000) 橫放（x 1205–1505、y 970–1030）；P1 腳底框不與木牆重疊（依 §3.7 推出順序在 x 約 1173）、之後可自由移動；P2 停在木牆右側並暈眩；第 200 幀 P2 繼續推牆但不再暈眩（只觸發一次）。**實測** `wood_6` P1 (1173,1000)；`wood_90` P2 停在 x 1530 且頭上有暈眩星星；`wood.png` P2 仍在 1530、無星星。補測：`woodx`（第 10–30 幀 P1 往上走）P1 到 (1173,955) 可自由移動，第 330 幀牆已消失、大招圖示冷卻「10」；`woodon`（`--set holder=2 --set p2pos=1400,1010`，牆直接放在持殼的 P2 身上）P2 被推到 (1400,970) 並暈眩，頭上由下而上為殼 → 星星 → P2 標記；`woodback`（第 30 幀再按 G）牆提早收回、開始冷卻；`woodfail`（`p1pos=983,2000` 面向上，牆會壓到紅磚立面）沒有放出牆、不冷卻。
 - [x] [M4] **Roachy（持殼）**：`--p1 roachy 80 roach.png --set holder=2 --set p1pos=1200,1000 --set p2pos=1400,1000 --input "1:P1_A2:tap" --shot-at 30` → `roach_30` 有黃色範圍圈；`roach.png`：P2 在 P1 旁暈眩、殼在 P1 頭上。**實測**符合（大招圖示冷卻「9」）。補測 `roachout`（P2 在 1500，距離 300 > 250）→ 沒事，殼仍在 P2。
 - [x] [M4] **Roachy（未持殼）**：同上但不設 `holder` → P2 暈眩但位置不變（x 仍約 1400）。**實測** `roachf` P2 (1400,1000) 有暈眩星星。
-- [ ] [M6] **Roachy（蓄力被打斷）**：舍監只在屋頂下層活動，改在下層測：`--p1 roachy 80 roachn.png --set holder=2 --set p1pos=500,2000 --set p2pos=700,2000 --set npcpos=500,2000 --input "1:P1_A2:tap"` → P1 被舍監暈眩，第 80 幀 P2 未被吸、殼仍在 P2。（M4 先用 P2 Student 木牆暈眩代替舍監驗證：`--p1 roachy --p2 student 80 roachn.png --set holder=2 --set p1pos=1400,1000 --set p2pos=1560,1000 --input "1:P2_LEFT:tap;3:P1_A2:tap;10:P2_A2:tap"` → 殼仍在 P2，通過。）
+- [x] [M6] **Roachy（蓄力被打斷）**：舍監只在屋頂下層活動，改在下層測：`--p1 roachy 80 roachn.png --set holder=2 --set p1pos=500,2000 --set p2pos=700,2000 --set npcpos=500,2000 --input "1:P1_A2:tap"` → P1 被舍監暈眩，第 80 幀 P2 未被吸、殼仍在 P2。（M4 先用 P2 Student 木牆暈眩代替舍監驗證：`--p1 roachy --p2 student 80 roachn.png --set holder=2 --set p1pos=1400,1000 --set p2pos=1560,1000 --input "1:P2_LEFT:tap;3:P1_A2:tap;10:P2_A2:tap"` → 殼仍在 P2，通過。）**實測**（M6）`roachn.png`：P1 暈眩剩 0.7（第 2 幀被舍監碰到）、大招已冷卻「9」（蓄力有發動）、P2 仍持殼 1.3 秒且沒被吸。補測 `roachn2`（`p2pos=300,2000`、`npcpos=650,2000`，讓舍監走過來時 P1 已在蓄力）：`roachn2_20` 黃色範圍圈；`roachn2_45` 舍監碰到 P1 → 暈眩、範圍圈消失；最終 P2 仍持殼、位置不變。
 - [x] [M4] **Bob**：`--p1 bob 70 bob.png --set p1pos=1200,1000 --set p2pos=1400,1000 --input "1:P1_RIGHT:tap;5:P1_A2:tap;20:P1_A2:tap;40:P1_A2:tap;60:P1_A2:tap" --shot-at 10,40` → 第 10 幀己方半透明、對手側看不到 Bob，第 40 幀兩側可見（0.5 秒交替）。另加 --debug-draw 檢查最終 x 約 1445（兩次 ×120，第三次無效）。**實測**（加 `--set holder=1` 一起檢查殼）`bob_10` 左側 Bob、殼、P1 標記半透明，右側完全看不到；`bob_40` 兩側都正常顯示（此時 Bob 瞬移到 P2 身旁，殼被 P2 搶走，屬正常規則）。`bobd2`（`p2pos=1400,1100` 避免座標文字重疊）最終 (1445,1000)。補測 `bobwall`（`p1pos=983,1960` 面向上）第一次瞬移目標在紅磚立面內 → 縮短到 (983,1915)，第二次前方完全被擋 → 不移動、不消耗；`bobstun`（P2 Student 木牆在第 10 幀暈眩 Bob）→ Bob 立刻兩側都可見。
 - [x] [M4] **Mystery（不回程）**：`--p1 mystery 400 mys.png --debug-draw --set p1pos=1200,1000 --input "1:P1_RIGHT:tap;5:P1_A2:tap" --shot-at 40` → `mys_40` x 約 1505（±10）且原點 (1205,1000) 有標記；`mys.png`（第 400 幀，標記已於約第 335 幀到期）x 仍約 1505、標記消失、HUD 大招冷卻中（約剩 8.9 秒）。**實測** `mys_40` (1505,1000)、原點紫色標記；`mys.png` (1505,1000)、無標記、大招圖示「9」。
 - [x] [M4] **Mystery（手動回程）**：`--p1 mystery 150 mysr.png --debug-draw --set p1pos=1200,1000 --input "1:P1_RIGHT:tap;5:P1_A2:tap;100:P1_A2:tap"` → x 約 1205、標記消失、HUD 大招冷卻中。**實測** (1205,1000)、無標記、「10」。
@@ -363,10 +378,10 @@ M5 自測（2026-12-08）：`mingw32-make clean` 後一般版與除錯版全量�
 - [x] [M5] **狗**：`360 dog.png --set p1pos=1200,1000 --set dogpos=0,1200,1000 --shot-at 30` → `dog_30`：狗 0 消失、附近有道具箱；`dog.png`（第 360 幀）：狗 0 已在地圖邊緣重生。**實測** `dog_30` 狗不見、道具箱在 P1 腳邊（半被腳擋住）；重生改用全圖確認：`dogmap_302`（加 `--set view=map --debug-draw`）狗在右緣約 (4016,576)（世界外框向內 80 px）。
 - [x] [M5] **狗首次出現**：`700 dog0.png --set view=map --shot-at 300,590`（不設 `dogdelay`）→ `dog0_300`、`dog0_590`（約 9.8 秒）沒有狗；`dog0.png` 有兩隻狗（第 600 幀出現時位置對地圖中心 (2048,1148.5) 點對稱，且不在地標碰撞框內）。**實測**（加 `--debug-draw`，第 601 幀）`dog0_300`、`dog0_590` 無狗；`dog0_601` Dog1 在上緣約 (1168,80)、Dog2 在約 (2928,2217)，兩者對 (2048,1148.5) 點對稱、都在草地上。
 - [x] [M5] **6 種道具**：`60 it<N>.png --set p1pos=1200,1000 --set p2pos=1800,1000 --set spawnitem=<N>@1200,1000`（N=0..5）→ 分別看到：P2 半側鏡頭放大至 2×、加速圖示、減速圖示、P1 暈眩、P1 秒數 = 5.0、P1 跳到 (1800,1000)；頭上漂浮文字正確。**實測**（改 `p2pos=1800,1100` 避免座標字重疊，加 `--debug-draw --shot-at 32`）六張依序：右半鏡頭 2× 且 P2 狀態列視野「2.9」、「對手視野縮小！」；「加速！」+ 加速「4.9」；「減速！」紅字 + 減速「5.0」；「暈眩！」+ 星星 + 暈眩「1.5」；「+5 秒！」、P1 5.0 / 30.0、時鐘圖示；「瞬移！」、P1 在 (1800,1100) 與 P2 重疊（被 P2 圖片蓋住）、瞬移圖示。
-- [ ] [M6] **瞬移道具不卡牆**：`40 tp.png --debug-draw --set p1pos=1200,1000 --set p2pos=983,1705 --set spawnitem=5@1200,980 --input "20:P2_DOWN:down"` → 第 30 幀左右撿到時 P2 在空中，P1 被放在 P2 落地點 (983,1912) 附近，腳底框不與任何牆重疊。
+- [x] [M6] **瞬移道具不卡牆**：`40 tp.png --debug-draw --set p1pos=1200,1000 --set p2pos=983,1705 --set spawnitem=5@1200,980 --input "20:P2_DOWN:down"` → 第 30 幀左右撿到時 P2 在空中，P1 被放在 P2 落地點 (983,1912) 附近，腳底框不與任何牆重疊。**實測**（加 `--shot-at 32`）`tp_32`：P2 在空中 (983,1809)，P1 在 (983,1912)，兩處瞬移光圈、頭上「瞬移！」、狀態列瞬移圖示；`tp.png` P1 仍在 (983,1912)，腳底框 y 1884–1912 在立面底 1877.9 之下、沒有重疊。
 - [x] [M2] **卡牆保險**：`5 stuck.png --debug-draw --set p1pos=983,1794`（紅磚立面牆內，世界 y 1708.6–1877.9）→ P1 被推到高台上 (983,1706)，腳底框未重疊。`40 stuckm.png --debug-draw --set p1pos=983,1794 --input "6:P1_LEFT:down"` → 角色能正常往左移動（x 808）。
-- [ ] [M6] **舍監**：`30 npc.png --set holder=1 --set p1pos=500,2000 --set npcpos=500,2000` → P1 暈眩、殼仍在 P1；`--shot-at 300`（P1 已恢復）P1 沒有再被暈（7 秒忽略）。
-- [ ] [M6] **舍監追人**：`120 chase.png --debug-draw --set p1pos=500,2000 --set npcpos=1100,2000 --set p2pos=3500,1192` → 舍監往 P1 方向靠近（x 明顯小於 1100）。
+- [x] [M6] **舍監**：`30 npc.png --set holder=1 --set p1pos=500,2000 --set npcpos=500,2000` → P1 暈眩、殼仍在 P1；`--shot-at 300`（P1 已恢復）P1 沒有再被暈（7 秒忽略）。**實測** `npc.png` P1 頭上暈眩星星、狀態列暈眩「1.5」、殼仍在 P1 頭上（0.5 秒）；第 300 幀（另跑 `300 npc300.png --debug-draw`）舍監腳底框貼著 P1，但 P1 沒有暈眩、殼仍在 P1（5.0 秒）。
+- [x] [M6] **舍監追人**：`120 chase.png --debug-draw --set p1pos=500,2000 --set npcpos=1100,2000 --set p2pos=3500,1192` → 舍監往 P1 方向靠近（x 明顯小於 1100）。**實測**舍監約在 x 800（2 秒 × 150 px/s 直線靠近）。補測 `npcmap`（全圖第 600 幀）舍監在橘框（`npc_area`）內遊走。
 - [x] [M3] **暫停**：`60 pause.png --set holder=1 --input "5:ESC:tap" --shot-at 6` → `pause_6` 與 `pause.png` 的 P1 秒數相同。
 - [x] [M3] **HUD（基本）**：任一截圖中頭像、名字、持有秒數條、用時清楚。
 - [x] [M4] **HUD（冷卻）**：`CooldownIcon` 冷卻扇形與剩餘秒數正確、使用中有亮框。**實測** `boost.png` 放大檢查：暗色扇形從 12 點鐘順時針蓋住 5/6、中央「5」；`wood_6`、`bob_10`、`mysw` 等使用中的大招圖示有黃色粗框；四角色圖示（木牆、吸人、隱形、衝刺）皆正確，按鍵提示 P1 F／G、P2 ,／.。
@@ -375,7 +390,7 @@ M5 自測（2026-12-08）：`mingw32-make clean` 後一般版與除錯版全量�
 - [x] [M5] **技能圖畫在最上層**：`--p1 roachy 30 roachtop.png --set p1pos=1000,1000 --input "1:P1_A2:tap"` → 黃色範圍圈蓋在圍欄與石頭之上；`--p1 mystery 40 mystop.png --set p1pos=1000,895 --input "1:P1_UP:tap;5:P1_A2:tap"` → 紫色原點標記畫在圍欄之上。**實測**符合。
 - [x] [M5] **冷卻秒數與按鍵提示分得開**：`stack.png`、`hud.png` 放大檢查：中央白色大字秒數（「5」「6」），按鍵 F／G 在右下角深色小方塊內，字小、黃色。
 - [ ] [M6] **實機（組員 A）**：4 角色各玩一場，60 FPS 順暢、音效（搶奪、加速、狗叫、撿道具、瞬移、勝利）與 BGM 正常、兩人同時按多鍵不吃鍵。
-- [ ] [M6] 比對 proposal §5 每一條都有對應實作。
+- [x] [M6] 比對 proposal §5 每一條都有對應實作。**實測**見 M6 實作補充「proposal §5 對照」。
 
 ## 6. 風險、刪減順序與待決問題
 - **R1 角色美術**：已確認（2026-11-22，`Conan`=Student、`Angel`=Roachy、`Heiji`=Bob、`Kid`=Mystery）。
@@ -717,9 +732,13 @@ M5 自測（2026-12-08）：`mingw32-make clean` 後一般版與除錯版全量�
 1. 🟡 **`WanderingNpc` 還不夠讓 `DormSupervisor` 只靠覆寫完成「限制在 `npc_area` 內」。**
    §3.7 要求舍監遊走時限制在 `npc_area` 內（碰到邊界反彈），但 `moveStep()` 只透過非虛擬的 `canStandAt()`（`WanderingNpc.h:36`、`WanderingNpc.cpp:28-35`）問 `isAreaBlocked()`，子類別無法把「走出 `npc_area`」也當成被擋。M5 實作補充寫「M6 的 `DormSupervisor` 只要覆寫 `think`、`onBlocked`、`onTouchPlayer`」並不完全成立；若在 `think()` 裡事後夾回位置，會繞過 `onBlocked()` 反彈與 `wallCooldown`。
    - 建議：把 `canStandAt()` 改成 `virtual`（`Dog` 不覆寫；`DormSupervisor` 覆寫為「基底可站 && 腳底在 `npc_area` 內」），撞到範圍邊界就自然走 `onBlocked()` 換方向，`chooseFreeDirection()` 的 24／90 px 檢查也會自動避開範圍外。M6 動手前改，並同步更新 M5 實作補充那句話。另外舍監追人需要讀兩名玩家，M6 記得在 `CrownGame` 加一個公開的 `player(i)`（或 `players()`）存取函式。
+   - **回覆**（M6）：已修改。`WanderingNpc::canStandAt()` 改 `virtual`，`DormSupervisor` 覆寫為「基底可站 && 腳底在 `npc_area` 內」，走出範圍就走 `onBlocked()`；`CrownGame::player(index)` 新增；M5 實作補充那句話已更新。
 2. 🟢 **M6 加入「空中」狀態時，`handleDogs()`／`handleItems()` 要跳過空中的玩家。** §3.5 寫空中「不碰撞、舍監與狗不會碰到」；目前兩個函式都沒有條件（`CrownGame.cpp:293-332`），M5 尚無空中狀態所以正確，M6 別漏掉（可沿用 `canTouchShell()` 的同類判斷，或另寫 `canTouchObjects()`）。
+   - **回覆**（M6）：已處理。新增 `CrownPlayer::canTouchObjects()`（空中為 false），`handleDogs()`、`handleItems()`、`handleSupervisor()`、木牆碰撞都先檢查；`canTouchShell()` 也加上空中判斷。
 3. 🟢 **Bob 隱形時撿道具，漂浮文字會在對手那側畫出來，等於短暫暴露位置。** `FloatingText` 在 `drawWorld()` 對兩側都畫（`CrownGame.cpp:421`）。舊作與計畫都沒規定；若想更一致，可讓 `FloatingText` 記住是誰撿的，`viewer` 是對手且該玩家正在隱形段時略過。屬可選的細節，不影響驗收。
+   - **回覆**（M6）：已處理。`FloatingText` 與新的 `EffectSprite` 記住 `ownerIndex`，`CrownGame::isHiddenFrom()` 在 Bob 隱形段略過對手側的繪製。
 4. 🟢 **暈眩中的玩家可以撿道具箱，但不能撿殼。** §3.6 只對殼明訂「暈眩中不能撿」，道具沒寫，現況（暈眩中走不動、但被推／被吸經過時仍會撿到）可接受；若組員 A 試玩覺得怪，`handleItems()` 加 `player.isStunned()` 判斷即可。建議在 Demo 講稿備一句「殼要能主動搶，所以暈眩不能撿；道具是踩到就觸發」。
 5. 🟢 **`ItemEffect` 子類別的 `#include "games/crown/CrownGame.h"`** 在 `BlindEffect`、`SpeedUpEffect`、`SlowDownEffect`、`SelfStunEffect` 用不到 `game`，可省略以減少重新編譯範圍；不影響正確性。
+   - **回覆**（M6）：已移除這四個檔案多餘的 `CrownGame.h` include。
 6. 🟢 **所有權設計好講解**：`ItemBox` 持有 `unique_ptr<ItemEffect>` → 撿起時 `takeEffect()` 交出 → 用完自動釋放；物件一律「先 `kill()`、幀末統一移除」，和 M4 木牆同一套規則，Demo 可以一起講。
 7. 🟢 **M4 審查 🟡1 與 3 個試玩回饋都已正確處理**：`pulled` 時 `updateControl()` 提早 return（`CrownPlayer.cpp:51`）；技能地面圖移到所有世界物件之後畫；`CooldownIcon` 秒數白色放大 1.6 倍、按鍵提示改成角落深色小方塊黃字（只改 `.cpp`）；底圖只改那 384 個紅色像素；`PI` 改用 `ALLEGRO_PI`。

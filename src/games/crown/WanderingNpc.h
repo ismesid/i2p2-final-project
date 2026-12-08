@@ -6,7 +6,7 @@
 class CrownGame;
 class CrownPlayer;
 
-// 會在地圖上走來走去的 NPC（抽象類別）：流浪狗 Dog 與舍監 DormSupervisor（M6）共用。
+// 會在地圖上走來走去的 NPC（抽象類別）：流浪狗 Dog 與舍監 DormSupervisor 共用。
 //   基底負責「走一步、撞牆就換方向」；子類別覆寫：
 //     think(dt)            這一幀要往哪走（狗：隨機亂跑；舍監：追最近的玩家）
 //     onTouchPlayer(...)   碰到玩家時做什麼（狗：掉道具箱；舍監：讓人暈眩）
@@ -33,7 +33,9 @@ protected:
     // 試 12 個隨機方向（前方 24 px 與 90 px 都能站才算），找到就改方向並回傳 true；都不行就反向、回傳 false
     bool chooseFreeDirection();
     void setRandomDirection();
-    bool canStandAt(const Vec2& feet) const;
+    // 這個腳底位置能不能站：預設「沒被牆、地圖外、木牆擋住」；
+    // 舍監覆寫成「還要在 npc_area 內」，走出範圍就和撞牆一樣換方向
+    virtual bool canStandAt(const Vec2& feet) const;
     Rect feetRectAt(const Vec2& feet) const;
 
     CrownGame& game;

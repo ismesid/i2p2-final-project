@@ -1,7 +1,6 @@
 #include "games/crown/SelfStunEffect.h"
 
 #include "games/crown/CrownConfig.h"
-#include "games/crown/CrownGame.h"
 #include "games/crown/CrownPlayer.h"
 
 void SelfStunEffect::apply(CrownPlayer& picker, CrownPlayer& /*opponent*/, CrownGame& /*game*/) {

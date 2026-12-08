@@ -1,6 +1,8 @@
 #include "games/crown/MysteryDashSkill.h"
 
+#include "core/AudioManager.h"
 #include "games/crown/CrownConfig.h"
+#include "games/crown/CrownGame.h"
 #include "games/crown/CrownPlayer.h"
 
 #include <allegro5/allegro_primitives.h>
@@ -8,8 +10,8 @@
 #include <algorithm>
 #include <cmath>
 
-MysteryDashSkill::MysteryDashSkill(CrownPlayer& owner)
-    : Skill(owner, CrownConfig::ULT_COOLDOWN, CrownConfig::DASH_ICON), player(owner) {}
+MysteryDashSkill::MysteryDashSkill(CrownPlayer& owner, CrownGame& game)
+    : Skill(owner, CrownConfig::ULT_COOLDOWN, CrownConfig::DASH_ICON), player(owner), game(game) {}
 
 bool MysteryDashSkill::isActive() const { return state != State::Idle; }
 
@@ -22,12 +24,14 @@ bool MysteryDashSkill::activate() {
         dashTimer = 0;
         state = State::Dashing;
         player.setSkillMoving(true);   // 衝刺中不能用方向鍵
+        game.addEffectSprite(origin, CrownGame::DASH_GLOW, &player);
         return true;
     case State::Marked:
         // 標記期間再按 → 開始回程，冷卻從這裡開始
         state = State::Returning;
         player.setSkillMoving(true);
         player.setPassingThroughWalls(true);   // 回程穿牆，這段期間不做卡牆保險
+        game.audio().playSfx(CrownConfig::SFX_TELEPORT);
         startCooldown();
         return true;
     case State::Dashing:
@@ -90,6 +94,7 @@ void MysteryDashSkill::updateReturn(double dt) {
     const double dist = toOrigin.length();
     if (dist < CrownConfig::DASH_ARRIVE_DISTANCE) {
         player.setPosition(origin);
+        game.addEffectSprite(origin, CrownGame::DASH_GLOW, &player);
         clearMark();
         return;
     }
@@ -115,7 +120,8 @@ void MysteryDashSkill::onOwnerStunned() {
 
 void MysteryDashSkill::draw() {
     if (state != State::Marked && state != State::Returning && state != State::Dashing) return;
-    // 原點標記：地上的紫色圈 + 叉叉（M6 再換成特效圖）
+    // 原點標記：地上的紫色圈 + 叉叉。存在多久由技能決定（最多 5 秒、回程抵達就消失），
+    // 所以由技能自己畫；一次性的「衝刺起點光」才交給 EffectSprite
     const float x = static_cast<float>(origin.x);
     const float y = static_cast<float>(origin.y);
     const ALLEGRO_COLOR purple = al_map_rgb(190, 90, 255);

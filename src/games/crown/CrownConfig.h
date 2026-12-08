@@ -139,4 +139,49 @@ struct CrownConfig {
     static constexpr const char* ICON_TIME = "assets/images/ui/icons/effect_time_plus.png";
     static constexpr const char* ICON_TELEPORT = "assets/images/ui/icons/effect_teleport.png";
     // 加速與暈眩沿用 BOOST_ICON、AssetPaths::ICON_DIZZY；隱形沿用 Bob 的大招圖 BOB_ICON
+
+    // ---- 舍監高維園（M6，舊作 NpcController.ts）----
+    static constexpr const char* SUPERVISOR_FRAME_FORMAT = "assets/images/characters/dorm_supervisor/walk_%s_%d.png";
+    static constexpr int SUPERVISOR_FRAME_COUNT = 4;
+    static constexpr double SUPERVISOR_ANIMATION_FPS = 8;
+    static constexpr double SUPERVISOR_SPEED = 150;
+    static constexpr double SUPERVISOR_FEET_W = 50;          // 腳底框和玩家一樣 50×28
+    static constexpr double SUPERVISOR_FEET_H = 28;
+    static constexpr double SUPERVISOR_WANDER_SECONDS = 3;   // 遊走時每 3 ×（0.5～1.5）秒換方向
+    static constexpr double SUPERVISOR_WALL_PAUSE = 1;       // 撞牆後 1 秒內不追人
+    static constexpr double SUPERVISOR_STUN_SECONDS = 2;     // 碰到的玩家暈眩 2 秒（不掉殼）
+    static constexpr double SUPERVISOR_TOUCH_COOLDOWN = 3;   // 舍監自己 3 秒內不再觸發
+    static constexpr double SUPERVISOR_IGNORE_SECONDS = 7;   // 被碰過的玩家 7 秒內不追、不碰
+
+    // ---- 跳下高台（M6，舊作 FloorTrigger.ts）----
+    static constexpr double JUMP_SECONDS = 0.4;              // 空中時間
+    static constexpr double JUMP_HEIGHT = 60;                // 拋物線最高點（只影響畫面）
+    static constexpr double LEDGE_SLOW_SECONDS = 1.5;        // 落地減速 1.5 秒
+    static constexpr double LEDGE_SLOW_DIVISOR = 2;          // 速度 ÷2（×0.5）
+    static constexpr double SHELL_DROP_LIFT = 25;            // 殼掉在起跳點：殼中心比腳底高半個殼，整顆留在高台上
+
+    // ---- 音樂與音效（M6）----
+    static constexpr const char* BGM_CROWN = "assets/audio/bgm/crown_game.ogg";
+    static constexpr const char* SFX_HIT = "assets/audio/sfx/punch.wav";          // 搶奪、木牆、舍監打擊
+    static constexpr const char* SFX_BOOST = "assets/audio/sfx/skill_boost.wav";
+    static constexpr const char* SFX_DOG = "assets/audio/sfx/dog_bark.wav";
+    static constexpr const char* SFX_ITEM = "assets/audio/sfx/select.wav";        // 撿道具（Mixkit modern technology select）
+    static constexpr const char* SFX_TELEPORT = "assets/audio/sfx/click_scifi.wav";  // 瞬移（Mixkit sci-fi click）
+    static constexpr const char* SFX_LAUGH = "assets/audio/sfx/taunt.wav";        // 勝利、嘲諷（Mixkit cartoon voice laugh）
+    static constexpr const char* SFX_FOOTSTEP = "assets/audio/sfx/footstep.wav";
+    static constexpr double FOOTSTEP_INTERVAL = 0.35;        // 走路時每 0.35 秒一聲
+    static constexpr double FOOTSTEP_GAIN = 0.4;             // 腳步聲小聲一點（同舊作 0.5 左右）
+
+    // ---- 特效（M6）----
+    static constexpr double EFFECT_FLASH_SECONDS = 0.4;      // 瞬移光：擴大並淡出
+    static constexpr double EFFECT_FLASH_RADIUS = 45;
+    static constexpr double GHOST_INTERVAL = 0.05;           // 加速殘影：每 0.05 秒留一個
+    static constexpr double GHOST_SECONDS = 0.3;             // 每個殘影 0.3 秒淡出（同舊作）
+    static constexpr double GHOST_ALPHA = 0.4;
+
+    // 嘲諷表情（H／/，可刪減項）
+    static constexpr const char* TAUNT_IMAGE = "assets/images/effects/taunt_emotes.png";
+    static constexpr double TAUNT_SECONDS = 1.2;
+    static constexpr double TAUNT_COOLDOWN = 2;
+    static constexpr double TAUNT_SIZE = 48;
 };

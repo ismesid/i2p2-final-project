@@ -27,12 +27,22 @@ public:
         void draw() const;
     };
 
+    // 跳下帶：高台上的人腳底在 area 內按「下」就跳下，落在 landY（紅磚立面下方）
+    struct Ledge {
+        Rect area;
+        double landY = 0;
+    };
+
     explicit CrownMap(ResourceManager& resources);
 
     bool wallBlocks(const Rect& feet) const;
     const Rect& worldBounds() const;
     Vec2 playerSpawn(int playerIndex) const;
     Vec2 shellSpawnPoint() const;
+    // 腳底在哪一條跳下帶裡；不在任何跳下帶回傳 nullptr
+    const Ledge* ledgeAt(const Vec2& feet) const;
+    // 舍監的活動範圍（屋頂下層）
+    const Rect& supervisorArea() const;
     // 世界外框往內 80 px 的四條邊上隨機取一點（狗出現、重生用；有沒有被擋由呼叫者檢查）
     Vec2 randomEdgePoint(Random& random) const;
     // 依接地線由上到下排好的地標，讓遊戲和玩家交錯繪製
@@ -42,11 +52,6 @@ public:
     void drawDebug() const;
 
 private:
-    struct Ledge {
-        Rect area;
-        double landY = 0;
-    };
-
     void loadCampus(ResourceManager& resources);
     void loadRoof();
     bool readCampusLine(const std::string& key, std::istringstream& input, ResourceManager& resources);

@@ -49,9 +49,10 @@ protected:
     ResourceManager& resources;
     TopDownWorld& world;
 
-private:
+    // 目前要畫的影格（走路或大招姿勢）；CrownPlayer 畫加速殘影時也用它
     ALLEGRO_BITMAP* currentFrame() const;
 
+private:
     enum Dir { DIR_UP = 0, DIR_DOWN = 1, DIR_LEFT = 2, DIR_RIGHT = 3 };
 
     Animation walk[4];

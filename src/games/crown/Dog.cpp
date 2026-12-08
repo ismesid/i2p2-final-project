@@ -1,5 +1,6 @@
 #include "games/crown/Dog.h"
 
+#include "core/AudioManager.h"
 #include "core/ResourceManager.h"
 #include "games/crown/CrownConfig.h"
 #include "games/crown/CrownGame.h"
@@ -66,6 +67,7 @@ void Dog::onBlocked() {
 void Dog::onTouchPlayer(CrownPlayer& /*player*/) {
     // 碰到玩家：在附近掉一個道具箱，自己消失 5 秒
     game.spawnItemNear(pos);
+    game.audio().playSfx(CrownConfig::SFX_DOG);   // 【新設計】舊作依距離循環的狗叫，簡化成碰到時叫一聲
     present = false;
     respawnTimer = CrownConfig::DOG_RESPAWN_SECONDS;
 }

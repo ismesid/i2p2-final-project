@@ -3,6 +3,7 @@
 #include "entities/Skill.h"
 #include "utils/Vec2.h"
 
+class CrownGame;
 class CrownPlayer;
 
 // Mystery 大招（照舊作）：往面向衝刺 300 px（0.5 秒，撞牆即停），原點留下標記 5 秒。
@@ -11,7 +12,7 @@ class CrownPlayer;
 // 冷卻 10 秒：開始回程時開始；沒回程則在標記到期時開始。衝刺中、回程中再按大招無效。
 class MysteryDashSkill : public Skill {
 public:
-    explicit MysteryDashSkill(CrownPlayer& owner);
+    MysteryDashSkill(CrownPlayer& owner, CrownGame& game);
 
     void update(double dt) override;
     void draw() override;             // 原點標記
@@ -30,6 +31,7 @@ private:
     void clearMark();
 
     CrownPlayer& player;
+    CrownGame& game;   // 衝刺起點、回程抵達時放光效，回程播音效
     State state = State::Idle;
     Vec2 origin;          // 衝刺起點（標記位置）
     Vec2 dashDir;
