@@ -64,6 +64,7 @@ void FightingGame::updateGame(double dt) {
 
     case RoundState::RoundOver:
         for (auto& p : players) p->update(dt);   // 輸的人繼續往下掉、被打飛的繼續飛
+        separateBodies();
         if (stateTimer <= 0) {
             bool someoneWon = wins[0] >= ROUNDS_TO_WIN || wins[1] >= ROUNDS_TO_WIN;
             if (someoneWon || roundNumber >= MAX_ROUNDS) finishMatch();
@@ -88,9 +89,48 @@ void FightingGame::updateFighting(double dt) {
     }
     for (auto& p : players) p->update(worldDt);
 
-    if (worldDt > 0) checkHits();
+    if (worldDt > 0) {
+        separateBodies();
+        checkHits();
+    }
     checkRoundEnd();
     if (state == RoundState::Fighting && timeLeft <= 0) onTimeUp();
+}
+
+void FightingGame::separateBodies() {
+    // 推擠框：兩個角色的身體重疊時，各往外推開一半 → 不能互相穿透
+    // （走路撞到對手會慢慢推著對手走，兩人互推則停在原地）
+    Rect a = players[0]->bodyRect();
+    Rect b = players[1]->bodyRect();
+    if (!a.overlaps(b)) return;
+
+    double overlap = std::min(a.right(), b.right()) - std::max(a.x, b.x);
+    int dir1 = (a.center().x <= b.center().x) ? -1 : 1;   // P1 往哪邊退（P1 在左 → 往左）
+    int dir2 = -dir1;
+
+    // 每個人還能往外退多少：站在平台上的人不會被推出平台邊緣（不然走路就能把人推進湖裡）
+    double room1 = pushRoom(*players[0], dir1);
+    double room2 = pushRoom(*players[1], dir2);
+
+    // 先各退一半；有人退不動，剩下的由另一個人退
+    double move1 = std::min(overlap / 2, room1);
+    double move2 = std::min(overlap / 2, room2);
+    double rest = overlap - move1 - move2;
+    double extra1 = std::min(rest, room1 - move1);
+    move1 += extra1;
+    move2 += std::min(rest - extra1, room2 - move2);
+
+    Vec2 p1 = players[0]->position();
+    Vec2 p2 = players[1]->position();
+    players[0]->setPosition(Vec2(p1.x + dir1 * move1, p1.y));
+    players[1]->setPosition(Vec2(p2.x + dir2 * move2, p2.y));
+}
+
+double FightingGame::pushRoom(const PlatformCharacter& p, int dir) {
+    const Platform* below = p.platformBelow();
+    if (!below) return 1e9;   // 在空中：可以一直被推
+    double edge = (dir < 0) ? below->box.x : below->box.right();
+    return std::max(0.0, (edge - p.position().x) * dir);   // 腳底中心到平台邊緣的距離
 }
 
 void FightingGame::checkHits() {

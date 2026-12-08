@@ -32,6 +32,7 @@ public:
     void markAttackConnected();               // 這招已經打中，同一招不會打第二次
     int facingSign() const;                   // +1 朝右、-1 朝左
     bool isAttacking() const;                 // 出招中（前搖／判定／後搖）
+    const Platform* platformBelow() const;    // 站在哪塊平台上（在空中＝nullptr）
 
     // 被打中：扣血、硬直、擊退、閃白。direction = 被打飛的水平方向（+1 / -1）
     void receiveHit(const AttackData& attack, int direction);

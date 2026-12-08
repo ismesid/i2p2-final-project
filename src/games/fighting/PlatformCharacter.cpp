@@ -214,6 +214,7 @@ const AttackData& PlatformCharacter::currentAttack() const { return *attack; }
 void PlatformCharacter::markAttackConnected() { attackConnected = true; }
 int PlatformCharacter::facingSign() const { return facing().x < 0 ? -1 : 1; }
 bool PlatformCharacter::isAttacking() const { return phase != AttackPhase::None; }
+const Platform* PlatformCharacter::platformBelow() const { return onGround ? standingOn : nullptr; }
 
 // ───────────────────────── 受擊 ─────────────────────────
 

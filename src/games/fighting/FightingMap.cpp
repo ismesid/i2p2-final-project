@@ -13,7 +13,7 @@ FightingMap FightingMap::lakeside() {
     const double groundX = (Game::SCREEN_W - groundW) / 2;
     m.platformList.push_back({Rect(groundX, 600, groundW, Game::SCREEN_H - 600), false});
 
-    // 3 個可下穿平台：左、右比地面高 130 px（一段跳 140 px 剛好跳得上去），中間再高 130 px
+    // 3 個可下穿平台：左、右比地面高 130 px（一段跳約 180 px 跳得上去），中間再高 130 px
     m.platformList.push_back({Rect(250, 470, 200, 16), true});
     m.platformList.push_back({Rect(540, 340, 200, 16), true});
     m.platformList.push_back({Rect(830, 470, 200, 16), true});

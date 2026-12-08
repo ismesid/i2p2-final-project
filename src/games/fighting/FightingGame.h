@@ -31,6 +31,8 @@ private:
 
     void startRound();
     void updateFighting(double dt);
+    void separateBodies();
+    static double pushRoom(const PlatformCharacter& p, int dir);   // 這個方向還能被推多遠
     void checkHits();
     void checkRoundEnd();
     void onTimeUp();
