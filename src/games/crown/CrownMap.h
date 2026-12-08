@@ -1,0 +1,77 @@
+#pragma once
+
+#include "games/crown/CrownConfig.h"
+#include "utils/Rect.h"
+
+#include <array>
+#include <iosfwd>
+#include <string>
+#include <vector>
+
+struct ALLEGRO_BITMAP;
+class Random;
+class ResourceManager;
+
+// 校園地圖：一張草地底圖，上面疊屋頂、湖、小屋、禮堂等地標。
+// 所有圖片、碰撞框與出生點都用同一個世界座標（左上原點、y 向下）。
+class CrownMap {
+public:
+    // 一張畫在世界裡的圖片：source 是圖片內要取的範圍，dest 是畫到世界的位置。
+    // groundY 是「接地線」，玩家腳底 y 比它大時就畫在這張圖前面。
+    struct MapImage {
+        ALLEGRO_BITMAP* bitmap = nullptr;
+        Rect source;
+        Rect dest;
+        double groundY = 0;
+
+        void draw() const;
+    };
+
+    // 跳下帶：高台上的人腳底在 area 內按「下」就跳下，落在 landY（紅磚立面下方）
+    struct Ledge {
+        Rect area;
+        double landY = 0;
+    };
+
+    explicit CrownMap(ResourceManager& resources);
+
+    bool wallBlocks(const Rect& feet) const;
+    const Rect& worldBounds() const;
+    Vec2 playerSpawn(int playerIndex) const;
+    Vec2 shellSpawnPoint() const;
+    // 腳底在哪一條跳下帶裡；不在任何跳下帶回傳 nullptr
+    const Ledge* ledgeAt(const Vec2& feet) const;
+    // 舍監的活動範圍（屋頂下層）
+    const Rect& supervisorArea() const;
+    // 世界外框往內 80 px 的四條邊上隨機取一點（狗出現、重生用；有沒有被擋由呼叫者檢查）
+    Vec2 randomEdgePoint(Random& random) const;
+    // 依接地線由上到下排好的地標，讓遊戲和玩家交錯繪製
+    const std::vector<MapImage>& props() const;
+
+    void drawGround() const;   // 底層：草地、湖、橋、水窪、屋頂
+    void drawDebug() const;
+
+private:
+    void loadCampus(ResourceManager& resources);
+    void loadRoof();
+    bool readCampusLine(const std::string& key, std::istringstream& input, ResourceManager& resources);
+    bool readRoofLine(const std::string& key, std::istringstream& input);
+
+    // 屋頂原圖座標 → 世界座標（x、y 倍率不同，還原舊版的非等比顯示）
+    Vec2 roofToWorld(double sourceX, double sourceY) const;
+    Rect roofRectToWorld(const Rect& source) const;
+
+    // 預設值和資料檔相同：資料檔讀不到時仍有世界外框與出生點，角色不會卡在 (0,0)
+    Rect world{0, 0, CrownConfig::DEFAULT_WORLD_W, CrownConfig::DEFAULT_WORLD_H};
+    Rect roofSource;   // 屋頂原圖中被使用的範圍
+    Rect roofDest;     // 畫到世界的位置
+    std::vector<Rect> walls;
+    Rect upper;
+    std::vector<Ledge> ledges;
+    std::array<Vec2, 2> playerSpawns{Vec2(CrownConfig::DEFAULT_P1_X, CrownConfig::DEFAULT_SPAWN_Y),
+                                     Vec2(CrownConfig::DEFAULT_P2_X, CrownConfig::DEFAULT_SPAWN_Y)};
+    Vec2 shellSpawn{CrownConfig::DEFAULT_SHELL_X, CrownConfig::DEFAULT_SHELL_Y};
+    Rect npcArea;
+    std::vector<MapImage> groundImages;
+    std::vector<MapImage> propImages;
+};
