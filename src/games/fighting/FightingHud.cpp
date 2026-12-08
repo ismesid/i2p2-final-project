@@ -109,6 +109,20 @@ void FightingHud::drawPlayerPanel(ResourceManager& res, const PlatformCharacter&
         else al_draw_filled_rectangle(ex + energyW - cw, energyY + 5, ex + energyW, energyY + 8, al_map_rgb(150, 150, 150));
     }
 
+    // 技能（H）冷卻：能量條內側的小圓，冷卻中畫灰色扇形（剩下越多扇形越大）
+    const float skillR = 13;
+    const float scx = left ? ex + energyW + 22 : ex - 22;
+    const float scy = energyY + 14;
+    const double skillRatio = p.skillCooldownRatio();
+    al_draw_filled_circle(scx, scy, skillR, skillRatio <= 0 ? al_map_rgb(80, 200, 255) : al_map_rgb(40, 60, 80));
+    if (skillRatio > 0) {
+        al_draw_filled_pieslice(scx, scy, skillR, -ALLEGRO_PI / 2, static_cast<float>(2 * ALLEGRO_PI * skillRatio),
+                                al_map_rgb(120, 120, 130));
+    }
+    al_draw_circle(scx, scy, skillR, black(), 2);
+    UiDraw::outlinedText(res.font(AssetPaths::FONT_NUMBER, 14), al_map_rgb(255, 255, 255), black(), scx, scy - 8,
+                         ALLEGRO_ALIGN_CENTRE, "H", 1);
+
     // 名字：玩家色 + 角色名
     ALLEGRO_FONT* nameFont = res.font(AssetPaths::FONT_CHINESE, 22);
     std::string label = std::string(left ? "P1 " : "P2 ") + CharacterInfo::get(p.characterId()).displayName();
