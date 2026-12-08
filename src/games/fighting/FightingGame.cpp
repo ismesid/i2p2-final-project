@@ -220,10 +220,12 @@ void FightingGame::onTimeUp() {
 }
 
 void FightingGame::endRound(int winner) {
-    // KO（HP 歸零）：慢動作＋震動；被打出場外：只有震動
+    // KO（HP 歸零）：慢動作＋震動（設計 §9：震動只給重攻擊命中與 KO）
     bool ko = players[0]->isDead() || players[1]->isDead();
-    if (ko) slowmoTimer = KO_SLOWMO_TIME;
-    if (winner != 0 || ko) startShake();
+    if (ko) {
+        slowmoTimer = KO_SLOWMO_TIME;
+        startShake();
+    }
 
     state = RoundState::RoundOver;
     stateTimer = ROUND_OVER_TIME;
@@ -311,7 +313,9 @@ void FightingGame::applyDebugOption(const std::string& key, const std::string& v
         double y = std::atof(value.substr(comma + 1).c_str());
         players[key == "p1pos" ? 0 : 1]->setPosition(Vec2(x, y));
     } else if (key == "p1energy" || key == "p2energy") {
-        players[key == "p1energy" ? 0 : 1]->addEnergy(std::atoi(value.c_str()));
+        // 設成指定值（和 hp 一樣）：算出差值再加
+        PlatformCharacter& p = *players[key == "p1energy" ? 0 : 1];
+        p.addEnergy(std::atoi(value.c_str()) - p.energy());
     } else if (key == "time") {
         timeLeft = std::atof(value.c_str());
     }

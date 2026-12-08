@@ -98,6 +98,7 @@ void PlatformCharacter::jump() {
     jumpBufferTimer = 0;
     coyoteTimer = 0;
     jumpCutAvailable = true;
+    guarding = false;   // 離地就不算格擋（同一幀的命中判定也不會被擋）
 }
 
 void PlatformCharacter::updateJump() {
@@ -120,6 +121,7 @@ void PlatformCharacter::updateJump() {
         standingOn = nullptr;
         jumpBufferTimer = 0;
         coyoteTimer = 0;
+        guarding = false;
         return;
     }
 
