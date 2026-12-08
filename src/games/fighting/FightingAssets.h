@@ -25,4 +25,8 @@ inline constexpr const char* TILE_ROOF = "assets/images/maps/fighting/tile_roof.
 inline constexpr const char* TILE_ROOF_TOP = "assets/images/maps/fighting/tile_roof_top.png";   // 女兒牆（只畫在最上面）
 inline constexpr const char* TILE_GONDOLA = "assets/images/maps/fighting/tile_gondola.png";
 
+// ── 特效（本組自製）：檔名＝前綴＋編號＋.png ──
+inline constexpr const char* SPARK_HIT = "assets/images/effects/fighting/hit_spark_";
+inline constexpr const char* SPARK_GUARD = "assets/images/effects/fighting/guard_spark_";
+
 }  // namespace FightingAssets

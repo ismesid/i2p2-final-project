@@ -112,6 +112,7 @@ void FightingGame::startRound() {
     ++roundNumber;
     map.reset();            // 吊籃回到起點
     projectiles.clear();    // 上一回合的飛行道具清掉
+    sparks.clear();
 
     // 每回合重新建立角色：HP、能量、技能冷卻自然回到初始值，不用另外寫重置函式
     const GameSession& s = game.session();
@@ -207,6 +208,12 @@ void FightingGame::updateGame(double dt) {
         shakeOffset = Vec2(0, 0);
     }
 
+    // 火花用真實時間：命中停頓時畫面凍結，火花照樣綻開 → 打擊感更強
+    for (auto& s : sparks) s->update(dt);
+    sparks.erase(std::remove_if(sparks.begin(), sparks.end(),
+                                [](const std::unique_ptr<HitSpark>& s) { return !s->isAlive(); }),
+                 sparks.end());
+
     hud.update(dt, *players[0], *players[1]);
 }
 
@@ -291,8 +298,8 @@ double FightingGame::pushRoom(const PlatformCharacter& p, int dir) {
     return std::max(0.0, (edge - p.position().x) * dir);   // 腳底中心到平台邊緣的距離
 }
 
-bool FightingGame::applyHit(int i, const AttackData& attack, int direction) {
-    // 近戰與飛行道具共用：扣血、能量、命中停頓、震動
+bool FightingGame::applyHit(int i, const AttackData& attack, int direction, const Vec2& where) {
+    // 近戰與飛行道具共用：扣血、能量、命中停頓、震動、火花、音效
     PlatformCharacter& attacker = *players[i];
     PlatformCharacter& defender = *players[1 - i];
 
@@ -304,6 +311,7 @@ bool FightingGame::applyHit(int i, const AttackData& attack, int direction) {
         defender.addEnergy(ENERGY_WHEN_BLOCK);   // 擋下也有一點能量
         hitstopTimer = std::max(hitstopTimer, GUARD_HITSTOP);
         game.audio().playSfx(FightingAssets::SFX_GUARD);
+        sparks.push_back(std::make_unique<HitSpark>(game.resources(), where, true, false));
     } else {
         // 打中：攻擊方和被打的一方都累積能量 → 被打的人也有機會翻盤
         attacker.addEnergy(attack.energyOnHit);
@@ -311,6 +319,7 @@ bool FightingGame::applyHit(int i, const AttackData& attack, int direction) {
         hitstopTimer = std::max(hitstopTimer, attack.hitstop);
         if (attack.shakeOnHit) startShake();
         game.audio().playSfx(attack.shakeOnHit ? FightingAssets::SFX_HIT_HEAVY : FightingAssets::SFX_HIT_LIGHT);
+        sparks.push_back(std::make_unique<HitSpark>(game.resources(), where, false, attack.shakeOnHit));
     }
     return blocked;
 }
@@ -323,6 +332,7 @@ void FightingGame::checkHits() {
     bool hits[2] = {false, false};
     const AttackData* attacks[2] = {nullptr, nullptr};
     AttackKind kinds[2] = {AttackKind::Melee, AttackKind::Melee};
+    Vec2 hitPoints[2];   // 火花畫在「判定框和身體重疊區」的中心
     for (int i = 0; i < 2; ++i) {
         PlatformCharacter& attacker = *players[i];
         PlatformCharacter& defender = *players[1 - i];
@@ -330,6 +340,10 @@ void FightingGame::checkHits() {
         if (hits[i]) {
             attacks[i] = &attacker.currentAttack();
             kinds[i] = attacker.currentKind();
+            Rect a = attacker.attackHitbox();
+            Rect b = defender.bodyRect();
+            hitPoints[i] = Vec2((std::max(a.x, b.x) + std::min(a.right(), b.right())) / 2,
+                                (std::max(a.y, b.y) + std::min(a.bottom(), b.bottom())) / 2);
             attacker.markAttackConnected();
         }
     }
@@ -339,7 +353,7 @@ void FightingGame::checkHits() {
         PlatformCharacter& attacker = *players[i];
         PlatformCharacter& defender = *players[1 - i];
         AttackKind kind = kinds[i];
-        bool blocked = applyHit(i, *attacks[i], attacker.facingSign());
+        bool blocked = applyHit(i, *attacks[i], attacker.facingSign(), hitPoints[i]);
 
         if (blocked) {
             // 被正面格擋：攻擊方被往後推開（不會被推出平台）；衝刺立刻停下
@@ -364,7 +378,7 @@ void FightingGame::checkProjectileHits() {
         PlatformCharacter& target = *players[1 - ownerIndex];   // 不會打到發射者；雙方的飛行道具互相穿過
         if (!proj->hitbox().overlaps(target.bodyRect())) continue;
         // 被格擋：照格擋規則減傷，但攻擊方是遠程，不被推開
-        applyHit(ownerIndex, proj->attack(), proj->direction());
+        applyHit(ownerIndex, proj->attack(), proj->direction(), proj->position());
         proj->kill();   // 命中一次（不論有沒有被擋）就消失
     }
 }
@@ -472,6 +486,7 @@ void FightingGame::drawGame() {
         players[1]->draw();
     }
     for (auto& proj : projectiles) proj->draw();
+    for (auto& s : sparks) s->draw();
 
     // 除錯繪製：受擊框（綠）、判定框（紅）、飛行道具（黃）
     if (game.isDebugDraw()) {
