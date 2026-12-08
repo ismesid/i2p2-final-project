@@ -150,6 +150,7 @@ bool PlatformCharacter::isDashing() const { return dashTimer > 0; }
 void PlatformCharacter::cancelDash() {
     dashTimer = 0;
     forcedTimer = 0;
+    skillAnimTimer = 0;   // 停下來就不要再顯示技能姿勢
     velocity.x = 0;
 }
 
@@ -157,6 +158,7 @@ void PlatformCharacter::onStunned() {
     // 被打中：技能的位移與衝刺判定立刻中斷（擊退速度由 receiveHit 之後設定）
     forcedTimer = 0;
     dashTimer = 0;
+    skillAnimTimer = 0;   // 技能動畫也一起中斷，改顯示受擊
 }
 
 // ───────────────────────── 格擋 ─────────────────────────
@@ -455,8 +457,10 @@ FighterAction PlatformCharacter::currentAction(int& index) const {
     }
     if (phase != AttackPhase::None) {
         // 招式：前搖＝第 0 格、判定＝第 1 格（伸出去的那格）、後搖＝最後一格 → 判定和畫面一定同步
-        index = (phase == AttackPhase::Startup) ? 0 : (phase == AttackPhase::Active) ? 1 : 2;
-        return (move == &moves.heavy) ? FighterAction::Heavy : FighterAction::Light;
+        FighterAction action = (move == &moves.heavy) ? FighterAction::Heavy : FighterAction::Light;
+        int last = sprites->frameCount(action) - 1;
+        index = (phase == AttackPhase::Startup) ? 0 : (phase == AttackPhase::Active) ? 1 : last;
+        return action;
     }
     if (guarding) return FighterAction::Guard;
     if (!onGround) return (velocity.y < 0) ? FighterAction::Jump : FighterAction::Fall;

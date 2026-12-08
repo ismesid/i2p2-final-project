@@ -149,7 +149,7 @@ void FightingMap::draw(ResourceManager& res) const {
             } else {
                 drawTiled(res.bitmap(FightingAssets::TILE_ROOF), b);
                 ALLEGRO_BITMAP* top = res.bitmap(FightingAssets::TILE_ROOF_TOP);
-                drawTiled(top, Rect(b.x, b.y, b.w, al_get_bitmap_height(top)));
+                drawTiled(top, Rect(b.x, b.y, b.w, std::min<double>(al_get_bitmap_height(top), b.h)));
             }
             drawEdgeWarning(b.x, b.y);
             drawEdgeWarning(b.right() - FightingConfig::EDGE_WARNING_W, b.y);
