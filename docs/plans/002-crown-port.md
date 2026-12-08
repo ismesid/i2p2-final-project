@@ -742,3 +742,58 @@ M6 自測（2026-12-08）：刪除 `build/obj`、`build/debug/obj` 後一般版�
    - **回覆**（M6）：已移除這四個檔案多餘的 `CrownGame.h` include。
 6. 🟢 **所有權設計好講解**：`ItemBox` 持有 `unique_ptr<ItemEffect>` → 撿起時 `takeEffect()` 交出 → 用完自動釋放；物件一律「先 `kill()`、幀末統一移除」，和 M4 木牆同一套規則，Demo 可以一起講。
 7. 🟢 **M4 審查 🟡1 與 3 個試玩回饋都已正確處理**：`pulled` 時 `updateControl()` 提早 return（`CrownPlayer.cpp:51`）；技能地面圖移到所有世界物件之後畫；`CooldownIcon` 秒數白色放大 1.6 倍、按鍵提示改成角落深色小方塊黃字（只改 `.cpp`）；底圖只改那 384 個紅色像素；`PI` 改用 `ALLEGRO_PI`。
+
+### M6 程式審查第 1 輪（含合併前檢查）
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理（唯讀程式審查） |
+| 日期 | 2026-12-08 |
+| 審查對象 | commit `d915bbd`（`feat: M6 舍監、跳下高台、BGM 音效與收尾`）＋整條分支對 `origin/main`（`5fb1379`）的合併前檢查 |
+| 判定 | **通過**（無 🔴；🟡 2 條建議在開 PR 前順手修，都是幾行內的小改） |
+
+#### 檢查清單
+- [x] 規則：只用 Allegro 5 + C++17；`DormSupervisor : WanderingNpc` 覆寫 `think()`／`onBlocked()`／`onTouchPlayer()`／`canStandAt()`（M5 🟡1 已改 `virtual`），`EffectSprite : GameObject`，多型清楚；無模板相似風險。
+- [x] 與 002 M6 一致（逐項見下方「正確性」）；§6 刪減清單一項都沒砍。
+- [x] 沒有過度設計：跳下只有 `startJump()`／`updateJump()` 兩個函式＋三個成員；光效一個 `addEffectSprite()` 入口；隱形遮蔽統一走 `isHiddenFrom()`。
+- [x] 檔案位置與命名：新檔 `DormSupervisor`、`EffectSprite` 都在 `src/games/crown/`，`#pragma once`、常數集中在 `CrownConfig`。
+- [x] 共用介面：`git show d915bbd --stat -- src/core src/entities src/scenes src/ui src/utils` 為空，M6 沒改任何共用檔；改到的 `TopDownCharacter.h`（`currentFrame()` 移到 protected）、`WanderingNpc.h`（`canStandAt()` 改 virtual）屬 crown 內部。
+- [x] 組員能在 Demo 解釋：舍監「三個計時器只往下數 → 基底 think/走一步/撞牆」、跳下「pos 是地面位置，高度只在畫圖時加」都好講。`CrownPlayer::draw()` 暫時改 `pos` 再還原（`CrownPlayer.cpp:166-170`）是唯一比較「技巧性」的地方，註解已說明。
+- [x] 驗收可重現：刪除 `build/obj`、`build/debug/obj` 後全量 `mingw32-make` 與 `mingw32-make DEBUG=1` 皆 **0 warning**。
+
+**正確性逐項確認**
+- **舍監**：只追「在 `npc_area` 內（腳底點）、不在忽略名單」的最近玩家（`DormSupervisor.cpp:67-81`）；`canStandAt()` 加上範圍限制，走出範圍＝撞牆 → `onBlocked()` 換方向、`wallPause` 1 秒不追（`:84-93`）；`handleSupervisor()` 只碰「不在空中、沒暈眩、`canTouch()`」的玩家（`CrownGame.cpp` `handleSupervisor`），`onTouchPlayer()` 暈眩 2 秒、不動殼、自身 3 秒冷卻、該玩家 7 秒忽略、打擊音效。同一幀碰到一人就 return。符合 §3.7。
+- **跳下高台**：`updateControl()` 空中時只跑 `updateJump()` 並 return（不能操作、不能用技能）；`Character::update()` 暈眩中也呼叫 `updateControl()`，所以暈眩中照樣落地。`canTouchShell()`／`canTouchObjects()` 空中為 false → 不撿殼、不被搶（搶奪要 `other.canTouchShell()`，持殼者起跳時殼已掉）、狗、道具、舍監、木牆（放置與接觸）都跳過；`resolveStuck()` 空中跳過。殼掉在起跳點上方 25 px（`startJump`）；落地 `addEffect(SlowDown,1.5,2,"ledge")`，`speedMultiplier()` 持殼時只略過 `"item"`，所以 `"ledge"` 持殼也生效。
+- **瞬移道具**：`TeleportEffect` 用 `opponent.landingPoint()`，空中時是 `(x, jumpLandY)`。
+- **暫停**：`MiniGame::update()` 暫停時不呼叫 `updateGame()`，跳躍計時、殘影、嘲諷、腳步聲計時、舍監全部停住；已在播的單發音效本來就很短，BGM 繼續播（與其他場景一致）。
+- **音效**：全部經 `game.audio().playSfx()`／`playBgm()`，受設定與暫停選單音量控制。
+- **Restart**：`MiniGame::restart()` 建新 `CrownGame` → `onEnter()` 呼叫 `playBgm(crown_game.ogg)`，`AudioManager::playBgm()` 遇到同一首直接 return，不會疊加或重頭播。
+- **載入失敗**：圖片缺檔 `ResourceManager::bitmap()` 回洋紅色替代圖（舍監、嘲諷不會拿到 null）；`playSfx()` 對 null sample 直接 return；BGM 失敗只印訊息。不會 crash。
+
+**審查者實測截圖**（`build/game.exe --screenshot crown ... --seed 1 --set countdown=0`，輸出 `build/rv6/`）：
+- `[M6] 跳下高台`：`jump_12.png` P1 腳底 (983,1800) 在立面中段、地上有影子、HUD 秒數停在 0.0（殼已掉在高台邊緣，被空中的 P1 圖片擋住）；`jump.png` P1 落在 (983,1940)，狀態列減速「0.4」，殼在高台邊緣。另因舍監範圍上緣就在落地點，舍監碰到 P1 → 也有暈眩圖示（規則內，見 🟢3）。符合。
+- `[M6] 舍監`：`npc.png` P1 暈眩 1.5、殼仍在 P1 頭上、持有 0.5 秒。符合。
+- `[M6] 舍監追人`：`chase.png` 第 120 幀舍監已從 x 1100 往 P1 (500,2000) 靠近。符合。
+- `[M6] 瞬移道具不卡牆`：`tp_32.png` P2 在空中 (983,1809)，P1 被放到落地點 (983,1912)，有青色光圈、頭上「瞬移！」、狀態列瞬移圖示，腳底框在立面下緣以下。符合。
+- 審查者加測 `roachair`（見 🟡1）：Roachy 在空中時搶到殼。
+
+#### 意見
+1. 🟡 **Roachy 大招可以在空中搶到殼，違反 §3.5「空中不能撿殼」。**
+   Roachy 蓄力（`Charging`）時不算 `skillMoving`，所以可以在蓄力最後 0.4 秒內跳下；蓄力結束時 `finishCharge()` 仍開始吸附，`updatePull()` 在距離 < 80 時直接 `game.shell().giveTo(player)`（`RoachPullSkill.cpp:60-64`），沒有檢查 Roachy 自己是否在空中。實測：`--p1 roachy --p2 student --set holder=2 --set p1pos=983,1705 --set p2pos=983,1960 --input "1:P1_A2:tap;45:P1_DOWN:down"` → 第 64 幀 Roachy 腳底 (983,1869) 仍在空中，P2 已被搶（暈眩 3.0）。
+   - 建議：`updatePull()` 的搶殼條件改成 `dist < ROACH_GRAB_RANGE && player.canTouchShell()`（空中就繼續吸、落地後再搶；`canTouchShell()` 也含「沒暈眩」，而 Roachy 暈眩時本來就會 `stopPull()`）。一行修完，Demo 可講「所有拿殼的路徑都問同一個 `canTouchShell()`」。
+2. 🟡 **Roachy 吸到身邊搶殼時沒有打擊音效。** M6 試玩清單 3「搶奪……都有音效」；`CrownGame::handleShell()` 一般搶奪會播 `SFX_HIT`，但 `RoachPullSkill::updatePull()` 的搶殼分支（`RoachPullSkill.cpp:60-66`）沒有。
+   - 建議：在 `game.shell().giveTo(player);` 後加 `game.audio().playSfx(CrownConfig::SFX_HIT);`（記得 `#include "core/AudioManager.h"`）。
+3. 🟢 **舍監範圍上緣緊貼跳下高台的落地點**（`crown_rooftop.txt` 的 `npc_area`），舍監又會追最近的人，所以跳下來常常一落地就被舍監暈 2 秒（`jump.png` 就是這樣）。規則上正確，但試玩時請組員 A 感受一下是否太常發生；若覺得太懲罰，把 `npc_area` 上緣往下移 60～100 px 即可，不用改程式。
+4. 🟢 **舍監被放到 `npc_area` 外會卡住不動**：開局用 `findFreeSpot(npc_area 中心)`（`CrownGame.cpp:44`）只檢查牆、不檢查範圍；`--set npcpos=` 也沒檢查（`:201-208`）。範圍外時 `canStandAt()` 每個方向都 false，`chooseFreeDirection()` 只會一直反向。目前中心點可站、實際不會發生；可在 `placeAt()` 註解寫明「必須在 `npc_area` 內」即可。
+5. 🟢 **嘲諷在暈眩中也能按**（`CrownPlayer.cpp:90` 沒檢查 `canMoveByInput()`）。純裝飾、不影響勝負，可保留；Demo 若被問可說「被打暈也能嘲諷是刻意的趣味」。
+6. 🟢 **`Plan.md` 002 那一列少一個頓號**：「…`src/ui/CooldownIcon`）M5（…」應為「…）、M5（…」。合併時反正要手動處理 `Plan.md` 衝突，可一起改。
+7. 🟢 **M5 審查意見都已落實**：🟡1（`canStandAt()` virtual＋`player(i)`）、🟢2（空中跳過狗／道具）、🟢3（`ownerIndex`＋`isHiddenFrom()`，Bob 隱形時對手側不畫他的字與光）、🟢5（移除 4 個多餘 include）皆確認。
+
+#### 合併前檢查（對 `origin/main` = `5fb1379`，merge-base `1bf1599`）
+1. **共用檔案差異**：`git diff origin/main...HEAD --stat` 共 71 檔、+4262／−240；其中 `src/core src/entities src/scenes src/ui src/utils src/main.cpp Makefile` **只有新增的 `src/ui/CooldownIcon.h/.cpp`**（M4 已標註 ★共用），沒有修改任何既有共用檔；`src/games/fighting`、`src/games/knitting` 未動。main 這段期間在共用區只改了 `src/core/DebugOptions.cpp`（2 行）與 `src/scenes/SceneFactory.cpp`（接上 `FightingGame`），和分支不重疊。→ 不會破壞 fighting／knitting 或共用流程。
+2. **衝突**（`git merge-tree --write-tree origin/main HEAD`，未在 worktree 內 merge）：只有 **3 個文件**衝突，**程式碼零衝突**：
+   - `HANDOFF.md`：兩邊都改了交接內容 → 以 main 版為準（main 的是較新的 session 交接），再視需要補一行 M6 狀態。
+   - `Plan.md`：計畫清單表格 002–005 列 → 保留 main 的 003／006／007 列，002 列用分支版（含 M6 完成）、004／005 列用分支版。
+   - `docs/design/fighting.md`：分支上的舊同步（`2c06db5`）與 main 的對打設計更新衝突 → **整份取 main 版**（`git checkout --theirs`／`origin/main` 那份；fighting 由 main 維護）。
+   - 另以 `git archive` 取出合併後的樹在暫存資料夾全量編譯：**0 warning、0 error**；`--screenshot crown` 與 `--screenshot fighting` 都能正常啟動並出畫面。
+3. **素材**：merge-base 之後 main **沒有改任何 `assets/`**，所以 `background.png`、三個轉 16-bit 的 wav（`click_scifi`、`punch`、`skill_boost`）、`assets/CREDITS.md`、`assets/README.md` 都不會衝突。提醒：main 的計畫 007（對打音效）之後若要用 `punch.wav` 等檔，合併後拿到的就是 16-bit 版本，對打那邊也能正常載入；007 實作時新增音效請沿用 `CREDITS.md` 新分好的兩列（Mixkit／舊作待確認），避免同一列兩邊同時改。
