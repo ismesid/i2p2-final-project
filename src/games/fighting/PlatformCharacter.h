@@ -7,34 +7,49 @@
 
 #include <allegro5/allegro.h>
 
+#include <memory>
+
 class InputManager;
+class ProjectileSpawner;
 
 // 對打用的角色：有重力、會跳、站在平台上、可以出招
-// 繼承 Character（HP、能量、硬直都在父類別），這裡只寫「平台怎麼動、怎麼打」
-// 覆寫的虛擬函式：updateControl（移動與出招）、applyKnockback（被打飛）、modifyIncomingDamage（格擋減傷）
+// 繼承 Character（HP、能量、硬直、技能欄都在父類別），這裡只寫「平台怎麼動、怎麼打」
+// 覆寫的虛擬函式：updateControl（移動與出招）、applyKnockback（被打飛）、
+//               modifyIncomingDamage（格擋減傷）、onStunned（被打中斷技能）
 class PlatformCharacter : public Character {
 public:
-    PlatformCharacter(int playerIndex, CharacterId id, InputManager& input, const FightingMap& map);
+    PlatformCharacter(int playerIndex, CharacterId id, InputManager& input, const FightingMap& map,
+                      ProjectileSpawner& spawner);
 
     void draw() override;
 
     // P1 紅、P2 藍：角色色塊、頭上標籤、HUD 都用同一組顏色
     static ALLEGRO_COLOR playerColor(int playerIndex);
 
+    // 放到出生點，面向畫面中央（守護者交換出生點時也會朝向對手）
+    void placeAt(const Vec2& spawn);
+    // 裝上 H 技能（存一份指標給 HUD 讀冷卻）
+    void installSkill(std::unique_ptr<Skill> skill);
+
     // false = 忽略玩家輸入（回合開始倒數、勝負已定時），物理照常
     void setControlEnabled(bool enabled);
 
     // ── 給 FightingGame 做命中判定 ──
     Rect bodyRect() const;                    // 受擊框
-    bool hasActiveHitbox() const;             // 現在是不是在「判定」階段，且這招還沒打中過
+    bool hasActiveHitbox() const;             // 近戰判定或衝刺判定出現中，且還沒打中過
     Rect attackHitbox() const;
     const AttackData& currentAttack() const;
+    AttackKind currentKind() const;           // 這招是近戰、射擊、還是拉人（衝刺算近戰）
     void markAttackConnected();               // 這招已經打中，同一招不會打第二次
+    bool isDashing() const;                   // Mystery 衝刺中
+    void cancelDash();                        // 衝刺被格擋：立刻停下
     int facingSign() const;                   // +1 朝右、-1 朝左
-    bool isAttacking() const;                 // 出招中（前搖／判定／後搖）
+    bool isAttacking() const;                 // 出招中（前搖／判定／後搖）或衝刺中
+    bool isOnGround() const;
     const Platform* platformBelow() const;    // 站在哪塊平台上（在空中＝nullptr）
     bool isGuarding() const;
     double heavyCooldownRatio() const;        // 0 = 重攻擊冷卻好了，1 = 剛用完
+    double skillCooldownRatio() const;        // 0 = 技能可用，1 = 剛用完
 
     // 被打中：扣血、硬直、擊退、閃白。direction = 被打飛的水平方向（+1 / -1）
     // 回傳 true = 被正面格擋（只受少量傷害、不被擊退）
@@ -42,29 +57,47 @@ public:
 
     void applyKnockback(const Vec2& impulse) override;
 
+    // ── 給技能（Skill 子類別）用 ──
+    // 從胸口、身體前緣射出飛行道具
+    void fireProjectile(const AttackData& attack, double speed, ProjectileType type);
+    // 強制位移：這段時間速度固定、不吃走路輸入、不受重力；steerable = 可以左右微調（拍翅）
+    void startForcedMove(const Vec2& velocity, double seconds, bool steerable = false);
+    // 衝刺攻擊：這段時間身前有判定框（只命中一次）
+    void startDashAttack(const AttackData& attack, double seconds);
+
 protected:
     // 每幀由 Character::update 呼叫；dt = 0 代表「命中停頓中」：只記錄按鍵，不動
     void updateControl(double dt) override;
     // 格擋擋下這一擊時，傷害只剩 20%（至少 1）；其他時候照原本傷害
     int modifyIncomingDamage(int amount) override;
+    // 被打中（硬直）：中斷強制位移與衝刺
+    void onStunned() override;
 
 private:
     enum class AttackPhase { None, Startup, Active, Recovery };
 
-    void recordInput();                       // 記下跳躍／攻擊的緩衝
+    void recordInput();                       // 記下跳躍／攻擊／技能的緩衝
     void updateTimers(double dt);
+    void rideMovingPlatform();                // 站在移動平台上 → 跟著平台移動
+    void updateForcedMove(double dt);
     void jump();
     void updateJump();
     void updateWalk(double dt);
     void updateGuard();
     void updateAttack(double dt);
-    void startAttack(const AttackData& data);
+    void tryStartAttack();
+    bool lightBlockedByPen() const;           // Bob：場上已有筆 → 輕攻擊暫時不能用
+    void startAttack(const Move& move);
     void applyGravity(double dt);
     void moveAndCollide(double dt);
-    bool isActing() const;                    // 出招中、受擊硬直、格擋硬直中，不能自由行動
+    bool isActing() const;                    // 出招、受擊硬直、格擋硬直、強制位移中，不能自由行動
+    void drawAttack() const;
 
     InputManager& input;
     const FightingMap& map;
+    ProjectileSpawner& spawner;
+    MoveSet moves;                            // 這個角色的輕／重攻擊
+    Skill* mySkill = nullptr;                 // 技能本體由 Character 的技能欄擁有，這裡只是讀冷卻用
     bool controlEnabled = false;
 
     Vec2 velocity;
@@ -79,11 +112,20 @@ private:
 
     AttackPhase phase = AttackPhase::None;
     double phaseTimer = 0;
-    const AttackData* attack = &FightingConfig::LIGHT_ATTACK;
+    const Move* move = nullptr;               // 正在出的招（指向 moves.light 或 moves.heavy）
     bool attackConnected = false;
     double attackBufferTimer = 0;
     double heavyBufferTimer = 0;
+    double skillBufferTimer = 0;
     double heavyCooldown = 0;
+
+    // 技能用：強制位移與衝刺判定
+    Vec2 forcedVelocity;
+    double forcedTimer = 0;
+    bool forcedSteerable = false;
+    const AttackData* dashAttack = nullptr;
+    double dashTimer = 0;
+    bool dashConnected = false;
 
     bool guarding = false;
     double guardStunTimer = 0;                // 格擋硬直：擋下攻擊後短暫不能動（但仍在格擋）

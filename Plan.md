@@ -158,5 +158,5 @@
 | 003 | [對打核心 F1＋F2](docs/plans/003-fighting-core.md)（移動手感、輕／重攻擊、格擋、HP、場外、三戰兩勝） | 組員 A | **已核准**（2026-12-08），**已完成**：F1 merge（PR #3）、F2 merge（PR #4，2026-12-08） |
 | 004 | [固定全螢幕、搶蝸牛殼雙視角與結算演出](docs/plans/004-fullscreen-crown-views.md) | 組員 A | 已核准（第 3 輪獨立審查通過），M1 修正由 PR #1 交付，M2 雙視角已完成自測 |
 | 005 | [搶蝸牛殼校園地圖（M2 增補）](docs/plans/005-crown-campus-map.md) | 組員 A | 已核准；2026-12-08 已實作並完成截圖自測，程式審查第 1 輪 5 條 🟡 已於 M3 前修正（`plan/001-002-core-and-crown`） |
-| 006 | [對打角色差異與地圖 F3](docs/plans/006-fighting-characters-maps.md)（四技能、Bob 射筆、Roachy 拉人、宿舍頂樓、選地圖、守護者站位） | 組員 A（AI 自主） | **已核准**（第 2 輪 AI 審查通過）；**實作中**（worktree `../final_project_fighting`、分支 `plan/006-fighting-characters-maps`） |
-| 007 | [對打美術、動畫、音效 F4](docs/plans/007-fighting-art-audio.md)（背景×2 封面圖水準、角色動作影格、特效、BGM／音效） | 組員 A（AI 自主） | **已核准**（第 2 輪 AI 審查通過）；依賴 006；背景兩張已用 GPT 生成（待整合）；分支 `plan/007-fighting-art-audio` |
+| 006 | [對打角色差異與地圖 F3](docs/plans/006-fighting-characters-maps.md)（四技能、Bob 射筆、Roachy 拉人、宿舍頂樓、選地圖、守護者站位） | 組員 A（AI 自主） | **已核准**（第 2 輪 AI 審查通過）；**已完成**：PR #6 merge（2026-12-08，程式審查第 2 輪通過） |
+| 007 | [對打美術、動畫、音效 F4](docs/plans/007-fighting-art-audio.md)（背景×2 封面圖水準、角色動作影格、特效、BGM／音效） | 組員 A（AI 自主） | **已核准**（第 2 輪 AI 審查通過）；**實作中**：背景與角色影格 GPT 生成中；分支 `plan/007-fighting-art-audio` |

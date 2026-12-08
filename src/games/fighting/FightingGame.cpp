@@ -2,6 +2,10 @@
 
 #include "core/AssetPaths.h"
 #include "core/Game.h"
+#include "games/fighting/BackstepSkill.h"
+#include "games/fighting/BookThrowSkill.h"
+#include "games/fighting/DashStrikeSkill.h"
+#include "games/fighting/FlutterSkill.h"
 #include "ui/UiDraw.h"
 
 #include <allegro5/allegro_primitives.h>
@@ -11,24 +15,114 @@
 
 using namespace FightingConfig;
 
+int FightingGame::lastMapChoice = FightingGame::MAP_LAKESIDE;
+int FightingGame::storyGuardian = 0;
+
 FightingGame::FightingGame(Game& game) : MiniGame(game, GameId::Fighting), map(FightingMap::lakeside()) {
-    // 在建構子就建好第一回合（截圖模式的 --set 會在之後套用，不會被蓋掉）
-    startRound();
+    const GameSession& s = game.session();
+    if (s.mode == GameMode::Story) {
+        // 故事模式：固定宿舍頂樓。剛打完第一關（搶蝸牛殼）→ 記下贏家當守護者；
+        // 對打結算後按 Restart（lastResult 是對打）→ 沿用上次記的守護者
+        if (s.lastResult.game == GameId::Crown) {
+            if (s.lastResult.outcome == Outcome::P1Win) storyGuardian = 1;
+            else if (s.lastResult.outcome == Outcome::P2Win) storyGuardian = 2;
+            else storyGuardian = 0;
+        }
+        guardian = storyGuardian;
+        beginMatch(MAP_ROOFTOP);
+    } else {
+        // 自由模式：先選地圖，游標停在上次的選擇
+        state = RoundState::MapSelect;
+        mapCursor = lastMapChoice;
+    }
 }
 
 void FightingGame::onEnter() {
-    // 對打 BGM 在 F3 加入，先停掉選單音樂
+    // 對打 BGM 在計畫 007 加入，先停掉選單音樂
     game.audio().stopBgm();
+}
+
+// ───────────────────────── 選地圖 ─────────────────────────
+
+void FightingGame::updateMapSelect() {
+    InputManager& in = game.input();
+    if (in.menuLeft() || in.menuRight()) mapCursor = 1 - mapCursor;   // 只有兩張，左右都是切換
+    if (in.menuConfirm()) {
+        lastMapChoice = mapCursor;
+        beginMatch(mapCursor);
+    }
+}
+
+void FightingGame::drawMapSelect() {
+    // 兩張地圖各縮小 0.4 倍畫在卡片裡（直接呼叫 FightingMap::draw，不用另外做預覽圖）
+    static const FightingMap previews[2] = {FightingMap::lakeside(), FightingMap::rooftop()};
+    ResourceManager& res = game.resources();
+    const float scale = 0.4f;
+    const float cardW = Game::SCREEN_W * scale;
+    const float cardH = Game::SCREEN_H * scale;
+    const float cardY = 190;
+    const float gap = 80;
+    const float startX = (Game::SCREEN_W - cardW * 2 - gap) / 2;
+    const ALLEGRO_COLOR black = al_map_rgb(0, 0, 0);
+
+    al_clear_to_color(al_map_rgb(30, 32, 48));
+    UiDraw::outlinedText(res.font(AssetPaths::FONT_CHINESE, 48), al_map_rgb(255, 235, 120), black,
+                         Game::SCREEN_W / 2.0f, 70, ALLEGRO_ALIGN_CENTRE, "選擇地圖", 3);
+
+    for (int i = 0; i < 2; ++i) {
+        float x = startX + i * (cardW + gap);
+        ALLEGRO_TRANSFORM old, t;
+        al_copy_transform(&old, al_get_current_transform());
+        al_identity_transform(&t);
+        al_scale_transform(&t, scale, scale);
+        al_translate_transform(&t, x, cardY);
+        al_compose_transform(&t, &old);
+        al_use_transform(&t);
+        previews[i].draw();
+        al_use_transform(&old);
+
+        bool selected = (i == mapCursor);
+        ALLEGRO_COLOR border = selected ? al_map_rgb(255, 215, 70) : al_map_rgb(120, 120, 130);
+        al_draw_rectangle(x, cardY, x + cardW, cardY + cardH, border, selected ? 6 : 2);
+        UiDraw::outlinedText(res.font(AssetPaths::FONT_CHINESE, 34), selected ? al_map_rgb(255, 235, 120)
+                                                                               : al_map_rgb(200, 200, 200),
+                             black, x + cardW / 2, cardY + cardH + 18, ALLEGRO_ALIGN_CENTRE, previews[i].name(), 2);
+    }
+
+    UiDraw::outlinedText(res.font(AssetPaths::FONT_CHINESE, 26), al_map_rgb(230, 230, 230), black,
+                         Game::SCREEN_W / 2.0f, Game::SCREEN_H - 90, ALLEGRO_ALIGN_CENTRE,
+                         "A / D 或 ← / → 選擇　　F / , 確認", 2);
 }
 
 // ───────────────────────── 回合流程 ─────────────────────────
 
+void FightingGame::beginMatch(int index) {
+    mapIndex = index;
+    // 先換地圖、再由 startRound 立刻重建角色：舊角色記的「站在哪塊平台」指向舊地圖，之後不會再被用到
+    map = (index == MAP_ROOFTOP) ? FightingMap::rooftop() : FightingMap::lakeside();
+    roundNumber = 0;
+    wins[0] = wins[1] = 0;
+    damageDealt[0] = damageDealt[1] = 0;
+    elapsed = 0;
+    startRound();
+}
+
 void FightingGame::startRound() {
     ++roundNumber;
-    // 每回合重新建立角色：HP、能量、狀態自然回到初始值，不用另外寫重置函式
+    map.reset();            // 吊籃回到起點
+    projectiles.clear();    // 上一回合的飛行道具清掉
+
+    // 每回合重新建立角色：HP、能量、技能冷卻自然回到初始值，不用另外寫重置函式
     const GameSession& s = game.session();
-    players[0] = std::make_unique<PlatformCharacter>(1, s.p1Char, game.input(), map);
-    players[1] = std::make_unique<PlatformCharacter>(2, s.p2Char, game.input(), map);
+    players[0] = std::make_unique<PlatformCharacter>(1, s.p1Char, game.input(), map, *this);
+    players[1] = std::make_unique<PlatformCharacter>(2, s.p2Char, game.input(), map, *this);
+    if (guardian != 0) {
+        // 守護者站右側（宿舍頂樓右邊是高處，是故事設定的守護者優勢）
+        int g = guardian - 1;
+        players[g]->placeAt(map.spawnPoint(2));
+        players[1 - g]->placeAt(map.spawnPoint(1));
+    }
+    for (auto& p : players) p->installSkill(createSkill(*p));
 
     state = RoundState::Intro;
     stateTimer = INTRO_TIME;
@@ -42,17 +136,37 @@ void FightingGame::startRound() {
     setControl(false);
 }
 
+std::unique_ptr<Skill> FightingGame::createSkill(PlatformCharacter& p) {
+    // 依角色建立不同的 Skill 子類別；之後角色只透過 Skill 介面使用（多型）
+    double cd = moveSetFor(p.characterId()).skillCooldown;
+    switch (p.characterId()) {
+    case CharacterId::Student: return std::make_unique<BookThrowSkill>(p, cd);
+    case CharacterId::Roachy: return std::make_unique<FlutterSkill>(p, cd);
+    case CharacterId::Bob: return std::make_unique<BackstepSkill>(p, cd);
+    case CharacterId::Mystery:
+    default: return std::make_unique<DashStrikeSkill>(p, cd);
+    }
+}
+
 void FightingGame::setControl(bool enabled) {
     for (auto& p : players) p->setControlEnabled(enabled);
 }
 
 void FightingGame::updateGame(double dt) {
+    if (state == RoundState::MapSelect) {
+        updateMapSelect();   // 角色還沒建立，下面都不用跑
+        return;
+    }
+
     elapsed += dt;
     stateTimer -= dt;
 
     switch (state) {
+    case RoundState::MapSelect:
+        break;
+
     case RoundState::Intro:
-        for (auto& p : players) p->update(dt);   // 不能操作，但物理照常（站好在地上）
+        updateWorld(dt);   // 不能操作，但物理照常（站好在地上、吊籃照樣移動）
         if (stateTimer <= 0) {
             state = RoundState::Fighting;
             setControl(true);
@@ -65,9 +179,9 @@ void FightingGame::updateGame(double dt) {
 
     case RoundState::RoundOver: {
         // 輸的人繼續往下掉、被打飛的繼續飛；最後一擊的命中停頓與 KO 慢動作在這裡生效
-        double worldDt = computeWorldDt(dt);
-        for (auto& p : players) p->update(worldDt);
+        updateWorld(computeWorldDt(dt));
         separateBodies();
+        removeDeadProjectiles();   // 飛行道具繼續飛，但不再判定命中
         if (stateTimer <= 0) {
             bool someoneWon = wins[0] >= ROUNDS_TO_WIN || wins[1] >= ROUNDS_TO_WIN;
             if (someoneWon || roundNumber >= MAX_ROUNDS) finishMatch();
@@ -103,18 +217,28 @@ double FightingGame::computeWorldDt(double dt) {
 
 void FightingGame::startShake() { shakeTimer = SHAKE_TIME; }
 
+void FightingGame::updateWorld(double worldDt) {
+    // 順序很重要：①先移動平台（記下這一幀位移）→ ②角色（站在吊籃上的人加上同樣位移）→ ③飛行道具
+    // 命中停頓時 worldDt = 0，平台、角色、飛行道具一起凍結
+    map.update(worldDt);
+    for (auto& p : players) p->update(worldDt);
+    for (auto& proj : projectiles) proj->update(worldDt);
+}
+
 void FightingGame::updateFighting(double dt) {
     // 回合計時：命中停頓時照常倒數
     timeLeft -= dt;
     overtimeBannerTimer -= dt;
 
     double worldDt = computeWorldDt(dt);
-    for (auto& p : players) p->update(worldDt);
+    updateWorld(worldDt);
 
     if (worldDt > 0) {
         separateBodies();
         checkHits();
+        checkProjectileHits();
     }
+    removeDeadProjectiles();
     checkRoundEnd();
     if (state == RoundState::Fighting && timeLeft <= 0) onTimeUp();
 }
@@ -151,47 +275,103 @@ void FightingGame::separateBodies() {
 double FightingGame::pushRoom(const PlatformCharacter& p, int dir) {
     const Platform* below = p.platformBelow();
     if (!below) return 1e9;   // 在空中：可以一直被推
-    double edge = (dir < 0) ? below->box.x : below->box.right();
+    double edge = (dir < 0) ? below->box.x : below->box.right();   // 移動平台用「目前」位置
     return std::max(0.0, (edge - p.position().x) * dir);   // 腳底中心到平台邊緣的距離
+}
+
+bool FightingGame::applyHit(int i, const AttackData& attack, int direction) {
+    // 近戰與飛行道具共用：扣血、能量、命中停頓、震動
+    PlatformCharacter& attacker = *players[i];
+    PlatformCharacter& defender = *players[1 - i];
+
+    int hpBefore = defender.hp();
+    bool blocked = defender.receiveHit(attack, direction);
+    damageDealt[i] += hpBefore - defender.hp();
+
+    if (blocked) {
+        defender.addEnergy(ENERGY_WHEN_BLOCK);   // 擋下也有一點能量
+        hitstopTimer = std::max(hitstopTimer, GUARD_HITSTOP);
+    } else {
+        // 打中：攻擊方和被打的一方都累積能量 → 被打的人也有機會翻盤
+        attacker.addEnergy(attack.energyOnHit);
+        defender.addEnergy(ENERGY_WHEN_HIT);
+        hitstopTimer = std::max(hitstopTimer, attack.hitstop);
+        if (attack.shakeOnHit) startShake();
+    }
+    return blocked;
 }
 
 void FightingGame::checkHits() {
     // 先找出「這一幀」雙方各自有沒有打中，全部套用完才判斷勝負
     // （如果 P1 打中就馬上結束回合，P2 同一幀的攻擊會被忽略，互相 KO 的平手就不會發生）
+    // 第一圈同時「記下雙方用什麼招打中」：第二圈套用 P1 的命中時，P2 被打會中斷自己的招式（例如衝刺），
+    // 如果第二圈才去讀 P2 的招式，就會讀到錯的資料
     bool hits[2] = {false, false};
+    const AttackData* attacks[2] = {nullptr, nullptr};
+    AttackKind kinds[2] = {AttackKind::Melee, AttackKind::Melee};
     for (int i = 0; i < 2; ++i) {
         PlatformCharacter& attacker = *players[i];
         PlatformCharacter& defender = *players[1 - i];
         hits[i] = attacker.hasActiveHitbox() && attacker.attackHitbox().overlaps(defender.bodyRect());
+        if (hits[i]) {
+            attacks[i] = &attacker.currentAttack();
+            kinds[i] = attacker.currentKind();
+            attacker.markAttackConnected();
+        }
     }
 
     for (int i = 0; i < 2; ++i) {
         if (!hits[i]) continue;
         PlatformCharacter& attacker = *players[i];
         PlatformCharacter& defender = *players[1 - i];
-        const AttackData& attack = attacker.currentAttack();
-
-        int hpBefore = defender.hp();
-        attacker.markAttackConnected();
-        bool blocked = defender.receiveHit(attack, attacker.facingSign());
-        damageDealt[i] += hpBefore - defender.hp();
+        AttackKind kind = kinds[i];
+        bool blocked = applyHit(i, *attacks[i], attacker.facingSign());
 
         if (blocked) {
-            // 被正面格擋：防守方得到一點能量，攻擊方被往後推開（不會被推出平台）
-            defender.addEnergy(ENERGY_WHEN_BLOCK);
+            // 被正面格擋：攻擊方被往後推開（不會被推出平台）；衝刺立刻停下
+            if (attacker.isDashing()) attacker.cancelDash();
             int back = -attacker.facingSign();
             double distance = std::min(GUARD_PUSHBACK, pushRoom(attacker, back));
             Vec2 p = attacker.position();
             attacker.setPosition(Vec2(p.x + back * distance, p.y));
-            hitstopTimer = std::max(hitstopTimer, GUARD_HITSTOP);
-        } else {
-            // 打中：攻擊方（輕攻擊）和被打的一方都累積能量 → 被打的人也有機會翻盤
-            attacker.addEnergy(attack.energyOnHit);
-            defender.addEnergy(ENERGY_WHEN_HIT);
-            hitstopTimer = std::max(hitstopTimer, attack.hitstop);
-            if (&attack == &HEAVY_ATTACK) startShake();
+        } else if (kind == AttackKind::Pull) {
+            // Roachy 拉人：把對手拉到自己身前（y 不變），擊退已經在 receiveHit 套用 → 接著被甩出去
+            Vec2 a = attacker.position();
+            Vec2 d = defender.position();
+            defender.setPosition(Vec2(a.x + attacker.facingSign() * BODY_W, d.y));
         }
     }
+}
+
+void FightingGame::checkProjectileHits() {
+    for (auto& proj : projectiles) {
+        if (!proj->isAlive()) continue;
+        int ownerIndex = (&proj->owner() == players[0].get()) ? 0 : 1;
+        PlatformCharacter& target = *players[1 - ownerIndex];   // 不會打到發射者；雙方的飛行道具互相穿過
+        if (!proj->hitbox().overlaps(target.bodyRect())) continue;
+        // 被格擋：照格擋規則減傷，但攻擊方是遠程，不被推開
+        applyHit(ownerIndex, proj->attack(), proj->direction());
+        proj->kill();   // 命中一次（不論有沒有被擋）就消失
+    }
+}
+
+void FightingGame::removeDeadProjectiles() {
+    projectiles.erase(std::remove_if(projectiles.begin(), projectiles.end(),
+                                     [](const std::unique_ptr<Projectile>& p) { return !p->isAlive(); }),
+                      projectiles.end());
+}
+
+void FightingGame::spawnProjectile(Character& owner, const AttackData& attack, const Vec2& center, int direction,
+                                   double speed, ProjectileType type) {
+    projectiles.push_back(std::make_unique<Projectile>(owner, attack, center, direction, speed, type, map));
+}
+
+int FightingGame::countOwnedBy(const Character& owner, ProjectileType type) const {
+    int n = 0;
+    for (const auto& p : projectiles) {
+        if (p->isAlive() && &p->owner() == &owner && p->type() == type) ++n;
+    }
+    return n;
 }
 
 void FightingGame::checkRoundEnd() {
@@ -252,7 +432,12 @@ void FightingGame::finishMatch() {
 // ───────────────────────── 繪製 ─────────────────────────
 
 void FightingGame::drawGame() {
-    // 畫面震動：只移動「場景」（地圖與角色），HUD 不動
+    if (state == RoundState::MapSelect) {
+        drawMapSelect();
+        return;
+    }
+
+    // 畫面震動：只移動「場景」（地圖、角色、飛行道具），HUD 不動
     ALLEGRO_TRANSFORM oldTransform, shaken;
     al_copy_transform(&oldTransform, al_get_current_transform());
     al_copy_transform(&shaken, &oldTransform);
@@ -269,8 +454,9 @@ void FightingGame::drawGame() {
         players[0]->draw();
         players[1]->draw();
     }
+    for (auto& proj : projectiles) proj->draw();
 
-    // 除錯繪製：受擊框（綠）與判定框（紅）
+    // 除錯繪製：受擊框（綠）、判定框（紅）、飛行道具（黃）
     if (game.isDebugDraw()) {
         for (auto& p : players) {
             Rect b = p->bodyRect();
@@ -279,6 +465,10 @@ void FightingGame::drawGame() {
                 Rect h = p->attackHitbox();
                 al_draw_rectangle(h.x, h.y, h.right(), h.bottom(), al_map_rgb(255, 0, 0), 2);
             }
+        }
+        for (auto& proj : projectiles) {
+            Rect h = proj->hitbox();
+            al_draw_rectangle(h.x, h.y, h.right(), h.bottom(), al_map_rgb(255, 255, 0), 2);
         }
     }
 
@@ -302,6 +492,20 @@ void FightingGame::drawGame() {
 // ───────────────────────── 截圖除錯 ─────────────────────────
 
 void FightingGame::applyDebugOption(const std::string& key, const std::string& value) {
+    if (key == "map") {
+        // 跳過選地圖，直接開打
+        beginMatch(value == "rooftop" ? MAP_ROOFTOP : MAP_LAKESIDE);
+        return;
+    }
+    if (key == "guardian") {
+        guardian = (value == "p1") ? 1 : (value == "p2") ? 2 : 0;
+        storyGuardian = guardian;   // 只在截圖除錯時發生：之後同一次執行的故事模式也會沿用
+        beginMatch(state == RoundState::MapSelect ? MAP_ROOFTOP : mapIndex);
+        return;
+    }
+    // 其他參數都需要角色已經建立：還在選地圖 → 用上次的地圖直接開始
+    if (state == RoundState::MapSelect) beginMatch(lastMapChoice);
+
     if (key == "p1hp" || key == "p2hp") {
         PlatformCharacter& p = *players[key == "p1hp" ? 0 : 1];
         int target = std::clamp(std::atoi(value.c_str()), 0, MAX_HP);
