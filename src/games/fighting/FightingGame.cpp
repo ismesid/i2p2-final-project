@@ -99,7 +99,7 @@ void FightingGame::drawMapSelect() {
 void FightingGame::beginMatch(int index) {
     mapIndex = index;
     // 先換地圖、再由 startRound 立刻重建角色：舊角色記的「站在哪塊平台」指向舊地圖，之後不會再被用到
-    map =(index == MAP_ROOFTOP) ? FightingMap::rooftop() : FightingMap::lakeside();
+    map = (index == MAP_ROOFTOP) ? FightingMap::rooftop() : FightingMap::lakeside();
     roundNumber = 0;
     wins[0] = wins[1] = 0;
     damageDealt[0] = damageDealt[1] = 0;

@@ -77,10 +77,9 @@ constexpr double KNOCKBACK_ANGLE_DEG = 30;
 constexpr double ATTACK_BUFFER = 0.1;     // 不能動時按的攻擊鍵保留時間
 constexpr double HIT_FLASH_TIME = 0.1;    // 受擊閃白
 
-// inline：讓每個 .cpp 共用同一份資料，用位址比較「是不是重攻擊」才會正確
+// inline：每個 .cpp 共用同一份資料（角色與飛行道具存的是指向這些全域資料的指標／參考）
 //                                            前搖  判定  後搖  傷害 擊退  硬直  停頓  寬   高  能量 格擋硬直
 inline constexpr AttackData LIGHT_ATTACK = {0.08, 0.10, 0.15, 5, 150, 0.20, 0.05, 45, 30, 20, 0.10};
-inline constexpr AttackData HEAVY_ATTACK = {0.20, 0.15, 0.35, 12, 500, 0.40, 0.12, 60, 40, 0, 0.15, true};
 
 // ── 角色專屬招式（計畫 006，fighting.md §3）──
 // Student 重攻擊：橫揮原文書，判定比較寬
