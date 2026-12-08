@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 草稿 |
+| 狀態 | 第 1 輪審查需修改 → 已修改，待第 2 輪審查 |
 | 負責組員 | 組員 A |
 | 撰寫 AI | Claude |
 | 建立日期 | 2026-12-08 |
@@ -12,67 +12,137 @@
 ## 1. 目標
 在計畫 003（F1＋F2）的對打核心上，做出 proposal §4 承諾的**四個角色各自的招式**與**第二張地圖**，讓四個角色玩起來不一樣：
 - Student 丟原文書、Roachy 拉人＋拍翅起飛、Bob 射手（筆箭）＋後撤閃步、Mystery 蓄力重拳＋高速衝刺。
-- 宿舍頂樓（移動平台）；自由模式可選地圖；故事模式由「守護者」站右側。
+- 宿舍頂樓（移動平台）；自由模式選地圖；**故事模式固定宿舍頂樓**；故事模式「守護者」站右側。
 - 仍用色塊繪製（美術在計畫 007）。
+
+- **前置條件**：003 F2 merge 到 `main` 後，在 `../final_project_fighting` worktree 從最新 `main` 切分支 `plan/006-fighting-characters-maps`；不碰 `../final_project_crown`。
 
 ## 2. 範圍
 - **要做**：
-  - 角色專屬輕／重攻擊數值與型態（近戰／飛行道具／拉人）。
-  - `Projectile`（書、筆、重筆箭）。
+  - 角色專屬輕／重攻擊（近戰／射擊／拉人）。
+  - `Projectile`（書、筆、重筆箭）與 `ProjectileSpawner` 介面。
   - 四個 H 技能（`Skill` 子類別，多型）。
-  - 宿舍頂樓地圖、移動平台（站在上面會跟著移動）。
-  - 自由模式開場「選地圖」小畫面（在 `FightingGame` 內，不改大廳）。
-  - 故事模式守護者站位（第一關贏家站右側，見 `docs/design/fighting.md` §1）。
-  - HUD 技能冷卻顯示。
+  - 宿舍頂樓地圖、移動平台（站在上面會被載著走）。
+  - 自由模式每次進場顯示「選地圖」（游標預設停在上次的選擇）；**故事模式固定宿舍頂樓、不顯示選地圖**。
+  - 故事模式守護者站位。
+  - HUD 技能冷卻（`FightingHud` 內自己畫冷卻圓弧，不依賴搶蝸牛殼分支的 `CooldownIcon`）。
 - **不做**：角色圖片與動畫、背景圖、特效圖、音效與 BGM（計畫 007）；排行榜寫入（組員 B）。
+- **不改共用介面**：`Skill.h`、`Character.h`、`GameSession.h` 都不改。
 
 ## 3. 設計
 | 檔案（`src/games/fighting/`） | 類別 | 職責 |
 |---|---|---|
-| `FightingConfig.h`（修改） | `CharacterMoves` | 每個角色的輕／重 `AttackData` 與型態（`Melee`／`Shoot`／`Pull`）、技能冷卻 |
-| `Projectile.h/.cpp` | `Projectile : GameObject` | 水平飛行、撞到對手套用 `AttackData`、飛出畫面或撞實心地面消失；可被正面格擋 |
-| `BookThrowSkill.h/.cpp` | `BookThrowSkill : Skill` | Student：朝前丟原文書（`Projectile`） |
-| `FlutterSkill.h/.cpp` | `FlutterSkill : Skill` | Roachy：向上飛 0.6 s（450 px/s），每次滯空限 1 次 |
-| `BackstepSkill.h/.cpp` | `BackstepSkill : Skill` | Bob：0.15 s 內往後移 200 px |
-| `DashStrikeSkill.h/.cpp` | `DashStrikeSkill : Skill` | Mystery：0.25 s 向前衝 300 px，路徑命中 15 傷害、擊退 500 |
-| `PlatformCharacter.*`（修改） | — | 依角色選招式型態；`Shoot` 在判定階段開始時請 `FightingGame` 生成 `Projectile`；`Pull` 命中時把對手拉到身前再擊飛 |
-| `FightingMap.*`（修改） | — | `rooftop()`：左低右高兩層屋頂＋中間移動平台；`Platform` 加 `velocity`（移動平台），角色站在上面時跟著位移 |
-| `FightingGame.*`（修改） | — | 管理 `std::vector<std::unique_ptr<Projectile>>`；開場選地圖狀態 `MapSelect`（只在自由模式）；故事模式依前一關結果決定站位 |
-| `FightingHud.*`（修改） | — | 技能冷卻（沿用 `src/ui/CooldownIcon` 若 main 已有，否則簡單圓弧） |
+| `FightingConfig.h`（改） | `struct MoveSet` | 每個角色的輕／重 `AttackData`、型態（`Melee`／`Shoot`／`Pull`）、飛行道具速度、技能冷卻 |
+| `ProjectileSpawner.h`（新） | `ProjectileSpawner`（純介面） | 只有 `spawn(擁有者, AttackData, 位置, 方向, 速度)`；`FightingGame` 實作它（與搶蝸牛殼 `TopDownWorld` 同樣做法） |
+| `Projectile.h/.cpp`（新） | `Projectile : GameObject` | 水平飛行；飛出畫面或撞實心地面消失；命中一次後消失 |
+| `BookThrowSkill.h/.cpp` | `BookThrowSkill : Skill` | Student：朝前丟原文書 |
+| `FlutterSkill.h/.cpp` | `FlutterSkill : Skill` | Roachy：向上飛 |
+| `BackstepSkill.h/.cpp` | `BackstepSkill : Skill` | Bob：往後閃步 |
+| `DashStrikeSkill.h/.cpp` | `DashStrikeSkill : Skill` | Mystery：向前衝刺攻擊 |
+| `PlatformCharacter.*`（改） | — | 建構子多接 `ProjectileSpawner&`；依 `MoveSet` 出招；新增 `startForcedMove(速度, 秒數)`（技能用的強制位移，期間不吃走路輸入、不受重力）、`startDashAttack(AttackData, 秒數)`（衝刺期間對外提供判定框）；讀 Action3 → 技能 |
+| `FightingMap.*`（改） | — | `rooftop()`；`Platform` 加 `velocity`、移動範圍、`delta`（這一幀位移）；新增 `update(dt)`、`reset()` |
+| `FightingGame.*`（改） | 多繼承 `ProjectileSpawner` | 管理 `std::vector<std::unique_ptr<Projectile>>`；新狀態 `MapSelect`；守護者站位；更新順序 |
+| `FightingHud.*`（改） | — | 技能冷卻圓弧 |
 
 - **類別名稱**：搶蝸牛殼已有 `MysteryDashSkill`、`RoachPullSkill`，對打技能使用不同名稱避免連結衝突。
-- **技能介面**：`Skill::tryActivate()`；`Character::setSkill(0, …)` 放 H 技能。`PlatformCharacter` 讀到 Action3 剛按下 → `skill(0)->tryActivate()`。技能需要生成飛行道具時，透過建構時傳入的 `ProjectileSpawner&`（`FightingGame` 實作的小介面，只有 `spawn(...)` 一個函式）——與搶蝸牛殼的 `TopDownWorld` 同樣做法。
-- **角色招式數值**（寫入 `docs/design/fighting.md` §3）：
 
+### 3.1 角色招式數值（同步寫入 `docs/design/fighting.md` §3）
 | 角色 | 輕攻擊 | 重攻擊（能量 100） |
 |---|---|---|
-| Student | 近戰：書角短打（同共用輕攻擊） | 近戰：橫揮原文書，判定寬 70、擊退 450 |
-| Roachy | 近戰：前腳連拍，傷害 4、前搖 0.06 s | 拉人：前方 220 px 內的對手被拉到身前，再甩出（傷害 12、擊退 420） |
-| Bob | 射擊：筆（速度 900 px/s、傷害 4、擊退 100、射程到畫面外） | 射擊：拉弓 0.20 s 後重筆箭（速度 1100、傷害 12、擊退 480） |
-| Mystery | 近戰：快速出拳（同共用輕攻擊） | 近戰：蓄力重拳，前搖 0.28 s、傷害 14、擊退 500 |
+| Student | 近戰：書角短打（共用輕攻擊） | 近戰：橫揮原文書，判定寬 70、擊退 450 |
+| Roachy | 近戰：前腳連拍，傷害 4、前搖 0.06 s | 拉人：前方 220 px 內（判定寬 220）的對手被拉到身前再甩出，傷害 12、擊退 420 |
+| Bob | 射擊：筆，速度 900、傷害 4、擊退 100；**場上同時最多 1 支** | 射擊：拉弓 0.20 s 後重筆箭，速度 1100、傷害 12、擊退 480 |
+| Mystery | 近戰：快速出拳（共用輕攻擊） | 近戰：蓄力重拳，前搖 0.28 s、傷害 14、擊退 500 |
 
-- **故事模式站位**：`session.lastResult` 若為搶蝸牛殼且 P1 勝 → P1 為守護者站右側（交換出生點）；平手或非故事模式照預設。
-- **選地圖**：自由模式進場先顯示兩張地圖卡片，任一玩家左右選、F／`,` 確認；Restart 時沿用上次選擇（存在 `FightingGame` 的靜態變數，簡單）。
+### 3.2 技能（冷卻：Student 4 s、Roachy 5 s、Bob 3 s、Mystery 6 s）
+- 技能子類別建構子接 `PlatformCharacter&`（轉給 `Skill` 基底的 `Character&`），透過 `PlatformCharacter` 的公開函式作用：
+  - `BookThrowSkill` → 經由角色的 `ProjectileSpawner` 生成原文書（速度 700、傷害 15、擊退 300）。
+  - `FlutterSkill` → `startForcedMove({0, −450}, 0.6)`；每次滯空只能用 1 次（落地重置）。
+  - `BackstepSkill` → `startForcedMove({−面向 × 200 / 0.15, 0}, 0.15)`（約 200 px）。
+  - `DashStrikeSkill` → `startDashAttack(衝刺 AttackData: 傷害 15、擊退 500, 0.25)`＋`startForcedMove({面向 × 1200, 0}, 0.25)`（約 300 px）；衝刺期間 `hasActiveHitbox()/attackHitbox()/currentAttack()` 回傳衝刺判定，`FightingGame::checkHits()` 照常處理，**每次衝刺只命中一次**。
+- **能不能發動**：`PlatformCharacter` 只在「可以操作、沒有出招、沒有格擋、沒有硬直、沒有強制位移」時才呼叫 `skill(0)->tryActivate()`（Intro／RoundOver 時 `controlEnabled=false`，自然不能用）。
+- **被打中斷**：受擊硬直時 `PlatformCharacter` 取消強制位移與衝刺判定（`onOwnerStunned()` 由 `Character::stun` 通知，技能內只需清自己的狀態）。
+
+### 3.3 飛行道具
+- 命中流程：呼叫 `receiveHit(AttackData, 飛行方向)`（正面格擋規則相同），有命中停頓；**飛行道具命中加能量 +10**（近戰輕攻擊仍是 +20，避免遠程騷擾太快集滿）。
+- 被格擋：防守方照 F2 規則減傷；**攻擊方不被推開**（遠程）；飛行道具消失。
+- 生命週期：`startRound()` 清空；命中停頓時凍結（用 `worldDt`）；RoundOver 不再判定；不會打到發射者；雙方飛行道具互相穿過。
+
+### 3.4 拉人（Roachy 重攻擊）
+- 判定寬 220。命中且**未被格擋** → 對手 x 移到「攻擊者前緣 + 對手半寬」（y 不變），再立刻套用擊退；被格擋 → 不拉，照格擋規則。
+
+### 3.5 移動平台（宿舍頂樓）
+- 吊籃為**可下穿**平台，左右來回 100 px/s。
+- 更新順序（`FightingGame::updateFighting`）：①`map.update(worldDt)` 移動平台、記下 `delta` → ②角色 `update(worldDt)`：站在移動平台上的人先加上 `delta.x` → ③推擠 → ④命中。命中停頓與 KO 慢動作時平台用 `worldDt`，一起凍結／變慢。
+- `startRound()` 呼叫 `map.reset()` 讓平台回到起點。`pushRoom()` 用平台目前位置計算，移動中也正確。
+
+### 3.6 選地圖與守護者
+- **自由模式**：每次進場先進 `MapSelect` 狀態：兩張地圖卡片，任一玩家左右選、F／`,` 確認；游標預設停在 `static int lastMapChoice`（Restart 時按一下確認就能沿用）。
+- **故事模式**：固定宿舍頂樓，直接進 Intro。
+- **守護者**：故事模式下若 `session.lastResult.game == Crown`，把勝者記到 `static int storyGuardian`；若是 Fighting（結算畫面按 Restart 重打），沿用上次記的值。守護者站右側（交換出生點）；平手或自由模式照預設。
 
 ## 4. 實作步驟
-1. 招式資料表與 `Projectile`；Bob 輕／重攻擊改為射擊；截圖驗證筆箭飛行與命中。
-2. Roachy 拉人重攻擊；Mystery 蓄力重拳；Student 橫揮。
-3. 四個技能；HUD 冷卻。
-4. 宿舍頂樓＋移動平台；選地圖；守護者站位。
-5. 截圖驗證每個角色的輕／重／技能（`--p1 bob` 等）＋移動平台載人；編譯無警告。
+1. `MoveSet` 資料表、`ProjectileSpawner`、`Projectile`；Bob 輕／重改為射擊；截圖驗證筆箭飛行、命中、被格擋消失、場上最多 1 支。
+2. Roachy 拉人；Mystery 蓄力重拳；Student 橫揮；Roachy 輕攻擊數值。
+3. `startForcedMove`／`startDashAttack`；四個技能；HUD 冷卻圓弧。
+4. 宿舍頂樓＋移動平台；`MapSelect`；故事模式固定頂樓；守護者站位。
+5. 除錯參數：`--set map=lakeside|rooftop`（跳過選地圖）、`--set guardian=p1|p2`；`--p1/--p2 <角色>` 已存在。逐一截圖驗證 §5；編譯無警告。
 6. 獨立 AI 程式審查 → 修正 → PR → merge。
 
 ## 5. 驗收方式
 - [ ] 編譯無警告。
-- [ ] 四角色各自的輕／重攻擊行為與上表一致；Bob 的筆箭可被正面格擋。
-- [ ] 四個技能可用、冷卻顯示正確；Roachy 掉出平台後用拍翅能飛回。
-- [ ] 宿舍頂樓移動平台會來回移動，站在上面會被載著走；從移動平台掉下去算場外。
-- [ ] 自由模式可選地圖；故事模式第一關贏家站右側。
+- [ ] Bob：輕攻擊射出筆（場上最多 1 支）、重攻擊拉弓 0.20 s 後射重筆箭；正面格擋可擋下、筆消失、Bob 不被推開；筆命中 Bob 只加 10 能量。
+- [ ] Roachy 重攻擊：220 px 內的對手被拉到身前再甩出；被格擋時不拉。
+- [ ] Student 重攻擊判定寬 70；Mystery 重攻擊前搖 0.28 s、傷害 14。
+- [ ] 技能冷卻 Student 4／Roachy 5／Bob 3／Mystery 6 秒，HUD 圓弧正確；Bob 閃步約 200 px、Mystery 衝刺約 300 px 且只命中一次；Roachy 掉出平台後拍翅能飛回、一次滯空只能用一次；出招中／格擋中／硬直中按 H 無效。
+- [ ] 宿舍頂樓：吊籃來回移動並載人、可下穿、命中停頓時一起凍結；從吊籃掉下去算場外；每回合吊籃回起點。
+- [ ] 自由模式進場顯示選地圖、游標停在上次選擇；故事模式直接在宿舍頂樓開打；故事模式第一關贏家站右側（`--set guardian=p1` 截圖），重打後仍站右側。
 
 ## 6. 風險與待決問題
-- 飛行道具讓 Bob 很強 → 數值集中在 `FightingConfig.h`，試玩後 `tune/`。
-- 移動平台與推擠、下穿的互動較複雜 → 先做「站在上面跟著位移」，邊界情況截圖驗證。
+- 飛行道具讓 Bob 很強 → 已限制「場上 1 支、命中 +10 能量」，數值集中在 `FightingConfig.h`，試玩後 `tune/`。
+- 移動平台與推擠、下穿的互動 → 依 §3.5 固定順序，截圖驗證邊界情況。
+- 守護者用靜態變數記憶：若組員 B 之後在 `GameSession` 加故事進度欄位，改用該欄位（`refactor/`）。
+
+## 7. 試玩清單（給組員 A，12/15 後一次試玩）
+| 做什麼 | 應該看到什麼 |
+|---|---|
+| 自由模式選 Bob，按 F | 射出一支筆，飛到畫面外或打中對手才能再射 |
+| Bob 能量滿按 G | 拉弓一下後射出粗的筆箭，打中對手飛很遠 |
+| Roachy 能量滿，對手在中距離按 G | 對手被拉過來再甩出去 |
+| 各角色按 H | 丟書／拍翅往上飛／往後跳一步／往前衝；HUD 圓弧冷卻 |
+| 選宿舍頂樓 | 中間吊籃左右移動，站上去會被載著走 |
+| 故事模式第一關由 P1 獲勝後進第二關 | 在宿舍頂樓開打，P1 站右邊 |
+
+## 8. Demo 解說重點
+- `Skill` 多型：四個技能都是 `Skill` 子類別，`PlatformCharacter` 只呼叫 `tryActivate()`，不知道是哪一個技能。
+- `ProjectileSpawner` 介面：角色和技能只認得「能生飛行道具的東西」，不直接依賴 `FightingGame`，降低耦合。
+- `Projectile : GameObject`：和角色一樣有 `update`／`draw`。
+- 移動平台載人：先移平台、記下位移，站在上面的人加上同樣的位移。
 
 ---
 
 ## 審查紀錄
+
+### 第 1 輪審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理 |
+| 日期 | 2026-12-08 |
+| 判定 | 需修改 |
+
+1. 🔴 Restart 沿用地圖用靜態變數做不到（Restart 與重新進場都走 `createMiniGame`）。
+   - **回覆**：改為自由模式每次進場都顯示選地圖、游標預設停在上次選擇（§3.6、§5）。
+2. 🔴 技能如何改角色速度、衝刺如何算命中、飛行道具與拉人流程、技能發動條件未定。
+   - **回覆**：技能接 `PlatformCharacter&`、新增 `startForcedMove`／`startDashAttack`，不改 `Skill.h`／`Character.h`（§3.2）；飛行道具流程 §3.3；拉人 §3.4；發動條件與中斷 §3.2。
+3. 🔴 故事模式用哪張地圖未寫，與 fighting.md §5 衝突。
+   - **回覆**：故事模式固定宿舍頂樓、不顯示選地圖（§1、§2、§3.6、§5）。
+4. 🟡 前置條件、分支、worktree。 → **回覆**：§1 前置條件已寫。
+5. 🟡 `ProjectileSpawner` 未列、誰持有。 → **回覆**：列入檔案表，`PlatformCharacter` 建構子接收，`FightingGame` 多繼承實作；加入 Demo 解說重點。
+6. 🟡 移動平台細節。 → **回覆**：§3.5 定義可下穿、更新順序、`worldDt` 凍結、`reset()`、`pushRoom` 用目前位置。
+7. 🟡 飛行道具生命週期。 → **回覆**：§3.3。
+8. 🟡 守護者 Restart 失效。 → **回覆**：`static int storyGuardian` 在 Crown 結果時記錄、Fighting 重打時沿用（§3.6）。
+9. 🟡 驗收要能截圖。 → **回覆**：新增 `--set map=`、`--set guardian=`（`--p1` 已存在），§5 寫出具體數值。
+10. 🟢 `CooldownIcon`。 → **回覆**：`FightingHud` 自己畫冷卻圓弧。
+11. 🟢 Bob 可能太強。 → **回覆**：場上最多 1 支筆、飛行道具命中 +10 能量。
+12. 🟢 Demo 解說重點與試玩清單。 → **回覆**：新增 §7、§8。
