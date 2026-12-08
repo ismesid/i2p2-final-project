@@ -1,0 +1,120 @@
+# 搶蝸牛殼校園地圖（計畫 005）。全部為世界座標：左上原點、y 向下，單位 px。
+# 舊版 Single_Game.fire 節點以 x = 2048 + oldX、y = 1148.5 - oldY 換算，尺寸用節點顯示尺寸。
+# 舊版素材有裁掉透明邊；這裡改畫整張圖，所以部分繪製矩形比舊節點略大，讓可見部分落在原位置。
+# 格式：
+#   ground 路徑 x y w h            底層圖片，永遠畫在玩家下面
+#   prop   路徑 x y w h 接地y      地標圖片，和玩家依腳底 y 前後排序
+#   block  x y w h                 腳底碰撞矩形，與圖片分開設定
+#   roof   路徑 原圖x y w h 世界x y w h（屋頂碰撞在 crown_rooftop.txt，用原圖座標）
+world 4096 2297
+background images/maps/campus/background.png   # 4096x2304，上下各裁 3.5 px
+
+# ---- 右上湖區：湖岸木板、湖、橋都在底層 ----
+ground images/maps/campus/lake_surroundings.png 2526.7 43.2 1629.6 1038.4
+ground images/maps/campus/lake.png 2740.7 256.3 1120 440
+ground images/maps/campus/bridge.png 2831.8 378.3 1038.4 211.2
+# 湖水拆成數個矩形，中間 y 395～485 留給橋面（腳底 y 423～485 可通過）
+block 3000 300 800 95
+block 3130 278 500 22
+block 2790 485 975 120
+block 2760 520 30 120
+block 2800 605 930 60
+block 2860 665 700 25
+
+# ---- 水窪（只是地景，減速在 002 排除）----
+ground images/objects/puddle.png 3582.8 2102.8 187 72
+ground images/objects/puddle.png 279.5 229.5 247 94
+ground images/objects/puddle.png 3069.9 1930 125 57
+ground images/objects/puddle.png 3690.8 1083.4 125 57
+
+# ---- 左下宿舍屋頂：原圖 (313,308,1610,657) → 世界 (260.767,1347.015,1536,800) ----
+roof images/maps/rooftop/rooftop_full.png 313 308 1610 657 260.767 1347.015 1536 800
+
+# ---- 左上小屋周邊 ----
+# 小屋：舊版 Wall1 的位置；腳底框只取牆腳
+prop images/maps/campus/house.png 898.1 241 300 215 415
+block 905 370 285 45
+# 草垛可穿過（不設 block）。第一個草垛原本被小屋蓋住，移到小屋左側
+prop images/maps/campus/hay.png 690 290 196 136 426
+prop images/maps/campus/hay.png 357.7 732.6 196 136 868.6
+# 木材堆
+prop images/maps/campus/wood.png 288.6 398.8 352 144 542.8
+block 292 490 345 52
+prop images/maps/campus/wood.png 403.5 471.9 352 144 615.9
+block 410 560 340 56
+
+# ---- 圍欄（腳底框取下方木樁）----
+prop images/maps/campus/fence_long.png 201.7 120.9 604.5 60 180.9
+block 205.7 156.9 596.5 24
+prop images/maps/campus/fence_long.png 849.6 120.9 604.5 60 180.9
+block 853.6 156.9 596.5 24
+prop images/maps/campus/fence_long.png 638 862.9 604.5 60 922.9
+block 642 898.9 596.5 24
+prop images/maps/campus/fence_long.png 55 902.9 604.5 60 962.9
+block 59 938.9 596.5 24
+prop images/maps/campus/fence_long.png 2801.7 54.5 604.5 60 114.5
+block 2805.7 90.5 596.5 24
+prop images/maps/campus/fence_long.png 3450.9 36.3 604.5 60 96.3
+block 3454.9 72.3 596.5 24
+
+# ---- 石頭 ----
+prop images/maps/campus/stone1.png 2557.1 1962 164 132 2090
+block 2569.1 2024 140 66
+prop images/maps/campus/stone1.png 3765.8 1364.2 164 132 1492.2
+block 3777.8 1426.2 140 66
+prop images/maps/campus/stone1.png 856.9 1041.2 164 132 1169.2
+block 868.9 1103.2 140 66
+prop images/maps/campus/stone2.png 2822.9 2070.4 92 76 2144.4
+block 2828.9 2106.4 80 38
+prop images/maps/campus/stone2.png 1609.5 458 92 76 532
+block 1615.5 494 80 38
+prop images/maps/campus/stone2.png 1964.2 248.7 92 76 322.7
+block 1970.2 284.7 80 38
+prop images/maps/campus/stone2.png 3931.1 1201.2 92 76 1275.2
+block 3937.1 1237.2 80 38
+
+# ---- 樹：樹樁 + 大樹（大樹沒有碰撞，樹樁擋腳）。兩者接地線相同 ----
+prop images/maps/campus/tree_stomp.png 202.9 765.1 168 64 829.1
+prop images/maps/campus/tree1.png 106.3 325.7 304 514.9 829.1
+block 222.9 779.1 128 44
+prop images/maps/campus/tree_stomp.png 1300.8 411.6 168 64 475.6
+prop images/maps/campus/tree1.png 1204.9 -27.3 304 514.9 475.6
+block 1320.8 425.6 128 44
+prop images/maps/campus/tree_stomp.png 2179.8 249.2 168 64 313.2
+prop images/maps/campus/tree1.png 2083.4 -188.7 304 514.9 313.2
+block 2199.8 263.2 128 44
+prop images/maps/campus/tree_stomp.png 3814.4 975.9 168 64 1039.9
+prop images/maps/campus/tree1.png 3718.3 536.3 304 514.9 1039.9
+block 3834.4 989.9 128 44
+prop images/maps/campus/tree_stomp.png 2587.8 1282.7 168 64 1346.7
+prop images/maps/campus/tree1.png 2491.7 843.2 304 514.9 1346.7
+block 2607.8 1296.7 128 44
+prop images/maps/campus/tree_stomp.png 2418.5 2077.6 168 64 2141.6
+prop images/maps/campus/tree2.png 2321.5 1638 304 522.5 2141.6
+block 2438.5 2091.6 128 44
+prop images/maps/campus/tree_stomp.png 3647.2 1742.4 168 64 1806.4
+prop images/maps/campus/tree2.png 3551.6 1303.3 304 522.5 1806.4
+block 3667.2 1756.4 128 44
+prop images/maps/campus/tree_stomp.png 3805 1860.6 168 64 1924.6
+prop images/maps/campus/tree2.png 3709.3 1420.8 304 522.5 1924.6
+block 3825 1874.6 128 44
+
+# ---- 右下禮堂區 ----
+prop images/maps/campus/auditorium.png 3206.8 1612.4 401.6 290.1 1899
+block 3214 1790 390 105
+# 旗幟：腳底框取兩根柱子之間的下緣
+prop images/objects/flag.png 3448.1 1837 261 120 1955
+block 3456.1 1933 245 24
+prop images/objects/flag.png 3536.9 936 261 120 1054
+block 3544.9 1032 245 24
+prop images/objects/flag.png 3821 1941.1 261 120 2059.1
+block 3829 2037.1 245 24
+prop images/objects/flag.png 3053.7 1241.1 261 120 1359.1
+block 3061.7 1337.1 245 24
+prop images/objects/flag.png 2763.9 1287.5 261 120 1405.5
+block 2771.9 1383.5 245 24
+
+# ---- 出生點（腳底）與殼中心：舊版 Player1/Player2/Crown ----
+spawn_p1 1728 1192
+spawn_p2 2368 1192
+spawn_shell 2048 1148.5

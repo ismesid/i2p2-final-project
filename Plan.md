@@ -153,4 +153,4 @@
 | 002 | 搶蝸牛殼移植（舊作 Cocos → Allegro C++，沿用素材）＝ **M2–M6** | 組員 A（AI 背景執行） | **已核准**（第 3 輪 AI 審查通過）→ M2 已完成建置與截圖驗收，待組員 A 試玩（`plan/001-002-core-and-crown`） |
 | 003 | 對打核心（走動／跳躍／攻擊／HP／死亡／勝負） | 組員 A | 規則討論中（設計草稿見 `docs/design/fighting.md`） |
 | 004 | [固定全螢幕、搶蝸牛殼雙視角與結算演出](docs/plans/004-fullscreen-crown-views.md) | 組員 A | 已核准（第 3 輪獨立審查通過），M1 修正由 PR #1 交付，M2 雙視角已完成自測 |
-| 005 | [搶蝸牛殼校園地圖（M2 增補）](docs/plans/005-crown-campus-map.md) | 組員 A | 已核准（第 3 輪獨立審查通過），對打規則討論後實作 |
+| 005 | [搶蝸牛殼校園地圖（M2 增補）](docs/plans/005-crown-campus-map.md) | 組員 A | 已核准；2026-12-08 已實作並完成截圖自測（`plan/001-002-core-and-crown`），待組員 A 試玩後開始 M3 |

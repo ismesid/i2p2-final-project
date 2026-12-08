@@ -24,7 +24,8 @@ CrownGame::CrownGame(Game& game)
       cameras{CrownCamera(Rect(0, 0, VIEW_WIDTH, Game::SCREEN_H)),
               CrownCamera(Rect(VIEW_WIDTH, 0, VIEW_WIDTH, Game::SCREEN_H))},
       overviewCamera(Rect(0, 0, Game::SCREEN_W, Game::SCREEN_H)),
-      zoom(CrownConfig::CAMERA_ZOOM) {}
+      zoom(CrownConfig::CAMERA_ZOOM),
+      shellImage(game.resources().bitmap(CrownConfig::SHELL_IMAGE)) {}
 
 void CrownGame::onEnter() {
     // 搶蝸牛殼的 BGM 在 M6 接上。
@@ -76,8 +77,19 @@ void CrownGame::endWithWinner(int player) {
 }
 
 void CrownGame::drawWorld(const std::array<CrownPlayer*, 2>& drawOrder) {
-    map.draw();
-    for (CrownPlayer* player : drawOrder) player->draw();
+    map.drawGround();
+    // M2 只畫出生時的靜態蝸牛殼，M3 改由正式的殼物件接手
+    const Vec2 shell = map.shellSpawnPoint();
+    al_draw_bitmap(shellImage, shell.x - al_get_bitmap_width(shellImage) / 2.0,
+                   shell.y - al_get_bitmap_height(shellImage) / 2.0, 0);
+
+    // 地標已按接地線排好；玩家腳底在接地線上方（y 較小）就先畫玩家，讓地標蓋住他
+    std::size_t next = 0;
+    for (const CrownMap::MapImage& prop : map.props()) {
+        while (next < drawOrder.size() && drawOrder[next]->sortY() < prop.groundY) drawOrder[next++]->draw();
+        prop.draw();
+    }
+    while (next < drawOrder.size()) drawOrder[next++]->draw();
     if (!game.isDebugDraw()) return;
 
     map.drawDebug();
@@ -118,7 +130,9 @@ void CrownGame::drawGame() {
         drawWorld(drawOrder);
     } else {
         for (std::size_t i = 0; i < players.size(); ++i) {
-            cameras[i].apply(players[i].position(), world, zoom);
+            // 鏡頭對準角色圖片中心（腳底往上一點），還原舊版的構圖
+            const Vec2 target = players[i].position() - Vec2(0, CrownConfig::CAMERA_TARGET_LIFT);
+            cameras[i].apply(target, world, zoom);
             drawWorld(drawOrder);
         }
     }

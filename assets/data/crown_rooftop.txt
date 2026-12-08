@@ -1,8 +1,7 @@
-# 座標為屋頂原圖像素，左上原點。載入後以 scale 換成世界座標。
-scale 2
-background images/maps/rooftop/rooftop_full.png
-outside images/maps/campus/background.png
-bounds 313 305 1610 657
+# 宿舍屋頂碰撞，座標為 rooftop_full.png 原圖像素（左上原點、y 向下）。
+# 屋頂在世界中的位置與裁切由 crown_campus.txt 的 roof 行決定，載入時逐點換成世界座標：
+#   worldX = 260.767 + (sourceX - 313) * 1536 / 1610
+#   worldY = 1347.015 + (sourceY - 308) * 800 / 657
 
 # 舊作屋頂 triggers 的 16 個牆框
 wall 315 665 39 292
@@ -30,7 +29,4 @@ wall 1574 640 27 119
 
 upper 511 382 1123 223
 ledge 715 588 723 17 772
-spawn_p1 420 820
-spawn_p2 1780 820
-spawn_shell 1110 450
 npc_area 360 750 1500 160

@@ -10,15 +10,31 @@
 struct ALLEGRO_BITMAP;
 class ResourceManager;
 
-// 屋頂素材與碰撞資料共用同一個世界座標系。
+// 校園地圖：一張草地底圖，上面疊屋頂、湖、小屋、禮堂等地標。
+// 所有圖片、碰撞框與出生點都用同一個世界座標（左上原點、y 向下）。
 class CrownMap {
 public:
+    // 一張畫在世界裡的圖片：source 是圖片內要取的範圍，dest 是畫到世界的位置。
+    // groundY 是「接地線」，玩家腳底 y 比它大時就畫在這張圖前面。
+    struct MapImage {
+        ALLEGRO_BITMAP* bitmap = nullptr;
+        Rect source;
+        Rect dest;
+        double groundY = 0;
+
+        void draw() const;
+    };
+
     explicit CrownMap(ResourceManager& resources);
 
     bool wallBlocks(const Rect& feet) const;
     const Rect& worldBounds() const;
     Vec2 playerSpawn(int playerIndex) const;
-    void draw() const;
+    Vec2 shellSpawnPoint() const;
+    // 依接地線由上到下排好的地標，讓遊戲和玩家交錯繪製
+    const std::vector<MapImage>& props() const;
+
+    void drawGround() const;   // 底層：草地、湖、橋、水窪、屋頂
     void drawDebug() const;
 
 private:
@@ -27,17 +43,24 @@ private:
         double landY = 0;
     };
 
-    void load(double& scale, std::string& roofPath, std::string& outsidePath);
-    bool readGeometry(const std::string& key, std::istringstream& input);
+    void loadCampus(ResourceManager& resources);
+    void loadRoof();
+    bool readCampusLine(const std::string& key, std::istringstream& input, ResourceManager& resources);
+    bool readRoofLine(const std::string& key, std::istringstream& input);
+
+    // 屋頂原圖座標 → 世界座標（x、y 倍率不同，還原舊版的非等比顯示）
+    Vec2 roofToWorld(double sourceX, double sourceY) const;
+    Rect roofRectToWorld(const Rect& source) const;
 
     Rect world;
-    Rect walkBounds{313, 305, 1610, 657};
+    Rect roofSource;   // 屋頂原圖中被使用的範圍
+    Rect roofDest;     // 畫到世界的位置
     std::vector<Rect> walls;
     Rect upper;
     std::vector<Ledge> ledges;
-    std::array<Vec2, 2> playerSpawns{Vec2(420, 820), Vec2(1780, 820)};
+    std::array<Vec2, 2> playerSpawns;
     Vec2 shellSpawn;
     Rect npcArea;
-    ALLEGRO_BITMAP* roof = nullptr;
-    ALLEGRO_BITMAP* grass = nullptr;
+    std::vector<MapImage> groundImages;
+    std::vector<MapImage> propImages;
 };

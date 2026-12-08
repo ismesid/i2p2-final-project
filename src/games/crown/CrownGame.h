@@ -8,6 +8,8 @@
 
 #include <array>
 
+struct ALLEGRO_BITMAP;
+
 class CrownGame : public MiniGame, public TopDownWorld {
 public:
     explicit CrownGame(Game& game);
@@ -32,4 +34,5 @@ private:
     bool showOverview = false;
     double zoom;
     double elapsed = 0;
+    ALLEGRO_BITMAP* shellImage = nullptr;
 };
