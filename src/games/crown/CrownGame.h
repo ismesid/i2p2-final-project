@@ -7,8 +7,10 @@
 #include "games/crown/CrownPlayer.h"
 #include "games/crown/SnailShell.h"
 #include "games/crown/TopDownWorld.h"
+#include "games/crown/WoodWall.h"
 
 #include <array>
+#include <memory>
 #include <vector>
 
 class GameObject;
@@ -23,6 +25,15 @@ public:
     bool isBlocked(const Rect& feet, const TopDownCharacter& who) const override;
     void applyDebugOption(const std::string& key, const std::string& value) override;
 
+    // ---- 技能透過這些公開函式操作世界（計畫 002 §3.2）----
+    CrownPlayer& opponentOf(const CrownPlayer& player);
+    SnailShell& shell();
+    const CrownMap& map() const;
+    // 放一面木牆（物件由 CrownGame 擁有，回傳參考讓 WoodWallSkill 之後收回）
+    WoodWall& addWoodWall(const Vec2& center, const CrownPlayer& owner);
+    // 木牆剛放下：若壓到對手，把對手推出去並暈眩（這面牆算已經暈過）
+    void onWoodWallPlaced(WoodWall& wall);
+
 protected:
     void updateGame(double dt) override;
     void drawGame() override;
@@ -33,16 +44,21 @@ private:
 
     void updatePlaying(double dt);
     void handleShell();                   // 撿殼與搶殼
+    void handleWoodWalls();               // 對手撞到木牆 → 暈眩（每面牆一次）
+    void removeDeadObjects();
     void updateHoldTime(double dt);       // 持有秒數累加、勝利判定
     void startWinBanner(int player);
     void finishGame();
 
-    void drawWorld(const std::vector<GameObject*>& drawOrder);
+    // viewer：從哪位玩家的鏡頭看（1、2）；0 = 全圖除錯，兩人都顯示
+    void drawWorld(int viewer);
+    std::vector<GameObject*> buildDrawOrder(int viewer);
     void drawHud();
 
-    CrownMap map;
+    CrownMap campusMap;
     std::array<CrownPlayer, 2> players;
-    SnailShell shell;
+    SnailShell snailShell;
+    std::vector<std::unique_ptr<WoodWall>> woodWalls;   // unique_ptr：vector 變動時牆的位址不變
     std::array<CrownCamera, 2> cameras;
     CrownCamera overviewCamera;
     CrownHud hud;

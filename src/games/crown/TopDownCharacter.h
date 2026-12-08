@@ -14,6 +14,7 @@ public:
     static constexpr double FEET_W = 50;      // 腳底碰撞框
     static constexpr double FEET_H = 28;
     static constexpr double BASE_SPEED = 300; // 每秒移動像素
+    static constexpr double STUN_ICON_SIZE = 40;  // 頭上暈眩星星的大小
 
     TopDownCharacter(int playerIndex, CharacterId id, InputManager& input, ResourceManager& resources,
                      TopDownWorld& world);
@@ -36,6 +37,8 @@ protected:
     void updateControl(double dt) override;
     // 頭上額外放了東西時，P1／P2 標記要往上移多少；預設 0，CrownPlayer 持殼時覆寫
     virtual double headDecorationHeight() const { return 0; }
+    // 這一幀能不能用鍵盤移動；預設「有開啟輸入且沒有暈眩」，CrownPlayer 會再加上技能造成的鎖定
+    virtual bool canMoveByInput() const;
 
     // 依輸入算出移動方向（未正規化，例如 (1,-1)）
     Vec2 readInputDirection() const;

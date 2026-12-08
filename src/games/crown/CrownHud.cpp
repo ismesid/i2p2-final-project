@@ -25,17 +25,41 @@ constexpr float BAR_H = 20;
 constexpr float CLOCK_W = 112;
 constexpr float CLOCK_H = 38;
 constexpr double SHELL_BLINK_PERIOD = 0.6;   // 持殼小圖示每 0.6 秒閃一次
+constexpr float SKILL_ICON_SIZE = 52;
+constexpr float SKILL_ICON_GAP = 10;
+constexpr float SKILL_ICON_Y = PANEL_Y + PANEL_H + 8;
+constexpr float COUNTDOWN_Y_RATIO = 0.3f;     // 倒數大字放在畫面上方約 1/3，不蓋住開局中央的殼
 
 ALLEGRO_COLOR playerColor(int playerIndex) {
     return playerIndex == 1 ? al_map_rgb(90, 160, 255) : al_map_rgb(255, 95, 95);
 }
 }  // namespace
 
-CrownHud::CrownHud(ResourceManager& resources) : resources(resources) {}
+CrownHud::CrownHud(ResourceManager& resources) : resources(resources), skillIcon(SKILL_ICON_SIZE) {}
 
-void CrownHud::drawPlayerPanels(const std::array<CrownPlayer, 2>& players, double elapsed) {
-    drawPanel(players[0], PANEL_MARGIN, elapsed);
-    drawPanel(players[1], Game::SCREEN_W - PANEL_MARGIN - PANEL_W, elapsed);
+void CrownHud::drawPlayerPanels(std::array<CrownPlayer, 2>& players, double elapsed) {
+    const float p1X = PANEL_MARGIN;
+    const float p2X = Game::SCREEN_W - PANEL_MARGIN - PANEL_W;
+    drawPanel(players[0], p1X, elapsed);
+    drawPanel(players[1], p2X, elapsed);
+    // 技能圖示：P1 靠左、P2 靠右（各自貼齊自己面板的外側）
+    drawSkillIcons(players[0], p1X);
+    drawSkillIcons(players[1], p2X + PANEL_W - (SKILL_ICON_SIZE * 2 + SKILL_ICON_GAP));
+}
+
+void CrownHud::drawSkillIcons(CrownPlayer& player, float x) {
+    // 按鍵提示：P1 F／G、P2 ,／.
+    const bool isP1 = player.playerIndex() == 1;
+    const char* keys[2] = {isP1 ? "F" : ",", isP1 ? "G" : "."};
+    const int slots[2] = {CrownPlayer::BOOST_SLOT, CrownPlayer::ULT_SLOT};
+    ALLEGRO_FONT* font = resources.font(AssetPaths::FONT_NUMBER, 16);
+    for (int i = 0; i < 2; ++i) {
+        Skill* skill = player.skill(slots[i]);
+        if (!skill) continue;
+        const float iconX = x + i * (SKILL_ICON_SIZE + SKILL_ICON_GAP);
+        skillIcon.draw(resources.bitmap(skill->iconPath()), iconX, SKILL_ICON_Y, skill->cooldownRatio(),
+                       skill->cooldownRemaining(), skill->isActive(), keys[i], font);
+    }
 }
 
 void CrownHud::drawPanel(const CrownPlayer& player, float x, double elapsed) {
@@ -115,7 +139,7 @@ void CrownHud::drawWinBanner(int winner) {
 
 void CrownHud::drawCenterText(const char* text, int fontSize, bool chinese) {
     ALLEGRO_FONT* font = resources.font(chinese ? AssetPaths::FONT_CHINESE : AssetPaths::FONT_NUMBER, fontSize);
-    const float y = Game::SCREEN_H / 2.0f - al_get_font_line_height(font) / 2.0f;
+    const float y = Game::SCREEN_H * COUNTDOWN_Y_RATIO - al_get_font_line_height(font) / 2.0f;
     UiDraw::outlinedText(font, al_map_rgb(255, 230, 120), al_map_rgb(40, 20, 10), Game::SCREEN_W / 2.0f, y,
                          ALLEGRO_ALIGN_CENTRE, text, 5);
 }

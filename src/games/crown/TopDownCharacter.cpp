@@ -51,7 +51,7 @@ void TopDownCharacter::updateControl(double dt) {
     if (ultPoseTimer > 0) ultPoseTimer -= dt;
     stunSpin += dt;
 
-    Vec2 dir = (inputEnabled && !isStunned()) ? readInputDirection() : Vec2(0, 0);
+    Vec2 dir = canMoveByInput() ? readInputDirection() : Vec2(0, 0);
     moving = (dir.x != 0 || dir.y != 0);
     if (!moving) {
         walk[dirIndex].reset();
@@ -113,22 +113,32 @@ void TopDownCharacter::draw() {
     float a = static_cast<float>(alpha);
     al_draw_tinted_bitmap(frame, al_map_rgba_f(a, a, a, a), pos.x - w / 2, pos.y - h, 0);
 
-    // 頭上的 P1 / P2 標記
+    // 頭上由下往上依序是：蝸牛殼（持殼時，由 SnailShell 畫）→ 暈眩星星 → P1／P2 標記，三者不重疊
+    const float headTop = pos.y - h;
+    const float shellSpace = static_cast<float>(headDecorationHeight());
+    const float starSize = static_cast<float>(STUN_ICON_SIZE);
+    float stackTop = headTop - shellSpace;   // 目前已經堆到哪個高度
+
+    // 暈眩中：頭頂上方畫暈眩星星並左右晃動
+    if (isStunned()) {
+        ALLEGRO_BITMAP* dizzy = resources.bitmap(AssetPaths::ICON_DIZZY);
+        float sway = static_cast<float>(std::sin(stunSpin * 8) * 6);
+        UiDraw::fitImage(dizzy, pos.x + sway, stackTop - 2 - starSize / 2, starSize, starSize,
+                         al_map_rgba_f(a, a, a, a));
+        stackTop -= starSize + 2;
+    }
+
+    // 最上面：P1 / P2 標記
     ALLEGRO_COLOR color = playerIndex() == 1 ? al_map_rgba_f(0.3f * a, 0.6f * a, 1.0f * a, a)
                                              : al_map_rgba_f(1.0f * a, 0.3f * a, 0.3f * a, a);
-    float tipY = pos.y - h - 8 - static_cast<float>(headDecorationHeight());
+    float tipY = stackTop - 8;
     al_draw_filled_triangle(pos.x - 10, tipY - 14, pos.x + 10, tipY - 14, pos.x, tipY, color);
     ALLEGRO_FONT* font = resources.font(AssetPaths::FONT_CHINESE, 20);
     UiDraw::outlinedText(font, color, al_map_rgba_f(0, 0, 0, a), pos.x, tipY - 40, ALLEGRO_ALIGN_CENTRE,
                          playerIndex() == 1 ? "P1" : "P2", 2);
-
-    // 暈眩中：頭上畫暈眩圖示並左右晃動
-    if (isStunned()) {
-        ALLEGRO_BITMAP* dizzy = resources.bitmap(AssetPaths::ICON_DIZZY);
-        float sway = static_cast<float>(std::sin(stunSpin * 8) * 10);
-        UiDraw::fitImage(dizzy, pos.x + sway, pos.y - h + 20, 44, 44, al_map_rgba_f(a, a, a, a));
-    }
 }
+
+bool TopDownCharacter::canMoveByInput() const { return inputEnabled && !isStunned(); }
 
 void TopDownCharacter::setInputEnabled(bool enabled) { inputEnabled = enabled; }
 void TopDownCharacter::setAlpha(double value) { alpha = value; }
