@@ -55,8 +55,10 @@ constexpr double INTRO_TIME = 2.0;        // 「Round N → Fight!」期間不�
 constexpr double ROUND_OVER_TIME = 1.5;   // 顯示勝者的時間
 
 // ── 移動（§2）──
-constexpr double BODY_W = 50;             // 色塊角色大小
-constexpr double BODY_H = 80;
+constexpr double BODY_W = 50;             // 受擊框（四角色共用，公平）
+constexpr double BODY_H = 90;
+constexpr double SPRITE_HEIGHT = 95;      // 角色圖片畫出來的高度（各角色依原圖高度縮放）
+constexpr double SKILL_ANIM_TIME = 0.3;   // 技能動畫最短時間
 constexpr double WALK_SPEED = 300;
 constexpr double JUMP_SPEED = 850;        // 一段跳約 180 px（F1 試玩：原 750 太矮）
 constexpr double GRAVITY_UP = 2000;       // 上升時的重力

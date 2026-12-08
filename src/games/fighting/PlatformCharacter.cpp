@@ -47,6 +47,8 @@ void PlatformCharacter::setControlEnabled(bool enabled) { controlEnabled = enabl
 // ───────────────────────── 每幀更新 ─────────────────────────
 
 void PlatformCharacter::updateControl(double dt) {
+    jumpEvent = false;   // 事件只維持一幀
+    swingEvent = false;
     recordInput();
     // 命中停頓中（dt = 0）：只記錄按鍵緩衝，位置與計時器都不動
     if (dt <= 0) return;
@@ -84,6 +86,8 @@ void PlatformCharacter::updateTimers(double dt) {
     guardStunTimer -= dt;
     dropTimer -= dt;
     flashTimer -= dt;
+    skillAnimTimer -= dt;
+    animTime += dt;
 }
 
 bool PlatformCharacter::isActing() const {
@@ -112,6 +116,7 @@ void PlatformCharacter::startDashAttack(const AttackData& data, double seconds) 
     dashAttack = &data;
     dashTimer = seconds;
     dashConnected = false;
+    swingEvent = true;
 }
 
 void PlatformCharacter::updateForcedMove(double dt) {
@@ -145,6 +150,7 @@ bool PlatformCharacter::isDashing() const { return dashTimer > 0; }
 void PlatformCharacter::cancelDash() {
     dashTimer = 0;
     forcedTimer = 0;
+    skillAnimTimer = 0;   // 停下來就不要再顯示技能姿勢
     velocity.x = 0;
 }
 
@@ -152,6 +158,7 @@ void PlatformCharacter::onStunned() {
     // 被打中：技能的位移與衝刺判定立刻中斷（擊退速度由 receiveHit 之後設定）
     forcedTimer = 0;
     dashTimer = 0;
+    skillAnimTimer = 0;   // 技能動畫也一起中斷，改顯示受擊
 }
 
 // ───────────────────────── 格擋 ─────────────────────────
@@ -183,6 +190,7 @@ void PlatformCharacter::jump() {
     jumpBufferTimer = 0;
     coyoteTimer = 0;
     jumpCutAvailable = true;
+    jumpEvent = true;
     guarding = false;   // 離地就不算格擋（同一幀的命中判定也不會被擋）
 }
 
@@ -300,6 +308,7 @@ void PlatformCharacter::updateAttack(double dt) {
             if (phase == AttackPhase::Startup) {
                 phase = AttackPhase::Active;
                 phaseTimer += move->data->active;
+                if (move->kind != AttackKind::Shoot) swingEvent = true;
                 // 射擊型：進入判定階段的那一幀射出一次飛行道具
                 if (move->kind == AttackKind::Shoot) {
                     fireProjectile(*move->data, move->projectileSpeed, move->projectileType);
@@ -328,7 +337,12 @@ void PlatformCharacter::tryStartAttack() {
         startAttack(moves.light);
     } else if (skillBufferTimer > 0 && mySkill) {
         // 技能：多型呼叫，不需要知道是哪一個角色的技能
-        if (mySkill->tryActivate()) skillBufferTimer = 0;
+        if (mySkill->tryActivate()) {
+            skillBufferTimer = 0;
+            // 技能動畫：至少 0.3 秒；有強制位移（閃步、衝刺、拍翅）就演到位移結束
+            skillAnimTotal = std::max(SKILL_ANIM_TIME, forcedTimer);
+            skillAnimTimer = skillAnimTotal;
+        }
     }
 }
 
@@ -422,90 +436,101 @@ void PlatformCharacter::applyKnockback(const Vec2& impulse) {
     }
 }
 
-// ───────────────────────── 繪製（F3：色塊，計畫 007 換成圖片） ─────────────────────────
+// ───────────────────────── 繪製（計畫 007：角色圖片） ─────────────────────────
+
+void PlatformCharacter::setSprites(const FighterSprites* s) { sprites = s; }
+
+FighterAction PlatformCharacter::currentAction(int& index) const {
+    // 依優先順序決定現在演哪個動作、第幾格
+    index = 0;
+    if (isDead()) return FighterAction::Ko;
+    if (isStunned()) return FighterAction::Hit;
+    if (skillAnimTimer > 0) {
+        if (forcedTimer > 0 && forcedSteerable) {
+            index = static_cast<int>(animTime * 10) % 2;   // 拍翅：兩格交替
+        } else {
+            // 一次性動作：依「已經過的時間 ÷ 總時間」選格，動畫長度永遠和技能時間同步
+            double progress = 1.0 - skillAnimTimer / skillAnimTotal;
+            index = static_cast<int>(progress * sprites->frameCount(FighterAction::Skill));
+        }
+        return FighterAction::Skill;
+    }
+    if (phase != AttackPhase::None) {
+        // 招式：前搖＝第 0 格、判定＝第 1 格（伸出去的那格）、後搖＝最後一格 → 判定和畫面一定同步
+        FighterAction action = (move == &moves.heavy) ? FighterAction::Heavy : FighterAction::Light;
+        int last = sprites->frameCount(action) - 1;   // 超出範圍的編號由 FighterSprites::frame 夾住
+        index = (phase == AttackPhase::Startup) ? 0 : (phase == AttackPhase::Active) ? 1 : last;
+        return action;
+    }
+    if (guarding) return FighterAction::Guard;
+    if (!onGround) return (velocity.y < 0) ? FighterAction::Jump : FighterAction::Fall;
+    if (std::abs(velocity.x) > 1) {
+        index = static_cast<int>(animTime * 8) % 4;   // 走路：每秒 8 格循環
+        return FighterAction::Walk;
+    }
+    index = static_cast<int>(animTime * 2) % 2;       // 待機：每秒 2 格（呼吸）
+    return FighterAction::Idle;
+}
+
+void PlatformCharacter::drawSprite(ALLEGRO_BITMAP* bmp, double centerX, ALLEGRO_COLOR tint) const {
+    // 畫布中心對準 centerX、畫布底邊對準腳底；朝左時以中心水平翻轉，位置不會偏移
+    const float s = static_cast<float>(sprites->scale());
+    const float w = al_get_bitmap_width(bmp);
+    const float h = al_get_bitmap_height(bmp);
+    int flags = (facingSign() < 0) ? ALLEGRO_FLIP_HORIZONTAL : 0;
+    al_draw_tinted_scaled_bitmap(bmp, tint, 0, 0, w, h, centerX - w * s / 2, pos.y - h * s, w * s, h * s, flags);
+}
 
 void PlatformCharacter::draw() {
-    Rect b = bodyRect();
-    ALLEGRO_COLOR color = playerColor(playerIndex());
-    if (flashTimer > 0) color = al_map_rgb(255, 255, 255);   // 受擊閃白
-    else if (isStunned()) color = al_map_rgb_f(color.r * 0.7f, color.g * 0.7f, color.b * 0.7f);
+    if (!sprites) return;
+    int index = 0;
+    FighterAction action = currentAction(index);
+    ALLEGRO_BITMAP* bmp = sprites->frame(action, index);
+    if (!bmp) return;
 
-    // 衝刺：身後兩個殘影
+    // 衝刺：身後兩個半透明殘影
     if (dashTimer > 0) {
-        for (int i = 1; i <= 2; ++i) {
-            double ox = -facingSign() * 28.0 * i;
-            float a = 0.35f / i;
-            al_draw_filled_rounded_rectangle(b.x + ox, b.y, b.right() + ox, b.bottom(), 8, 8,
-                                             al_map_rgba_f(color.r * a, color.g * a, color.b * a, a));
+        for (int i = 2; i >= 1; --i) {
+            float a = 0.4f / i;
+            drawSprite(bmp, pos.x - facingSign() * 30.0 * i, al_map_rgba_f(a, a, a, a));
         }
     }
-    // 拍翅：身體兩側的翅膀
-    if (forcedTimer > 0 && forcedSteerable) {
-        ALLEGRO_COLOR wing = al_map_rgba_f(0.85f, 0.8f, 0.6f, 0.85f);
-        al_draw_filled_ellipse(b.x - 6, b.y + 24, 14, 22, wing);
-        al_draw_filled_ellipse(b.right() + 6, b.y + 24, 14, 22, wing);
+
+    // 本體：受擊硬直中稍微變暗
+    ALLEGRO_COLOR tint = isStunned() ? al_map_rgb(200, 200, 200) : al_map_rgb(255, 255, 255);
+    drawSprite(bmp, pos.x, tint);
+
+    // 受擊閃白：用「相加」混色再畫一次 → 顏色往白色加亮，畫完立刻恢復預設混色
+    if (flashTimer > 0) {
+        int op, src, dst;
+        al_get_blender(&op, &src, &dst);
+        al_set_blender(ALLEGRO_ADD, ALLEGRO_ONE, ALLEGRO_ONE);
+        drawSprite(bmp, pos.x, al_map_rgb(255, 255, 255));
+        al_set_blender(op, src, dst);
     }
-
-    al_draw_filled_rounded_rectangle(b.x, b.y, b.right(), b.bottom(), 8, 8, color);
-    al_draw_rounded_rectangle(b.x, b.y, b.right(), b.bottom(), 8, 8, al_map_rgb(40, 40, 50), 3);
-
-    // 眼睛：看出面向
-    double eyeX = pos.x + facingSign() * 12;
-    al_draw_filled_circle(eyeX, b.y + 22, 6, al_map_rgb(255, 255, 255));
-    al_draw_filled_circle(eyeX + facingSign() * 2, b.y + 22, 3, al_map_rgb(30, 30, 40));
 
     drawAttack();
 
     // 格擋：身體前方一面半透明護盾；剛擋下攻擊時比較亮
     if (guarding) {
-        double shieldX = pos.x + facingSign() * (BODY_W / 2 + 6);
-        float alpha = (guardStunTimer > 0) ? 0.9f : 0.55f;
+        Rect b = bodyRect();
+        double shieldX = pos.x + facingSign() * (BODY_W / 2 + 8);
+        float alpha = (guardStunTimer > 0) ? 0.8f : 0.45f;
         al_draw_filled_rounded_rectangle(shieldX - 5, b.y + 4, shieldX + 5, b.bottom() - 4, 4, 4,
                                          al_map_rgba_f(0.55f * alpha, 0.85f * alpha, 1.0f * alpha, alpha));
     }
 }
 
 void PlatformCharacter::drawAttack() const {
-    if (phase == AttackPhase::None) return;
-    const ALLEGRO_COLOR skin = al_map_rgb(250, 220, 160);
-    const ALLEGRO_COLOR outline = al_map_rgb(40, 40, 50);
-    const bool heavy = (move == &moves.heavy);
-    const double chestY = pos.y - BODY_H * 0.6;
-    const double frontX = pos.x + facingSign() * (BODY_W / 2);
-
-    switch (move->kind) {
-    case AttackKind::Shoot:
-        // 射擊：前搖時把筆舉在身前（重攻擊畫一把拉開的弓）
-        if (phase == AttackPhase::Startup) {
-            if (heavy) al_draw_arc(frontX, chestY, 22, facingSign() > 0 ? -1.2 : ALLEGRO_PI - 1.2, 2.4, outline, 3);
-            al_draw_line(pos.x, chestY, frontX + facingSign() * 10, chestY, skin, 5);
-        }
-        break;
-
-    case AttackKind::Pull:
-        // 拉人：判定階段伸出一條長長的前腳（就是判定框的長度），其他時候前腳收在身前
-        if (phase == AttackPhase::Active) {
-            Rect h = attackHitbox();
-            double tipX = (facingSign() > 0) ? h.right() : h.x;
-            al_draw_line(frontX, chestY, tipX, chestY, al_map_rgb(120, 80, 50), 4);
-            al_draw_filled_circle(tipX, chestY, 8, al_map_rgb(120, 80, 50));
-        } else {
-            al_draw_filled_circle(frontX, chestY, 9, al_map_rgb(120, 80, 50));
-        }
-        break;
-
-    case AttackKind::Melee:
-        // 前搖畫收拳，判定階段畫伸出的拳頭（就是判定框）
-        if (phase == AttackPhase::Startup) {
-            al_draw_filled_circle(frontX, chestY, heavy ? 12 : 9, skin);
-        } else {
-            Rect h = attackHitbox();
-            double fistX = (facingSign() > 0) ? h.right() - 10 : h.x + 10;
-            float fistR = heavy ? 17 : 11;   // 重攻擊的拳頭比較大
-            al_draw_line(pos.x, chestY, fistX, chestY, skin, 8);
-            al_draw_filled_circle(fistX, chestY, fistR, skin);
-            al_draw_circle(fistX, chestY, fistR, outline, 2);
-        }
-        break;
-    }
+    // 圖片已經畫出出拳、揮書、拉弓；這裡只補「圖片畫不出來的判定範圍」：Roachy 拉人的長前腳（220 px）
+    if (phase != AttackPhase::Active || move->kind != AttackKind::Pull) return;
+    Rect h = attackHitbox();
+    double chestY = h.center().y;
+    double frontX = pos.x + facingSign() * (BODY_W / 2);
+    double tipX = (facingSign() > 0) ? h.right() : h.x;
+    al_draw_line(frontX, chestY, tipX, chestY, al_map_rgb(110, 70, 40), 4);
+    al_draw_filled_circle(tipX, chestY, 7, al_map_rgb(110, 70, 40));
 }
+
+bool PlatformCharacter::jumpedThisFrame() const { return jumpEvent; }
+bool PlatformCharacter::swungThisFrame() const { return swingEvent; }

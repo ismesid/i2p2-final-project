@@ -3,6 +3,7 @@
 #include "core/MiniGame.h"
 #include "games/fighting/FightingHud.h"
 #include "games/fighting/FightingMap.h"
+#include "games/fighting/HitSpark.h"
 #include "games/fighting/PlatformCharacter.h"
 #include "games/fighting/Projectile.h"
 #include "games/fighting/ProjectileSpawner.h"
@@ -55,7 +56,8 @@ private:
     static double pushRoom(const PlatformCharacter& p, int dir);   // 這個方向還能被推多遠
     void checkHits();
     void checkProjectileHits();
-    bool applyHit(int attackerIndex, const AttackData& attack, int direction);   // 回傳是否被格擋
+    // where = 命中點（畫火花）；回傳是否被格擋
+    bool applyHit(int attackerIndex, const AttackData& attack, int direction, const Vec2& where);
     void removeDeadProjectiles();
     void checkRoundEnd();
     void onTimeUp();
@@ -73,7 +75,9 @@ private:
     int guardian = 0;            // 這場的守護者（站右側），0 = 照預設出生點
     FightingHud hud;
     std::unique_ptr<PlatformCharacter> players[2];
+    std::unique_ptr<FighterSprites> sprites[2];   // 角色圖片：整場只載入一次，每回合重建角色時借給新角色
     std::vector<std::unique_ptr<Projectile>> projectiles;
+    std::vector<std::unique_ptr<HitSpark>> sparks;   // 命中火花（用真實時間播放，命中停頓時也會動）
 
     RoundState state = RoundState::MapSelect;
     double stateTimer = 0;

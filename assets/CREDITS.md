@@ -13,6 +13,15 @@
 | `images/effects/taunt_emotes.png` | Kenney（kenney.nl，Emotes Pack） | CC0 | |
 | `audio/sfx/click_scifi.wav`、`punch.wav`、`dog_bark.wav`、`select.wav`、`taunt.wav` | Mixkit（mixkit.co）：依序為 sci-fi click 900、soft quick punch 2151、happy puppy barks 741、modern technology select 3124、cartoon voice laugh 343（與舊作原檔 md5 相同） | Mixkit Free License | `click_scifi.wav`、`punch.wav` 2026-12-08 由 24-bit 轉成 16-bit PCM（Allegro 才能載入），內容不變 |
 | `audio/sfx/click.wav`、`footstep.wav`、`skill_boost.wav` | 舊作 `sfx_click`、`sfx_footstep`、`sfx_skill_boost`（來源待確認） | 待確認 | `skill_boost.wav` 2026-12-08 由 24-bit 轉成 16-bit PCM，內容不變 |
-| `audio/bgm/*.ogg` | 待確認 | 待確認 | 由舊作 mp3 轉檔 |
+| `audio/bgm/*.ogg`（`fighting.ogg` 除外） | 待確認 | 待確認 | 由舊作 mp3 轉檔 |
+| `images/characters/*/fight_*.png` | 本組以 GPT 圖像模型生成，參考吳是悅原圖（原作者同意），再後處理（鎖原圖色盤、去背、對齊） | 同吳是悅授權 | 對打動作影格 |
+| `images/maps/fighting/lakeside_bg.png`、`rooftop_bg.png` | 本組以 GPT 圖像模型生成，風格參考封面圖 | 本專題使用 | 對打背景 |
+| `images/maps/fighting/tile_*.png` | 本組自製（Python 程式繪製像素圖塊） | 自製 | 對打地面、浮台、屋頂、吊籃 |
+| `images/effects/fighting/*.png` | 本組自製（Python 程式繪製像素火花） | 自製 | 對打命中／格擋火花 |
+| `audio/bgm/fighting.ogg` | "8-bit Battle Loop"，Wolfgang_（https://opengameart.org/content/8-bit-battle-loop） | CC0 | 對打 BGM，原檔轉存 |
+| `audio/sfx/fight_hit_light.wav`、`fight_guard.wav` | "Punch"，qubodup（https://opengameart.org/content/punch） | CC0 | 由 `qubodupPunch01/02` 剪輯；格擋音另做升調與高通濾波 |
+| `audio/sfx/fight_hit_heavy.wav`、`fight_ko.wav` | "37 hits/punches"，Independent.nu（https://opengameart.org/content/37-hitspunches） | CC0 | 由 `hit08`、`hit05` 剪輯；KO 音另做降調與回音 |
+| `audio/sfx/fight_whoosh.wav`、`fight_jump.wav` | "Swishes Sound Pack"，artisticdude（https://opengameart.org/content/swishes-sound-pack） | CC0 | 由 `swish-7`、`swish-12` 轉檔；跳躍音另做升調 |
+| `audio/sfx/fight_round.wav`、`fight_go.wav` | 本組自製（ffmpeg 正弦波合成） | 自製 | 回合開始／Fight 提示音 |
 | `fonts/cubic_11.ttf` | 俐方體 11 號（Cubic 11） | SIL Open Font License 1.1 | |
 | `fonts/manaspace.ttf` | Manaspace，codeman38 | 免費字型（待確認授權文字） | |

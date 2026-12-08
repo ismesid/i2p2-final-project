@@ -1,0 +1,32 @@
+#pragma once
+
+// 對打專用的素材路徑（只有對打用到，所以不放進共用的 core/AssetPaths.h）
+// 來源與授權登記在 assets/CREDITS.md
+namespace FightingAssets {
+
+// ── 音樂與音效 ──
+inline constexpr const char* BGM = "assets/audio/bgm/fighting.ogg";
+inline constexpr const char* SFX_HIT_LIGHT = "assets/audio/sfx/fight_hit_light.wav";
+inline constexpr const char* SFX_HIT_HEAVY = "assets/audio/sfx/fight_hit_heavy.wav";
+inline constexpr const char* SFX_GUARD = "assets/audio/sfx/fight_guard.wav";
+inline constexpr const char* SFX_KO = "assets/audio/sfx/fight_ko.wav";
+inline constexpr const char* SFX_WHOOSH = "assets/audio/sfx/fight_whoosh.wav";   // 出拳揮動（打中時和命中聲疊在一起）、丟書、射筆
+inline constexpr const char* SFX_JUMP = "assets/audio/sfx/fight_jump.wav";
+inline constexpr const char* SFX_ROUND = "assets/audio/sfx/fight_round.wav";     // 「Round N」
+inline constexpr const char* SFX_GO = "assets/audio/sfx/fight_go.wav";           // 「Fight!」
+
+// ── 地圖（背景：GPT 生成，風格參考封面圖；圖塊：本組自製）──
+inline constexpr const char* BG_LAKESIDE = "assets/images/maps/fighting/lakeside_bg.png";
+inline constexpr const char* BG_ROOFTOP = "assets/images/maps/fighting/rooftop_bg.png";
+inline constexpr const char* TILE_GROUND = "assets/images/maps/fighting/tile_ground.png";
+inline constexpr const char* TILE_GROUND_EDGE = "assets/images/maps/fighting/tile_ground_edge.png";
+inline constexpr const char* TILE_PLANK = "assets/images/maps/fighting/tile_plank.png";
+inline constexpr const char* TILE_ROOF = "assets/images/maps/fighting/tile_roof.png";
+inline constexpr const char* TILE_ROOF_TOP = "assets/images/maps/fighting/tile_roof_top.png";   // 女兒牆（只畫在最上面）
+inline constexpr const char* TILE_GONDOLA = "assets/images/maps/fighting/tile_gondola.png";
+
+// ── 特效（本組自製）：檔名＝前綴＋編號＋.png ──
+inline constexpr const char* SPARK_HIT = "assets/images/effects/fighting/hit_spark_";
+inline constexpr const char* SPARK_GUARD = "assets/images/effects/fighting/guard_spark_";
+
+}  // namespace FightingAssets
