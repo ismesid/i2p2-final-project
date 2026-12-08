@@ -48,6 +48,7 @@ CrownPlayer::CrownPlayer(int playerIndex, CharacterId id, InputManager& input, R
 
 void CrownPlayer::updateControl(double dt) {
     TopDownCharacter::updateControl(dt);   // 方向鍵移動與動畫
+    if (pulled) return;   // 被 Roachy 吸附中完全不能操作（連技能鍵也無效）
 
     // 技能鍵：P1 F／G、P2 ,／.；能不能用（冷卻、暈眩）由 Skill::tryActivate() 判斷
     if (input.wasPressed(playerIndex(), Action::Action1)) skill(BOOST_SLOT)->tryActivate();

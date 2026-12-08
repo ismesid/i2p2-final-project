@@ -5,6 +5,9 @@
 #include "games/crown/CrownHud.h"
 #include "games/crown/CrownMap.h"
 #include "games/crown/CrownPlayer.h"
+#include "games/crown/Dog.h"
+#include "games/crown/FloatingText.h"
+#include "games/crown/ItemBox.h"
 #include "games/crown/SnailShell.h"
 #include "games/crown/TopDownWorld.h"
 #include "games/crown/WoodWall.h"
@@ -14,9 +17,11 @@
 #include <vector>
 
 class GameObject;
+class Random;
 
 // 搶蝸牛殼整場流程：開場倒數 → 遊戲 → 勝利橫幅 → finish() 進結算。
-// 擁有地圖、兩名玩家、蝸牛殼、兩個鏡頭與 HUD；每種互動寫成一個 private 函式。
+// 擁有地圖、兩名玩家、蝸牛殼、兩隻狗、道具箱、木牆、漂浮文字、兩個鏡頭與 HUD；
+// 每種互動寫成一個 private 函式（順序見計畫 002 §3.9）。
 class CrownGame : public MiniGame, public TopDownWorld {
 public:
     explicit CrownGame(Game& game);
@@ -34,6 +39,18 @@ public:
     // 木牆剛放下：若壓到對手，把對手推出去並暈眩（這面牆算已經暈過）
     void onWoodWallPlaced(WoodWall& wall);
 
+    // ---- 狗、道具透過這些公開函式操作世界（M5）----
+    Random& random();
+    // 這塊區域有沒有被擋（地圖牆、地圖外、木牆）：NPC 與道具箱用
+    bool isAreaBlocked(const Rect& area) const;
+    // 狗出現／重生的位置：地圖邊緣隨機點，被擋就重試（最多 20 次），都不行就用殼的出生點
+    Vec2 randomDogSpot();
+    // 狗被碰到：在 pos 周圍 100 px 內隨機放一個隨機效果的道具箱（被擋則找最近的空位）
+    void spawnItemNear(const Vec2& pos);
+    void addItemBox(const Vec2& ground, std::unique_ptr<ItemEffect> effect);
+    // 在某位玩家的 HUD 狀態列短暫顯示圖示（+5 秒、瞬移）
+    void flashHudIcon(const CrownPlayer& player, const char* iconPath);
+
 protected:
     void updateGame(double dt) override;
     void drawGame() override;
@@ -45,6 +62,11 @@ private:
     void updatePlaying(double dt);
     void handleShell();                   // 撿殼與搶殼
     void handleWoodWalls();               // 對手撞到木牆 → 暈眩（每面牆一次）
+    void updateDogTimer(double dt);       // 開局 10 秒後放出兩隻狗
+    void releaseDogs();
+    void handleDogs();                    // 玩家碰到狗 → 狗掉道具箱、消失
+    void handleItems();                   // 玩家撿道具箱 → 效果 apply()、頭上漂浮文字
+    Vec2 findFreeSpot(const Vec2& ground, double w, double h) const;
     void removeDeadObjects();
     void updateHoldTime(double dt);       // 持有秒數累加、勝利判定
     void startWinBanner(int player);
@@ -59,6 +81,9 @@ private:
     std::array<CrownPlayer, 2> players;
     SnailShell snailShell;
     std::vector<std::unique_ptr<WoodWall>> woodWalls;   // unique_ptr：vector 變動時牆的位址不變
+    std::array<Dog, 2> dogs;
+    std::vector<std::unique_ptr<ItemBox>> itemBoxes;
+    std::vector<std::unique_ptr<FloatingText>> floatingTexts;
     std::array<CrownCamera, 2> cameras;
     CrownCamera overviewCamera;
     CrownHud hud;
@@ -71,4 +96,6 @@ private:
     double bannerTimer = 0;       // 勝利橫幅還要顯示幾秒
     int winner = 0;               // 1 或 2
     double elapsed = 0;           // 比賽用時（倒數不算）
+    double dogTimer;              // 狗還要幾秒才出現
+    bool dogsReleased = false;
 };

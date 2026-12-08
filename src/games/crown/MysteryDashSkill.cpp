@@ -8,10 +8,6 @@
 #include <algorithm>
 #include <cmath>
 
-namespace {
-constexpr double PI = 3.14159265358979;
-}
-
 MysteryDashSkill::MysteryDashSkill(CrownPlayer& owner)
     : Skill(owner, CrownConfig::ULT_COOLDOWN, CrownConfig::DASH_ICON), player(owner) {}
 
@@ -67,7 +63,7 @@ void MysteryDashSkill::updateDash(double dt) {
     dashTimer += dt;
     const double t = std::min(dashTimer / CrownConfig::DASH_SECONDS, 1.0);
     // 【新設計】速度曲線 sin(πt)：慢 → 快 → 慢；乘上 π/2 讓 0.5 秒的總位移剛好 300 px
-    const double speed = std::sin(PI * t) * (CrownConfig::DASH_DISTANCE / CrownConfig::DASH_SECONDS) * (PI / 2);
+    const double speed = std::sin(ALLEGRO_PI * t) * (CrownConfig::DASH_DISTANCE / CrownConfig::DASH_SECONDS) * (ALLEGRO_PI / 2);
     double remaining = speed * dt;
 
     // 每 8 px 檢查一次牆，撞到就停（避免一次跳太遠穿牆）
@@ -99,7 +95,7 @@ void MysteryDashSkill::updateReturn(double dt) {
     }
     // 最後 50 px 減速（sin 曲線），其餘以 1500 px/s 直線前進；直接改位置，所以會穿牆
     double factor = 1.0;
-    if (dist < CrownConfig::DASH_RETURN_SLOW_ZONE) factor = std::sin(dist / CrownConfig::DASH_RETURN_SLOW_ZONE * PI / 2);
+    if (dist < CrownConfig::DASH_RETURN_SLOW_ZONE) factor = std::sin(dist / CrownConfig::DASH_RETURN_SLOW_ZONE * ALLEGRO_PI / 2);
     const double move = std::min(factor * CrownConfig::DASH_RETURN_SPEED * dt, dist);
     player.setPosition(player.position() + toOrigin.normalized() * move);
 }

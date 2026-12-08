@@ -4,6 +4,7 @@
 #include "core/Game.h"
 #include "games/crown/CrownConfig.h"
 #include "ui/UiDraw.h"
+#include "utils/Random.h"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -30,12 +31,14 @@ CrownGame::CrownGame(Game& game)
       players{CrownPlayer(1, game.session().p1Char, game.input(), game.resources(), *this, campusMap.playerSpawn(1)),
               CrownPlayer(2, game.session().p2Char, game.input(), game.resources(), *this, campusMap.playerSpawn(2))},
       snailShell(game.resources(), campusMap.shellSpawnPoint()),
+      dogs{Dog(*this, game.resources(), 0), Dog(*this, game.resources(), 1)},
       cameras{CrownCamera(Rect(0, 0, VIEW_WIDTH, Game::SCREEN_H)),
               CrownCamera(Rect(VIEW_WIDTH, 0, VIEW_WIDTH, Game::SCREEN_H))},
       overviewCamera(Rect(0, 0, Game::SCREEN_W, Game::SCREEN_H)),
       hud(game.resources()),
       zoom(CrownConfig::CAMERA_ZOOM),
-      countdownTimer(CrownConfig::COUNTDOWN_SECONDS) {}
+      countdownTimer(CrownConfig::COUNTDOWN_SECONDS),
+      dogTimer(CrownConfig::DOG_FIRST_DELAY) {}
 
 void CrownGame::onEnter() {
     // 搶蝸牛殼的 BGM 在 M6 接上。
@@ -44,9 +47,13 @@ void CrownGame::onEnter() {
 
 bool CrownGame::isBlocked(const Rect& feet, const TopDownCharacter& /*who*/) const {
     // 「牆」= 地圖牆 + 場上所有木牆（放置者自己也會被擋，同舊作）
-    if (campusMap.wallBlocks(feet)) return true;
+    return isAreaBlocked(feet);
+}
+
+bool CrownGame::isAreaBlocked(const Rect& area) const {
+    if (campusMap.wallBlocks(area)) return true;
     for (const auto& wall : woodWalls) {
-        if (wall->isAlive() && wall->box().overlaps(feet)) return true;
+        if (wall->isAlive() && wall->box().overlaps(area)) return true;
     }
     return false;
 }
@@ -71,6 +78,54 @@ void CrownGame::onWoodWallPlaced(WoodWall& wall) {
     opponent.resolveStuck();
     opponent.stun(CrownConfig::WALL_STUN_SECONDS);
     wall.markStunnedOpponent();
+}
+
+Random& CrownGame::random() { return game.random(); }
+
+Vec2 CrownGame::randomDogSpot() {
+    const Rect probe(0, 0, CrownConfig::DOG_FEET_W, CrownConfig::DOG_FEET_H);
+    for (int i = 0; i < CrownConfig::EDGE_TRIES; ++i) {
+        const Vec2 spot = campusMap.randomEdgePoint(random());
+        if (!isAreaBlocked(Rect(spot.x - probe.w / 2, spot.y - probe.h, probe.w, probe.h))) return spot;
+    }
+    return campusMap.shellSpawnPoint();   // 20 次都被擋（幾乎不會發生）：中央草地一定能站
+}
+
+void CrownGame::spawnItemNear(const Vec2& pos) {
+    // 狗周圍 100 px 內的隨機一點（角度、距離都隨機）
+    const double angle = random().real(0, 2 * ALLEGRO_PI);
+    const double radius = random().real(0, CrownConfig::ITEM_SPAWN_RADIUS);
+    const Vec2 target = pos + Vec2(std::cos(angle), std::sin(angle)) * radius;
+    addItemBox(target, ItemEffect::createRandom(random()));
+}
+
+void CrownGame::addItemBox(const Vec2& ground, std::unique_ptr<ItemEffect> effect) {
+    if (!effect) return;
+    ALLEGRO_BITMAP* image = game.resources().bitmap(CrownConfig::ITEM_BOX_IMAGE);
+    const double w = al_get_bitmap_width(image) * CrownConfig::ITEM_BOX_DRAW_SCALE;
+    const double h = al_get_bitmap_height(image) * CrownConfig::ITEM_BOX_DRAW_SCALE;
+    // 落點被牆擋住（例如掉進湖裡或牆裡）→ 找最近的空位，玩家才撿得到
+    itemBoxes.push_back(std::make_unique<ItemBox>(image, findFreeSpot(ground, w, h), std::move(effect)));
+}
+
+Vec2 CrownGame::findFreeSpot(const Vec2& ground, double w, double h) const {
+    // 和玩家卡牆保險同樣的找法：距離 8、16、… 往外一圈一圈找 8 個方向
+    auto areaAt = [w, h](const Vec2& p) { return Rect(p.x - w / 2, p.y - h, w, h); };
+    if (!isAreaBlocked(areaAt(ground))) return ground;
+    const Vec2 directions[8] = {Vec2(1, 0), Vec2(-1, 0), Vec2(0, -1), Vec2(0, 1),
+                                Vec2(1, -1).normalized(), Vec2(-1, -1).normalized(),
+                                Vec2(1, 1).normalized(), Vec2(-1, 1).normalized()};
+    for (int d = CrownConfig::UNSTUCK_STEP; d <= CrownConfig::UNSTUCK_DISTANCE; d += CrownConfig::UNSTUCK_STEP) {
+        for (const Vec2& dir : directions) {
+            const Vec2 candidate = ground + dir * d;
+            if (!isAreaBlocked(areaAt(candidate))) return candidate;
+        }
+    }
+    return ground;
+}
+
+void CrownGame::flashHudIcon(const CrownPlayer& player, const char* iconPath) {
+    hud.flashIcon(player.playerIndex(), iconPath);
 }
 
 void CrownGame::applyDebugOption(const std::string& key, const std::string& value) {
@@ -98,6 +153,30 @@ void CrownGame::applyDebugOption(const std::string& key, const std::string& valu
     } else if (key == "holder") {
         // holder=1|2：開局殼直接給該玩家（同撿起，不啟動搶奪冷卻）
         if (value == "1" || value == "2") snailShell.giveTo(players[value == "1" ? 0 : 1]);
+    } else if (key == "dogdelay") {
+        double seconds;
+        if ((input >> seconds) && (input >> std::ws).eof() && std::isfinite(seconds) && seconds >= 0) {
+            dogTimer = seconds;
+        }
+    } else if (key == "dogpos") {
+        // dogpos=<0|1>,<x>,<y>：第 i 隻狗立刻出現在指定位置
+        int index;
+        Vec2 point;
+        char comma1, comma2;
+        if ((input >> index >> comma1 >> point.x >> comma2 >> point.y) && comma1 == ',' && comma2 == ',' &&
+            (input >> std::ws).eof() && (index == 0 || index == 1) && std::isfinite(point.x) &&
+            std::isfinite(point.y)) {
+            dogs[index].appearAt(point);
+        }
+    } else if (key == "spawnitem") {
+        // spawnitem=<0-5>@<x>,<y>：放一個指定效果的道具箱（可重複）
+        int type;
+        Vec2 point;
+        char at, comma;
+        if ((input >> type >> at >> point.x >> comma >> point.y) && at == '@' && comma == ',' &&
+            (input >> std::ws).eof() && std::isfinite(point.x) && std::isfinite(point.y)) {
+            addItemBox(point, ItemEffect::create(type));
+        }
     } else if (key == "p1time" || key == "p2time") {
         double seconds;
         if ((input >> seconds) && (input >> std::ws).eof() && std::isfinite(seconds) && seconds >= 0) {
@@ -135,9 +214,16 @@ void CrownGame::updatePlaying(double dt) {
 
     // 順序見計畫 002 §3.9：玩家 → 物件 → 互動 → 卡牆保險 → 持有秒數與勝負
     for (CrownPlayer& player : players) player.update(dt);   // 含技能（加速、大招）
+    updateDogTimer(dt);
+    for (Dog& dog : dogs) dog.update(dt);
+    for (auto& box : itemBoxes) box->update(dt);
     for (auto& wall : woodWalls) wall->update(dt);
+    for (auto& text : floatingTexts) text->update(dt);
+    hud.update(dt);
     handleShell();
     handleWoodWalls();
+    handleDogs();
+    handleItems();
     for (CrownPlayer& player : players) player.resolveStuck();
     snailShell.update(dt);
     updateHoldTime(dt);
@@ -184,11 +270,74 @@ void CrownGame::handleWoodWalls() {
     }
 }
 
+void CrownGame::updateDogTimer(double dt) {
+    if (dogsReleased) return;
+    dogTimer -= dt;
+    if (dogTimer <= 0) releaseDogs();
+}
+
+void CrownGame::releaseDogs() {
+    dogsReleased = true;
+    // Dog1 在地圖邊緣隨機點；Dog2 在 Dog1 對地圖中心的點對稱位置（被擋則另取邊緣點）。
+    // 已經用 --set dogpos= 放出來的狗不重放。
+    if (!dogs[0].hasAppeared()) dogs[0].appearAt(randomDogSpot());
+    if (!dogs[1].hasAppeared()) {
+        const Vec2 center = campusMap.worldBounds().center();
+        const Vec2 mirror = center * 2 - dogs[0].position();
+        const Rect area(mirror.x - CrownConfig::DOG_FEET_W / 2, mirror.y - CrownConfig::DOG_FEET_H,
+                        CrownConfig::DOG_FEET_W, CrownConfig::DOG_FEET_H);
+        dogs[1].appearAt(isAreaBlocked(area) ? randomDogSpot() : mirror);
+    }
+}
+
+void CrownGame::handleDogs() {
+    // 狗的腳底框碰到任一玩家的腳底框 → 狗掉道具箱並消失（一次只算一個人）
+    for (Dog& dog : dogs) {
+        if (!dog.isPresent()) continue;
+        for (CrownPlayer& player : players) {
+            if (dog.feetRect().overlaps(player.feetRect())) {
+                dog.onTouchPlayer(player);
+                break;
+            }
+        }
+    }
+}
+
+void CrownGame::handleItems() {
+    for (auto& box : itemBoxes) {
+        if (!box->isAlive() || !box->canPickUp()) continue;
+        // 腳底距離 < 40 px 就撿起；兩人都在範圍內 → 比較近的人撿到（同蝸牛殼）
+        CrownPlayer* picker = nullptr;
+        double best = CrownConfig::ITEM_PICKUP_RANGE;
+        for (CrownPlayer& player : players) {
+            const double d = distance(player.position(), box->position());
+            if (d < best) {
+                picker = &player;
+                best = d;
+            }
+        }
+        if (!picker) continue;
+
+        box->kill();
+        std::unique_ptr<ItemEffect> effect = box->takeEffect();
+        if (!effect) continue;
+        // 多型：不管是哪一種道具，都只呼叫 apply()
+        effect->apply(*picker, opponentOf(*picker), *this);
+
+        // 頭上漂浮效果名稱：好事綠字、壞事紅字（瞬移後 picker 已經在新位置）
+        const ALLEGRO_COLOR color = effect->isGood() ? al_map_rgb(120, 255, 140) : al_map_rgb(255, 110, 100);
+        const Vec2 start(picker->position().x, picker->headTopY() - CrownConfig::FLOAT_TEXT_LIFT);
+        ALLEGRO_FONT* font = game.resources().font(AssetPaths::FONT_CHINESE, 24);
+        floatingTexts.push_back(std::make_unique<FloatingText>(font, effect->name(), start, color));
+    }
+}
+
 void CrownGame::removeDeadObjects() {
-    // 被 kill() 的木牆（時間到或提早收回）在這一幀最後才移除
-    woodWalls.erase(std::remove_if(woodWalls.begin(), woodWalls.end(),
-                                   [](const std::unique_ptr<WoodWall>& wall) { return !wall->isAlive(); }),
-                    woodWalls.end());
+    // 被 kill() 的物件（木牆時間到或收回、道具箱被撿、文字淡出）在這一幀最後才移除
+    auto dead = [](const auto& object) { return !object->isAlive(); };
+    woodWalls.erase(std::remove_if(woodWalls.begin(), woodWalls.end(), dead), woodWalls.end());
+    itemBoxes.erase(std::remove_if(itemBoxes.begin(), itemBoxes.end(), dead), itemBoxes.end());
+    floatingTexts.erase(std::remove_if(floatingTexts.begin(), floatingTexts.end(), dead), floatingTexts.end());
 }
 
 void CrownGame::updateHoldTime(double dt) {
@@ -228,6 +377,10 @@ void CrownGame::finishGame() {
 std::vector<GameObject*> CrownGame::buildDrawOrder(int viewer) {
     std::vector<GameObject*> order;
     for (auto& wall : woodWalls) order.push_back(wall.get());
+    for (auto& box : itemBoxes) order.push_back(box.get());
+    for (Dog& dog : dogs) {
+        if (dog.isPresent()) order.push_back(&dog);
+    }
 
     // Bob 隱形（004 §3.3）：隱形那半秒，自己這側畫成半透明、對手那側整組不畫
     // （角色、P 標記、暈眩星星、頭上的殼都跟著角色一起處理）。全圖除錯（viewer 0）兩人都畫。
@@ -249,13 +402,6 @@ std::vector<GameObject*> CrownGame::buildDrawOrder(int viewer) {
 void CrownGame::drawWorld(int viewer) {
     campusMap.drawGround();
 
-    // 技能自己的畫面（Roachy 範圍圈、Mystery 原點標記）是畫在地上的，所以在地標與角色之前畫
-    for (CrownPlayer& player : players) {
-        for (int slot = 0; slot < Character::SKILL_SLOTS; ++slot) {
-            if (Skill* s = player.skill(slot)) s->draw();
-        }
-    }
-
     // 地標已按接地線排好；物件 sortY 在接地線上方（y 較小）就先畫，讓地標蓋住它
     const std::vector<GameObject*> drawOrder = buildDrawOrder(viewer);
     std::size_t next = 0;
@@ -265,6 +411,15 @@ void CrownGame::drawWorld(int viewer) {
     }
     while (next < drawOrder.size()) drawOrder[next++]->draw();
 
+    // 技能自己的畫面（Roachy 範圍圈、Mystery 原點標記）畫在所有世界物件之上，
+    // 不會被圍欄、樹等地標蓋住（M4 試玩回饋）
+    for (CrownPlayer& player : players) {
+        for (int slot = 0; slot < Character::SKILL_SLOTS; ++slot) {
+            if (Skill* s = player.skill(slot)) s->draw();
+        }
+    }
+    for (auto& text : floatingTexts) text->draw();
+
     if (!game.isDebugDraw()) return;
 
     campusMap.drawDebug();
@@ -273,6 +428,15 @@ void CrownGame::drawWorld(int viewer) {
         al_draw_rectangle(box.x, box.y, box.right(), box.bottom(), al_map_rgb(60, 255, 120), 3);
     }
     ALLEGRO_FONT* font = game.resources().font(AssetPaths::FONT_NUMBER, 16);
+    for (const Dog& dog : dogs) {          // 狗的腳底框（橘框）與座標
+        if (!dog.isPresent()) continue;
+        const Rect feet = dog.feetRect();
+        al_draw_rectangle(feet.x, feet.y, feet.right(), feet.bottom(), al_map_rgb(255, 160, 40), 3);
+        char coordinate[48];
+        std::snprintf(coordinate, sizeof(coordinate), "dog(%.0f,%.0f)", dog.position().x, dog.position().y);
+        UiDraw::outlinedText(font, al_map_rgb(255, 200, 90), al_map_rgb(20, 20, 20), dog.position().x,
+                             dog.position().y + 4, ALLEGRO_ALIGN_CENTRE, coordinate, 1);
+    }
     for (const CrownPlayer& player : players) {
         Rect feet = player.feetRect();
         al_draw_rectangle(feet.x, feet.y, feet.right(), feet.bottom(), al_map_rgb(255, 75, 75), 3);
@@ -310,7 +474,9 @@ void CrownGame::drawGame() {
         for (std::size_t i = 0; i < players.size(); ++i) {
             // 鏡頭對準角色圖片中心（腳底往上一點），還原舊版的構圖
             const Vec2 target = players[i].position() - Vec2(0, CrownConfig::CAMERA_TARGET_LIFT);
-            cameras[i].apply(target, world, zoom);
+            // 視野縮小（Blind）：只把中招那一側的鏡頭放大 2 倍，看得到的範圍變小；HUD 之後另外畫，大小不變
+            const double viewZoom = players[i].hasEffect(StatusType::Blind) ? zoom * CrownConfig::BLIND_ZOOM : zoom;
+            cameras[i].apply(target, world, viewZoom);
             drawWorld(players[i].playerIndex());
         }
     }

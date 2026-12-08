@@ -2,6 +2,7 @@
 
 #include "core/ResourceManager.h"
 #include "games/crown/CrownConfig.h"
+#include "utils/Random.h"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -199,6 +200,17 @@ bool CrownMap::wallBlocks(const Rect& feet) const {
 const Rect& CrownMap::worldBounds() const { return world; }
 Vec2 CrownMap::playerSpawn(int playerIndex) const { return playerSpawns[playerIndex - 1]; }
 Vec2 CrownMap::shellSpawnPoint() const { return shellSpawn; }
+
+Vec2 CrownMap::randomEdgePoint(Random& random) const {
+    // 先選上、下、左、右哪一條邊，再在那條邊上隨機取位置
+    const Rect inner = world.inflated(-CrownConfig::EDGE_INSET);
+    switch (random.range(0, 3)) {
+    case 0: return Vec2(random.real(inner.x, inner.right()), inner.y);
+    case 1: return Vec2(random.real(inner.x, inner.right()), inner.bottom());
+    case 2: return Vec2(inner.x, random.real(inner.y, inner.bottom()));
+    default: return Vec2(inner.right(), random.real(inner.y, inner.bottom()));
+    }
+}
 const std::vector<CrownMap::MapImage>& CrownMap::props() const { return propImages; }
 
 void CrownMap::drawGround() const {

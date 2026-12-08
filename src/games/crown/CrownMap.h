@@ -9,6 +9,7 @@
 #include <vector>
 
 struct ALLEGRO_BITMAP;
+class Random;
 class ResourceManager;
 
 // 校園地圖：一張草地底圖，上面疊屋頂、湖、小屋、禮堂等地標。
@@ -32,6 +33,8 @@ public:
     const Rect& worldBounds() const;
     Vec2 playerSpawn(int playerIndex) const;
     Vec2 shellSpawnPoint() const;
+    // 世界外框往內 80 px 的四條邊上隨機取一點（狗出現、重生用；有沒有被擋由呼叫者檢查）
+    Vec2 randomEdgePoint(Random& random) const;
     // 依接地線由上到下排好的地標，讓遊戲和玩家交錯繪製
     const std::vector<MapImage>& props() const;
 

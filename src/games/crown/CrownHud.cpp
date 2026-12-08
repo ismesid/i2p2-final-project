@@ -28,6 +28,9 @@ constexpr double SHELL_BLINK_PERIOD = 0.6;   // 持殼小圖示每 0.6 秒閃一
 constexpr float SKILL_ICON_SIZE = 52;
 constexpr float SKILL_ICON_GAP = 10;
 constexpr float SKILL_ICON_Y = PANEL_Y + PANEL_H + 8;
+constexpr float STATUS_ICON_SIZE = 36;
+constexpr float STATUS_ICON_GAP = 6;
+constexpr float STATUS_ICON_Y = SKILL_ICON_Y + SKILL_ICON_SIZE + 10;
 constexpr float COUNTDOWN_Y_RATIO = 0.3f;     // 倒數大字放在畫面上方約 1/3，不蓋住開局中央的殼
 
 ALLEGRO_COLOR playerColor(int playerIndex) {
@@ -37,6 +40,18 @@ ALLEGRO_COLOR playerColor(int playerIndex) {
 
 CrownHud::CrownHud(ResourceManager& resources) : resources(resources), skillIcon(SKILL_ICON_SIZE) {}
 
+void CrownHud::update(double dt) {
+    for (std::vector<Flash>& list : flashes) {
+        for (Flash& flash : list) flash.remaining -= dt;
+        list.erase(std::remove_if(list.begin(), list.end(), [](const Flash& f) { return f.remaining <= 0; }),
+                   list.end());
+    }
+}
+
+void CrownHud::flashIcon(int playerIndex, const char* iconPath) {
+    flashes[playerIndex - 1].push_back(Flash{iconPath, CrownConfig::HUD_FLASH_SECONDS});
+}
+
 void CrownHud::drawPlayerPanels(std::array<CrownPlayer, 2>& players, double elapsed) {
     const float p1X = PANEL_MARGIN;
     const float p2X = Game::SCREEN_W - PANEL_MARGIN - PANEL_W;
@@ -45,6 +60,49 @@ void CrownHud::drawPlayerPanels(std::array<CrownPlayer, 2>& players, double elap
     // 技能圖示：P1 靠左、P2 靠右（各自貼齊自己面板的外側）
     drawSkillIcons(players[0], p1X);
     drawSkillIcons(players[1], p2X + PANEL_W - (SKILL_ICON_SIZE * 2 + SKILL_ICON_GAP));
+    // 狀態圖示列在技能圖示下面：P1 從左往右排、P2 從右往左排
+    drawStatusIcons(players[0], p1X, true);
+    drawStatusIcons(players[1], p2X + PANEL_W - STATUS_ICON_SIZE, false);
+}
+
+void CrownHud::drawStatusIcons(const CrownPlayer& player, float x, bool growRight) {
+    // 依序列出身上的狀態（剩餘秒數 > 0 才顯示）
+    struct Status {
+        const char* icon;
+        double seconds;
+    };
+    const Status statuses[] = {
+        {AssetPaths::ICON_DIZZY, player.stunRemaining()},
+        {CrownConfig::BOOST_ICON, player.effectRemaining(StatusType::SpeedUp)},
+        {CrownConfig::ICON_SLOW, player.effectRemaining(StatusType::SlowDown)},
+        {CrownConfig::ICON_BLIND, player.effectRemaining(StatusType::Blind)},
+        {CrownConfig::BOB_ICON, player.effectRemaining(StatusType::Invisible)},
+    };
+    const float step = (STATUS_ICON_SIZE + STATUS_ICON_GAP) * (growRight ? 1 : -1);
+    for (const Status& status : statuses) {
+        if (status.seconds <= 0) continue;
+        drawStatusIcon(status.icon, x, status.seconds, true);
+        x += step;
+    }
+    // +5 秒、瞬移：一次性的效果，只閃 1.5 秒、不顯示秒數
+    for (const Flash& flash : flashes[player.playerIndex() - 1]) {
+        drawStatusIcon(flash.iconPath, x, flash.remaining, false);
+        x += step;
+    }
+}
+
+void CrownHud::drawStatusIcon(const char* iconPath, float x, double seconds, bool showSeconds) {
+    const float s = STATUS_ICON_SIZE;
+    UiDraw::panel(x, STATUS_ICON_Y, s, s, al_premul_rgba(20, 16, 24, 200), al_map_rgb(200, 190, 175));
+    UiDraw::fitImage(resources.bitmap(iconPath), x + s / 2, STATUS_ICON_Y + s / 2, s - 6, s - 6,
+                     al_map_rgb(255, 255, 255));
+    if (!showSeconds) return;
+    // 剩餘秒數（一位小數）寫在圖示正下方
+    char text[16];
+    std::snprintf(text, sizeof(text), "%.1f", seconds);
+    ALLEGRO_FONT* font = resources.font(AssetPaths::FONT_NUMBER, 16);
+    UiDraw::outlinedText(font, al_map_rgb(255, 255, 255), al_map_rgb(15, 10, 20), x + s / 2,
+                         STATUS_ICON_Y + s + 1, ALLEGRO_ALIGN_CENTRE, text, 2);
 }
 
 void CrownHud::drawSkillIcons(CrownPlayer& player, float x) {

@@ -90,4 +90,53 @@ struct CrownConfig {
     static constexpr double DASH_RETURN_SPEED = 1500;
     static constexpr double DASH_RETURN_SLOW_ZONE = 50;  // 最後 50 px 減速
     static constexpr double DASH_ARRIVE_DISTANCE = 10;   // 距離原點 10 px 內就算到達
+
+    // ---- 流浪狗（M5，舊作 Dog.ts）----
+    static constexpr const char* DOG1_FRAME_FORMAT = "assets/images/characters/dog_1/run_%d.png";
+    static constexpr const char* DOG2_FRAME_FORMAT = "assets/images/characters/dog_2/run_%d.png";
+    static constexpr int DOG_FRAME_COUNT = 5;
+    static constexpr double DOG_ANIMATION_FPS = 10;
+    static constexpr double DOG_FIRST_DELAY = 10;        // 開局幾秒後狗出現（--set dogdelay= 可改）
+    static constexpr double DOG_SPEED = 150;
+    static constexpr double DOG_TURN_SECONDS = 10;       // 每 10 秒隨機換方向
+    static constexpr double DOG_RESPAWN_SECONDS = 5;     // 被碰到後消失多久再重生
+    static constexpr double DOG_FEET_W = 70;             // 狗的腳底框 70×30
+    static constexpr double DOG_FEET_H = 30;
+    static constexpr int DOG_STUCK_LIMIT = 4;            // 連續卡住 4 次 → 在邊緣重生
+    static constexpr double EDGE_INSET = 80;             // 邊緣隨機點：世界外框向內 80 px
+    static constexpr int EDGE_TRIES = 20;                // 邊緣點被擋就重試，最多 20 次
+
+    // NPC 撞牆換方向（狗與舍監共用，WanderingNpc）
+    static constexpr int NPC_TURN_TRIES = 12;            // 試 12 個隨機方向
+    static constexpr double NPC_CHECK_NEAR = 24;         // 前方 24 px 與 90 px 都能站才算可走
+    static constexpr double NPC_CHECK_FAR = 90;
+
+    // ---- 道具箱與六種道具（M5，舊作 Item.ts）----
+    static constexpr const char* ITEM_BOX_IMAGE = "assets/images/objects/item_box.png";
+    static constexpr double ITEM_BOX_DRAW_SCALE = 1.2;   // 原圖 40×36，畫大一點比較好認
+    static constexpr double ITEM_SPAWN_RADIUS = 100;     // 掉在狗周圍 100 px 內
+    static constexpr double ITEM_ARM_SECONDS = 0.5;      // 出現 0.5 秒後才能撿
+    static constexpr double ITEM_PICKUP_RANGE = 40;      // 玩家腳底距離 < 40 px 就撿起
+    static constexpr int ITEM_TYPE_COUNT = 6;
+
+    static constexpr double BLIND_SECONDS = 3;           // 對手視野縮小
+    static constexpr double BLIND_ZOOM = 2;              // 中招那一側的鏡頭倍率 ×2
+    static constexpr double ITEM_SPEED_SECONDS = 5;
+    static constexpr double ITEM_SPEED_MULTIPLIER = 1.5;
+    static constexpr double ITEM_SLOW_SECONDS = 5;
+    static constexpr double ITEM_SLOW_DIVISOR = 1.5;     // 速度 ÷1.5
+    static constexpr double ITEM_STUN_SECONDS = 1.5;
+    static constexpr double ITEM_TIME_BONUS = 5;         // 持有秒數 +5
+
+    // ---- 頭上漂浮文字與 HUD 狀態列 ----
+    static constexpr double FLOAT_TEXT_SECONDS = 1.2;
+    static constexpr double FLOAT_TEXT_RISE = 40;        // 1.2 秒內往上飄 40 px
+    static constexpr double FLOAT_TEXT_LIFT = 75;        // 從頭頂往上多高開始顯示（P1／P2 標記上方）
+    static constexpr double HUD_FLASH_SECONDS = 1.5;     // +5 秒／瞬移的短暫圖示
+
+    static constexpr const char* ICON_BLIND = "assets/images/ui/icons/effect_blind.png";
+    static constexpr const char* ICON_SLOW = "assets/images/ui/icons/effect_slow.png";
+    static constexpr const char* ICON_TIME = "assets/images/ui/icons/effect_time_plus.png";
+    static constexpr const char* ICON_TELEPORT = "assets/images/ui/icons/effect_teleport.png";
+    // 加速與暈眩沿用 BOOST_ICON、AssetPaths::ICON_DIZZY；隱形沿用 Bob 的大招圖 BOB_ICON
 };
