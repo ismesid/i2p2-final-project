@@ -73,6 +73,7 @@ private:
     int guardian = 0;            // 這場的守護者（站右側），0 = 照預設出生點
     FightingHud hud;
     std::unique_ptr<PlatformCharacter> players[2];
+    std::unique_ptr<FighterSprites> sprites[2];   // 角色圖片：整場只載入一次，每回合重建角色時借給新角色
     std::vector<std::unique_ptr<Projectile>> projectiles;
 
     RoundState state = RoundState::MapSelect;

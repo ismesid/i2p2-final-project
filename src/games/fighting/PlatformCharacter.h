@@ -1,6 +1,7 @@
 #pragma once
 
 #include "entities/Character.h"
+#include "games/fighting/FighterSprites.h"
 #include "games/fighting/FightingConfig.h"
 #include "games/fighting/FightingMap.h"
 #include "utils/Rect.h"
@@ -30,6 +31,8 @@ public:
     void placeAt(const Vec2& spawn);
     // 裝上 H 技能（存一份指標給 HUD 讀冷卻）
     void installSkill(std::unique_ptr<Skill> skill);
+    // 角色圖片（由 FightingGame 每場載入一次，所有回合共用；這裡只借用指標）
+    void setSprites(const FighterSprites* sprites);
 
     // false = 忽略玩家輸入（回合開始倒數、勝負已定時），物理照常
     void setControlEnabled(bool enabled);
@@ -95,6 +98,8 @@ private:
     void moveAndCollide(double dt);
     bool isActing() const;                    // 出招、受擊硬直、格擋硬直、強制位移中，不能自由行動
     void drawAttack() const;
+    FighterAction currentAction(int& index) const;   // 現在演哪個動作、第幾格
+    void drawSprite(ALLEGRO_BITMAP* bmp, double centerX, ALLEGRO_COLOR tint) const;
 
     InputManager& input;
     const FightingMap& map;
@@ -137,4 +142,10 @@ private:
     double flashTimer = 0;
     bool jumpEvent = false;
     bool swingEvent = false;
+
+    // 動畫
+    const FighterSprites* sprites = nullptr;
+    double animTime = 0;                      // 循環動作（待機、走路）用的累計時間
+    double skillAnimTimer = 0;                // 技能動畫剩餘時間
+    double skillAnimTotal = 1;
 };

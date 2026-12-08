@@ -117,6 +117,10 @@ void FightingGame::startRound() {
     const GameSession& s = game.session();
     players[0] = std::make_unique<PlatformCharacter>(1, s.p1Char, game.input(), map, *this);
     players[1] = std::make_unique<PlatformCharacter>(2, s.p2Char, game.input(), map, *this);
+    for (int i = 0; i < 2; ++i) {
+        if (!sprites[i]) sprites[i] = std::make_unique<FighterSprites>(game.resources(), players[i]->characterId());
+        players[i]->setSprites(sprites[i].get());
+    }
     if (guardian != 0) {
         // 守護者站右側（宿舍頂樓右邊是高處，是故事設定的守護者優勢）
         int g = guardian - 1;

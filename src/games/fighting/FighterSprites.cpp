@@ -1,0 +1,51 @@
+#include "games/fighting/FighterSprites.h"
+
+#include "core/ResourceManager.h"
+#include "games/fighting/FightingConfig.h"
+
+#include <algorithm>
+#include <string>
+
+namespace {
+// 每個動作對應的檔名（不含編號）
+const char* const ACTION_NAMES[] = {"fight_idle", "walk_right", "fight_jump", "fight_fall", "fight_light",
+                                    "fight_heavy", "fight_hit", "fight_guard", "fight_skill", "fight_ko"};
+const int MAX_FRAMES = 8;
+}  // namespace
+
+FighterSprites::FighterSprites(ResourceManager& res, CharacterId id) {
+    const std::string folder = "assets/images/characters/" + CharacterInfo::get(id).key() + "/";
+
+    for (int a = 0; a < static_cast<int>(FighterAction::Count); ++a) {
+        // 從 _0 開始一張一張找，找不到就停（先檢查檔案存在，避免載入失敗拿到洋紅色方塊）
+        for (int n = 0; n < MAX_FRAMES; ++n) {
+            std::string path = folder + ACTION_NAMES[a] + "_" + std::to_string(n) + ".png";
+            if (!al_filename_exists(path.c_str())) break;
+            frames[a].push_back(res.bitmap(path));
+        }
+    }
+
+    // 缺圖的動作：退回走路第 0 格
+    ALLEGRO_BITMAP* fallback = frames[static_cast<int>(FighterAction::Walk)].empty()
+                                   ? nullptr
+                                   : frames[static_cast<int>(FighterAction::Walk)][0];
+    for (auto& list : frames) {
+        if (list.empty() && fallback) list.push_back(fallback);
+    }
+
+    // 縮放：以走路圖的高度為準（原圖高度不同：Student／Roachy 169、Mystery 155、Bob 137）
+    if (fallback) drawScale = FightingConfig::SPRITE_HEIGHT / al_get_bitmap_height(fallback);
+}
+
+ALLEGRO_BITMAP* FighterSprites::frame(FighterAction action, int index) const {
+    const auto& list = frames[static_cast<int>(action)];
+    if (list.empty()) return nullptr;
+    index = std::clamp(index, 0, static_cast<int>(list.size()) - 1);
+    return list[index];
+}
+
+int FighterSprites::frameCount(FighterAction action) const {
+    return static_cast<int>(frames[static_cast<int>(action)].size());
+}
+
+double FighterSprites::scale() const { return drawScale; }
