@@ -1,56 +1,48 @@
-# HANDOFF.md — 開發 session 交接
+# HANDOFF.md — Claude Session 交接
 
-最後更新：2026-11-22（台北時間）。組員 A 是 Linda。用繁體中文溝通與寫程式註解。
+> 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
+> 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-## 接手位置與規則
+最後更新：2026-12-08 15:15（session 2，因 token 額度即將用完而交接；18:20 重置後繼續）
 
-- 搶蝸牛殼工作目錄是 `C:\Users\User\Documents\NTHU GRADE 3\I2P2\final_project_crown`，分支 `plan/001-002-core-and-crown`。相鄰的 `final_project` 是 `main` 工作目錄，Crown 的程式修改在工作分支進行。
-- 先在工作分支讀 `AGENTS.md`、`docs/rules/project_rule.md`、`Plan.md` 和 `docs/workflow.md`。依當前工作，再讀 001、002、004、005 計畫、proposal §2、§4–§6、`docs/design/crown.md`、`docs/design/fighting.md` 和 `assets/README.md`。開始開發前確認 Git 狀態並同步最新 `main`。
-- 只用 Allegro 5 和 C++17，採易於 Demo 解釋的 OOP。新功能依「討論 → 計畫 → 獨立 AI 審查 → 組員核准 → 實作」進行。隊友的 PR 由 Linda 審查並合併。
-- 舊作在 `../final_project/reference/crown-cocos/`，唯讀參考規則與場景資料，以 C++ 重寫。素材用 main 的 `assets/`，由 Linda 維護 CREDITS。
+## 目前正在進行：搶蝸牛殼自主實作循環
+- **授權（組員 A 2026-12-08）**：搶蝸牛殼（計畫 005 + 002 M3–M6）由 Claude 連續實作：實作子代理 → **新的**獨立審查子代理（依 `docs/templates/review_template.md`，結果附在計畫檔文末並 commit）→ 有 🔴 就修再重審（3 輪未過問組員 A）→ 通過就直接做下一個里程碑。**不用每個里程碑停下試玩**；只有重大設計改變（偏離已核准計畫／proposal、砍功能、改 `Character`/`Skill` 等共用介面）才停下問。每階段在對話簡短回報。見記憶 `autonomous-crown-loop`。
+- worktree：`C:/Users/User/Documents/NTHU GRADE 3/I2P2/final_project_crown`，分支 `plan/001-002-core-and-crown`（每個里程碑都已 commit + push）。
+- 進度：
+  | 里程碑 | commit | 審查 |
+  |---|---|---|
+  | 005 校園地圖（M2 增補） | `c4e9381` | 通過（`aea3976`），🟡 已在 M3 修 |
+  | M3 搶殼／計時／勝負／倒數／HUD | `f9a2857` | 通過（`58fd709`），🟡 已在 M4 修 |
+  | M4 加速＋四大招＋`src/ui/CooldownIcon`（★共用元件） | `173bf3a` | 通過（`3df5984`），🟡 在 M5 修 |
+  | M5 狗＋6 道具＋狀態圖示 | `db2d64c` | 通過（`d1cac71`），🟡 在 M6 修 |
+  | M6 舍監＋跳下高台＋BGM/音效＋收尾 | **實作子代理執行中**（若中斷：看分支有無 `feat: M6` commit，沒有就重開；先修 002 文末 M5 審查 🟡） | — |
 
-## Git 與實作狀態
+## 下一步
+1. 確認 M4 審查結果（002 文末）。有 🔴 → 開實作子代理修 → 新審查子代理重審。
+2. 開 M5 實作子代理（prompt 格式同前：工作目錄、讀 AGENTS/HANDOFF(worktree 內 Codex 版)/002 全文、0 warning、跑 002 §5 [M5] 截圖並 Read PNG、勾選與更新文件、commit+push、不開 PR、回報試玩清單）。**M5 開頭先修**：
+   - M4 審查的 🟡（若有）。
+   - Roachy 範圍圈（及 Mystery 原點標記）改畫在最上層，不被圍欄等地標蓋住（Claude 已決定）。
+   - 冷卻秒數「6」與按鍵提示「G」字型易混淆 → 調整（例如按鍵提示改小字/不同顏色或位置）。
+   - 開局中央附近有紅色小「]」符號（M4 前就存在），查原因並修。
+3. M5 審查 → M6 實作 → M6 審查 → 全部完成後：`git merge main` 進分支（main 有 `f87b94c`、`ecba916` 兩個文件 commit）、開 PR 到 main（標註 ★ `src/ui/CooldownIcon`），附**完整試玩清單**給組員 A 一次實機測完。
 
-| 項目 | 目前狀態 |
+## 其他狀態
+- Proposal 12/7 已繳交，存為 `docs/proposal/proposal_submitted.pdf`。之後改 proposal 功能要先寫信問助教。
+- 對打：見下方「對打自主實作循環」（另一個 session 負責，兩邊互不干擾）。
+- 組員 B 自 11/22 後沒有新進度（織圍巾程式、大廳/設定計畫都還沒開始）；半成品影片 12/14 截止；對打 F1 已完成，預計 12/12 前 merge 到 main。
+
+---
+
+## 對打自主實作循環（另一個 Claude session，2026-12-08 更新）
+- **授權（組員 A 2026-12-08）**：對打 003 F1→F2、006 F3、007 美術音效由 AI 自主連續做；每個里程碑自行截圖驗證動畫／打擊／手感＋獨立 AI 程式審查後直接進下一個；只有重大設計修改才停下問；每階段在對話框簡短回報。**不碰** `../final_project_crown` 與 `plan/001-002-core-and-crown`。
+- worktree：`C:/Users/User/Documents/NTHU GRADE 3/I2P2/final_project_fighting`，目前分支 `plan/006-fighting-characters-maps`。
+- 編譯／截圖（Git Bash）：先 `export PATH="/c/msys64/ucrt64/bin:$PATH"`，再 `mingw32-make`；`./build/game.exe --screenshot fighting <frames> <out.png> [--p1 bob] [--mode story] --set map=lakeside|rooftop --set guardian=p1 --set p1pos=x,y --set p1energy=100 --input "125:P1_A3:tap" --shot-at a,b [--debug-draw]`（map=/guardian= 寫最前面；Intro 120 幀）。拼圖腳本 `scratchpad/tools/montage.py`，用 `/c/Python314/python` 且不要加 msys PATH。
+
+| 項目 | 狀態 |
 |---|---|
-| `main` | `688f260`，M1 由 [PR #1](https://github.com/ismesid/i2p2-final-project/pull/1) 合併，上一輪已 pull |
-| 搶蝸牛殼分支 | 已 push 至 `2c06db5`，包含 `ae23ede` 的 M2 程式及目前的 005、對打設計與 proposal |
-| GitHub | 上一次查詢只有 `main` 與搶蝸牛殼分支，開啟的 PR 為 0；要判斷最新狀態請重新查詢 |
-| M1 | 共用流程、固定無邊框全螢幕、英文按鈕與遊戲名稱、OGG BGM。About 用 Linda，隊友署名待補。Snail Scramble 勝者開場戴殼從中央走出畫面 |
-| M2 | 已自測屋頂、滑牆、兩側樓梯、卡牆復原和左右獨立鏡頭。一般版、除錯版皆 0 個編譯警告。現行屋頂顯示過大，Linda 試玩後指定改做 005 |
-| 005 | 第 3 輪獨立審查通過且 Linda 已核准。proposal §2、§5 已同步。地圖增補尚待實作 |
-| 003 | 對打規則討論中。已定案內容在 proposal §4、§6，實作計畫尚未完成 |
+| 計畫 003 F1＋F2 | **已 merge**（PR #3、#4） |
+| 計畫 006 F3 | 實作完成 `0a6fef1`，§5 截圖全過；**獨立程式審查進行中** → 修 → PR → squash merge |
+| 計畫 007 F4 | 已核准；背景兩張已用 GPT 生成（scratchpad `art/lakeside_bg.png`、`rooftop_bg.png`，品質接近封面圖），006 merge 後開分支 `plan/007-fighting-art-audio` 整合 |
 
-## 搶蝸牛殼接續順序
-
-若 Linda 要繼續搶蝸牛殼，先做 [005 校園地圖（M2 增補）](docs/plans/005-crown-campus-map.md)。依計畫同步 `docs/design/crown.md`、002 有效規格和驗收指令，再實作下列內容：
-
-- 還原舊版單張 4096×2297 草地世界，按同機場景位置放置左上小屋與草垛、右上湖橋、左下 1536×800 宿舍屋頂、右下禮堂。
-- 校園各處共用同一世界，驗收地標碰撞與遮擋、橋兩端、屋頂南側入口、兩座樓梯、外緣和卡牆復原。
-- P1／P2 腳底出生為 `(1728,1192)`、`(2368,1192)`。1× 鏡頭各寬 640 px，對準角色中心。中央固定殼為 `(2048,1148.5)`，開場左右內緣各見同一顆殼的一半。實作與驗收以 005 的公式和指令為準。
-- 一般版與 `DEBUG=1` 編譯、確認 0 個警告並用截圖驗收。提交 `feat: M2 …`，附 `Co-Authored-By: Codex <codex@openai.com>`。交給 Linda 啟動方式、做法 → 應看到的試玩清單，以及已知問題。等本輪試玩回饋再做 M3。
-
-之後按 [002](docs/plans/002-crown-port.md) 做 M3 → M4 → M5 → M6，每完成一個就等 Linda 試玩。M3 才接殼撿取、搶奪和 30 秒勝負。M4 記得處理第 3 輪審查兩項黃標。Mystery 的標記照常倒數 5 秒，列為【新設計】，寫明衝刺中或回程中再按大招無效。木牆補上碰撞框 y 範圍與推出順序，或採腳底框已離開木牆且能自由移動的驗收。M6 後先做獨立程式審查並修正，再 push 與開 PR 到 main，由 Linda 審查合併。
-
-## 對打接續討論
-
-- 賽制為三戰兩勝，100 HP、99 秒，HP 歸零、出界或時間到 HP 較少會輸。擊退隨剩餘 HP 降低而增加。兩張地圖是成功湖畔與宿舍頂樓。場內以角色招式對戰，補給箱在搶蝸牛殼。
-- G 重攻擊以輕攻擊命中或受擊累積能量解鎖，使用後冷卻 6 秒。能量門檻、累積量、格擋時是否加能量和扣除方式待確認。H 隨角色設定各自冷卻，效果強的招式等更久，冷卻結束即可使用。
-- 四人站地按住 S／↓ 可格擋正面。可用左右鍵原地轉向，承受 20% 傷害並抵銷擊退。Student 立書、Roachy 交叉前腳、Bob 橫握筆、Mystery 雙臂交叉。Roachy 的拉人和 Bob 由正面射來的筆箭可擋。
-- **Student**：F 用書角短打，G 橫揮原文書打飛對手，H 朝前丟書。
-- **Roachy**：G 把對手拉近再甩出去，H 拍翅短暫飛起，可在空中回場。F、飛行高度時間及 H 冷卻待定。
-- **Bob**：遠距離角色。F 射筆，G 短暫拉弓後射重筆箭，H 短距離後撤閃步。0.20 秒前搖、後撤 90 px／6 秒是首版建議，待試玩。以現行 proposal 為準，Plan.md 的早期繞背方案是決策歷史。
-- **Mystery**：proposal 現有 H 高速衝刺。F、G 仍待與 Linda 討論。
-- proposal 仍為草稿。待 Linda 確認設計後，用 003 寫對打實作計畫、獨立審查並取得核准。組員 B 的織圍巾等內容由組員 B 負責。
-
-## 編譯與截圖
-
-Windows + MSYS2 UCRT64，工具路徑 `C:\msys64\ucrt64\bin`。在 Crown worktree 根目錄執行：
-
-```powershell
-mingw32-make run
-mingw32-make DEBUG=1
-.\build\debug\game.exe --screenshot crown 5 build/debug/crown_map.png --debug-draw --set view=map
-```
-
-M2 的 `map.png`、`spawn.png`、`stairs.png` 等截圖在 `build/debug/m2/`。本次交接也從 `build/debug/` 實際跑過 `.\game.exe --screenshot menu 30 build/debug/handoff_menu.png`，已查看截圖並確認選單背景、標題和按鈕素材正常。截圖檔放在忽略的 `build/`。
+- 下一步：006 審查 → 修 → PR/merge → 007 A1（背景＋BGM）→ A2（基本影格）→ A3（攻擊／特效／音效）→ A4（調整／CREDITS／PR）。
+- 美術：GPT 圖像模型以原素材為參考（原作者同意），呼叫方式見記憶 `gpt-image-via-codex`。對打技能類別不可與 crown 的 `MysteryDashSkill`、`RoachPullSkill` 同名（已用 BookThrow／Flutter／Backstep／DashStrike）。

@@ -2,6 +2,7 @@
 
 #include "core/Game.h"
 #include "games/crown/CrownGame.h"
+#include "games/fighting/FightingGame.h"
 #include "scenes/AboutScene.h"
 #include "scenes/CharacterSelectScene.h"
 #include "scenes/LobbyScene.h"
@@ -21,6 +22,7 @@ std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game&
     if (name == "lobby") return std::make_unique<LobbyScene>(game);
     if (name == "charselect") return std::make_unique<CharacterSelectScene>(game);
     if (name == "crown") return createMiniGame(GameId::Crown, game);
+    if (name == "fighting") return createMiniGame(GameId::Fighting, game);
     if (name == "result") {
         // 截圖用的範例結果（可再用 --set outcome= 修改）
         GameResult& r = game.session().lastResult;
@@ -38,6 +40,7 @@ std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game&
 std::unique_ptr<Scene> SceneFactory::createMiniGame(GameId id, Game& game) {
     game.session().currentGame = id;
     if (id == GameId::Crown) return std::make_unique<CrownGame>(game);
+    if (id == GameId::Fighting) return std::make_unique<FightingGame>(game);
 
     // 尚未完成的小遊戲：佔位畫面，確認後回大廳
     std::string title = gameName(id);
@@ -46,7 +49,7 @@ std::unique_ptr<Scene> SceneFactory::createMiniGame(GameId id, Game& game) {
     });
 }
 
-bool SceneFactory::isAvailable(GameId id) { return id == GameId::Crown; }
+bool SceneFactory::isAvailable(GameId id) { return id == GameId::Crown || id == GameId::Fighting; }
 
 std::string SceneFactory::gameName(GameId id) {
     switch (id) {
