@@ -33,6 +33,7 @@ void FightingHud::resetRound() {
 }
 
 void FightingHud::update(double dt, const PlatformCharacter& p1, const PlatformCharacter& p2) {
+    blinkTime += dt;
     const PlatformCharacter* players[2] = {&p1, &p2};
     for (int i = 0; i < 2; ++i) {
         int hp = players[i]->hp();
@@ -52,6 +53,8 @@ void FightingHud::draw(ResourceManager& res, const PlatformCharacter& p1, const 
                        const int wins[2], double timeLeft, bool overtime) const {
     drawHeadLabel(res, p1);
     drawHeadLabel(res, p2);
+    drawOffscreenArrow(p1);
+    drawOffscreenArrow(p2);
     drawPlayerPanel(res, p1, wins[0], 0);
     drawPlayerPanel(res, p2, wins[1], 1);
 
@@ -87,16 +90,35 @@ void FightingHud::drawPlayerPanel(ResourceManager& res, const PlatformCharacter&
     ALLEGRO_COLOR hpColor = (ratio > 0.3f) ? al_map_rgb(250, 200, 60) : al_map_rgb(240, 80, 60);
     fill(ratio, hpColor);
 
+    // 重攻擊能量條：在 HP 條下方，靠外側；集滿且冷卻好了 → 閃爍（可以按 G）
+    const float energyW = 300;
+    const float energyY = BAR_Y + BAR_H + 6;
+    const float ex = left ? x : x + BAR_W - energyW;
+    const float energyRatio = static_cast<float>(p.energy()) / Character::MAX_ENERGY;
+    bool ready = p.energy() >= HEAVY_COST && p.heavyCooldownRatio() <= 0;
+    bool blinkOn = static_cast<int>(blinkTime * 6) % 2 == 0;
+    ALLEGRO_COLOR energyColor = (ready && blinkOn) ? al_map_rgb(255, 255, 255) : al_map_rgb(80, 200, 255);
+    al_draw_filled_rectangle(ex - 2, energyY - 2, ex + energyW + 2, energyY + 10, black(0.75f));
+    float ew = energyW * energyRatio;
+    if (left) al_draw_filled_rectangle(ex, energyY, ex + ew, energyY + 8, energyColor);
+    else al_draw_filled_rectangle(ex + energyW - ew, energyY, ex + energyW, energyY + 8, energyColor);
+    // 重攻擊冷卻中：能量條上蓋一條灰色，隨冷卻縮短
+    float cw = energyW * static_cast<float>(p.heavyCooldownRatio());
+    if (cw > 0) {
+        if (left) al_draw_filled_rectangle(ex, energyY + 5, ex + cw, energyY + 8, al_map_rgb(150, 150, 150));
+        else al_draw_filled_rectangle(ex + energyW - cw, energyY + 5, ex + energyW, energyY + 8, al_map_rgb(150, 150, 150));
+    }
+
     // 名字：玩家色 + 角色名
     ALLEGRO_FONT* nameFont = res.font(AssetPaths::FONT_CHINESE, 22);
     std::string label = std::string(left ? "P1 " : "P2 ") + CharacterInfo::get(p.characterId()).displayName();
     UiDraw::outlinedText(nameFont, PlatformCharacter::playerColor(p.playerIndex()), black(), left ? x : x + BAR_W,
-                         BAR_Y + BAR_H + 6, left ? ALLEGRO_ALIGN_LEFT : ALLEGRO_ALIGN_RIGHT, label, 2);
+                         BAR_Y + BAR_H + 18, left ? ALLEGRO_ALIGN_LEFT : ALLEGRO_ALIGN_RIGHT, label, 2);
 
     // 勝場圓點（兩顆）：放在 HP 條靠中間那一側的下方
     for (int i = 0; i < ROUNDS_TO_WIN; ++i) {
         float cx = left ? x + BAR_W - 12 - i * 28 : x + 12 + i * 28;
-        float cy = BAR_Y + BAR_H + 20;
+        float cy = BAR_Y + BAR_H + 32;
         al_draw_filled_circle(cx, cy, 10, black(0.6f));
         if (i < wins) al_draw_filled_circle(cx, cy, 8, al_map_rgb(255, 215, 70));
         al_draw_circle(cx, cy, 10, al_map_rgb(255, 255, 255), 2);
@@ -109,6 +131,31 @@ void FightingHud::drawHeadLabel(ResourceManager& res, const PlatformCharacter& p
     std::string text = (p.playerIndex() == 1) ? "P1" : "P2";
     UiDraw::outlinedText(font, PlatformCharacter::playerColor(p.playerIndex()), black(), b.center().x, b.y - 26,
                          ALLEGRO_ALIGN_CENTRE, text, 2);
+}
+
+void FightingHud::drawOffscreenArrow(const PlatformCharacter& p) const {
+    Rect b = p.bodyRect();
+    const float W = Game::SCREEN_W;
+    const float H = Game::SCREEN_H;
+    bool outside = b.right() < 0 || b.x > W || b.bottom() < 0 || b.y > H;
+    if (!outside) return;
+
+    // 箭頭放在畫面邊緣、最靠近角色的位置，尖端指向角色
+    float cx = std::clamp(static_cast<float>(b.center().x), 40.0f, W - 40);
+    float cy = std::clamp(static_cast<float>(b.center().y), 130.0f, H - 40);
+    float dx = static_cast<float>(b.center().x) - cx;
+    float dy = static_cast<float>(b.center().y) - cy;
+    float len = std::sqrt(dx * dx + dy * dy);
+    if (len < 1) return;
+    dx /= len;
+    dy /= len;
+    const float size = 22;
+    float tipX = cx + dx * size, tipY = cy + dy * size;
+    float baseX = cx - dx * size * 0.4f, baseY = cy - dy * size * 0.4f;
+    float px = -dy * size * 0.8f, py = dx * size * 0.8f;   // 垂直方向（箭頭寬度）
+    ALLEGRO_COLOR color = PlatformCharacter::playerColor(p.playerIndex());
+    al_draw_filled_triangle(tipX, tipY, baseX + px, baseY + py, baseX - px, baseY - py, color);
+    al_draw_triangle(tipX, tipY, baseX + px, baseY + py, baseX - px, baseY - py, black(), 2);
 }
 
 void FightingHud::drawBanner(ResourceManager& res, const std::string& text, const std::string& subText) const {

@@ -36,6 +36,7 @@ void FightingGame::startRound() {
     overtime = false;
     overtimeBannerTimer = 0;
     hitstopTimer = 0;
+    slowmoTimer = 0;
     roundWinner = 0;
     hud.resetRound();
     setControl(false);
@@ -62,8 +63,10 @@ void FightingGame::updateGame(double dt) {
         updateFighting(dt);
         break;
 
-    case RoundState::RoundOver:
-        for (auto& p : players) p->update(dt);   // 輸的人繼續往下掉、被打飛的繼續飛
+    case RoundState::RoundOver: {
+        // 輸的人繼續往下掉、被打飛的繼續飛；最後一擊的命中停頓與 KO 慢動作在這裡生效
+        double worldDt = computeWorldDt(dt);
+        for (auto& p : players) p->update(worldDt);
         separateBodies();
         if (stateTimer <= 0) {
             bool someoneWon = wins[0] >= ROUNDS_TO_WIN || wins[1] >= ROUNDS_TO_WIN;
@@ -72,21 +75,40 @@ void FightingGame::updateGame(double dt) {
         }
         break;
     }
+    }
+
+    // 畫面震動：隨機偏移，越接近結束越小
+    if (shakeTimer > 0) {
+        shakeTimer -= dt;
+        double strength = SHAKE_AMOUNT * std::max(0.0, shakeTimer / SHAKE_TIME);
+        shakeOffset = Vec2(game.random().real(-strength, strength), game.random().real(-strength, strength));
+    } else {
+        shakeOffset = Vec2(0, 0);
+    }
 
     hud.update(dt, *players[0], *players[1]);
 }
+
+double FightingGame::computeWorldDt(double dt) {
+    if (hitstopTimer > 0) {
+        hitstopTimer -= dt;
+        return 0;   // 命中停頓：角色收到 0 → 只記錄按鍵，不動
+    }
+    if (slowmoTimer > 0) {
+        slowmoTimer -= dt;
+        return dt * KO_SLOWMO_SCALE;
+    }
+    return dt;
+}
+
+void FightingGame::startShake() { shakeTimer = SHAKE_TIME; }
 
 void FightingGame::updateFighting(double dt) {
     // 回合計時：命中停頓時照常倒數
     timeLeft -= dt;
     overtimeBannerTimer -= dt;
 
-    // 命中停頓：角色收到 dt = 0 → 只記錄按鍵（輸入緩衝），位置與計時器都不動
-    double worldDt = dt;
-    if (hitstopTimer > 0) {
-        hitstopTimer -= dt;
-        worldDt = 0;
-    }
+    double worldDt = computeWorldDt(dt);
     for (auto& p : players) p->update(worldDt);
 
     if (worldDt > 0) {
@@ -151,9 +173,24 @@ void FightingGame::checkHits() {
 
         int hpBefore = defender.hp();
         attacker.markAttackConnected();
-        defender.receiveHit(attack, attacker.facingSign());
+        bool blocked = defender.receiveHit(attack, attacker.facingSign());
         damageDealt[i] += hpBefore - defender.hp();
-        hitstopTimer = std::max(hitstopTimer, attack.hitstop);
+
+        if (blocked) {
+            // 被正面格擋：防守方得到一點能量，攻擊方被往後推開（不會被推出平台）
+            defender.addEnergy(ENERGY_WHEN_BLOCK);
+            int back = -attacker.facingSign();
+            double distance = std::min(GUARD_PUSHBACK, pushRoom(attacker, back));
+            Vec2 p = attacker.position();
+            attacker.setPosition(Vec2(p.x + back * distance, p.y));
+            hitstopTimer = std::max(hitstopTimer, GUARD_HITSTOP);
+        } else {
+            // 打中：攻擊方（輕攻擊）和被打的一方都累積能量 → 被打的人也有機會翻盤
+            attacker.addEnergy(attack.energyOnHit);
+            defender.addEnergy(ENERGY_WHEN_HIT);
+            hitstopTimer = std::max(hitstopTimer, attack.hitstop);
+            if (&attack == &HEAVY_ATTACK) startShake();
+        }
     }
 }
 
@@ -183,6 +220,11 @@ void FightingGame::onTimeUp() {
 }
 
 void FightingGame::endRound(int winner) {
+    // KO（HP 歸零）：慢動作＋震動；被打出場外：只有震動
+    bool ko = players[0]->isDead() || players[1]->isDead();
+    if (ko) slowmoTimer = KO_SLOWMO_TIME;
+    if (winner != 0 || ko) startShake();
+
     state = RoundState::RoundOver;
     stateTimer = ROUND_OVER_TIME;
     roundWinner = winner;
@@ -208,6 +250,13 @@ void FightingGame::finishMatch() {
 // ───────────────────────── 繪製 ─────────────────────────
 
 void FightingGame::drawGame() {
+    // 畫面震動：只移動「場景」（地圖與角色），HUD 不動
+    ALLEGRO_TRANSFORM oldTransform, shaken;
+    al_copy_transform(&oldTransform, al_get_current_transform());
+    al_copy_transform(&shaken, &oldTransform);
+    al_translate_transform(&shaken, shakeOffset.x, shakeOffset.y);
+    al_use_transform(&shaken);
+
     map.draw();
     // 出招中的角色最後畫，拳頭才不會被對手蓋住
     bool p1OnTop = players[0]->isAttacking() && !players[1]->isAttacking();
@@ -230,6 +279,8 @@ void FightingGame::drawGame() {
             }
         }
     }
+
+    al_use_transform(&oldTransform);
 
     hud.draw(game.resources(), *players[0], *players[1], wins, timeLeft, overtime);
 
@@ -259,6 +310,8 @@ void FightingGame::applyDebugOption(const std::string& key, const std::string& v
         double x = std::atof(value.substr(0, comma).c_str());
         double y = std::atof(value.substr(comma + 1).c_str());
         players[key == "p1pos" ? 0 : 1]->setPosition(Vec2(x, y));
+    } else if (key == "p1energy" || key == "p2energy") {
+        players[key == "p1energy" ? 0 : 1]->addEnergy(std::atoi(value.c_str()));
     } else if (key == "time") {
         timeLeft = std::atof(value.c_str());
     }

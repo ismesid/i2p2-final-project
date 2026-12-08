@@ -38,6 +38,7 @@ void PlatformCharacter::updateControl(double dt) {
     if (dt <= 0) return;
 
     updateTimers(dt);
+    updateGuard();
     updateAttack(dt);
     updateJump();
     updateWalk(dt);
@@ -50,17 +51,43 @@ void PlatformCharacter::recordInput() {
     // 「剛按下」只在那一幀有效，所以先存進緩衝計時器，等可以動的時候再執行
     if (input.wasPressed(playerIndex(), Action::Up)) jumpBufferTimer = JUMP_BUFFER;
     if (input.wasPressed(playerIndex(), Action::Action1)) attackBufferTimer = ATTACK_BUFFER;
+    if (input.wasPressed(playerIndex(), Action::Action2)) heavyBufferTimer = ATTACK_BUFFER;
 }
 
 void PlatformCharacter::updateTimers(double dt) {
     coyoteTimer -= dt;
     jumpBufferTimer -= dt;
     attackBufferTimer -= dt;
+    heavyBufferTimer -= dt;
+    heavyCooldown -= dt;
+    guardStunTimer -= dt;
     dropTimer -= dt;
     flashTimer -= dt;
 }
 
-bool PlatformCharacter::isActing() const { return isStunned() || phase != AttackPhase::None; }
+bool PlatformCharacter::isActing() const {
+    return isStunned() || phase != AttackPhase::None || guardStunTimer > 0;
+}
+
+// ───────────────────────── 格擋 ─────────────────────────
+
+void PlatformCharacter::updateGuard() {
+    // 格擋硬直中一定維持格擋（不然連續攻擊的第二下就擋不到）
+    if (guardStunTimer > 0) {
+        guarding = true;
+        return;
+    }
+    // 只有站在地面、按住下、沒在出招或受擊時才會格擋
+    guarding = controlEnabled && onGround && !isStunned() && phase == AttackPhase::None &&
+               input.isDown(playerIndex(), Action::Down);
+}
+
+bool PlatformCharacter::isGuarding() const { return guarding; }
+
+int PlatformCharacter::modifyIncomingDamage(int amount) {
+    if (!blockingThisHit) return amount;
+    return std::max(1, static_cast<int>(std::lround(amount * GUARD_DAMAGE_RATIO)));
+}
 
 // ───────────────────────── 跳躍 ─────────────────────────
 
@@ -81,7 +108,8 @@ void PlatformCharacter::updateJump() {
         jumpCutAvailable = false;
     }
 
-    if (jumpBufferTimer <= 0 || isActing() || !controlEnabled) return;   // 出招、硬直中不能跳（緩衝會保留一下）
+    // 出招、硬直中不能跳（緩衝會保留一下）；格擋中可以跳 → 等於解除格擋
+    if (jumpBufferTimer <= 0 || isActing() || !controlEnabled) return;
 
     // 下穿平台：站在可下穿平台上，按住下＋跳 → 往下掉（優先於一般跳）
     bool downHeld = input.isDown(playerIndex(), Action::Down);
@@ -121,6 +149,12 @@ void PlatformCharacter::updateWalk(double dt) {
     if (controlEnabled) {
         if (input.isDown(playerIndex(), Action::Left)) dir -= 1;
         if (input.isDown(playerIndex(), Action::Right)) dir += 1;
+    }
+    if (guarding) {
+        // 格擋中不能移動，但可以按左右原地轉向（決定擋哪一邊）
+        velocity.x = 0;
+        if (dir != 0 && guardStunTimer <= 0) setFacing(Vec2(dir, 0));
+        return;
     }
     velocity.x = dir * WALK_SPEED;
     if (dir != 0) setFacing(Vec2(dir, 0));
@@ -188,15 +222,28 @@ void PlatformCharacter::updateAttack(double dt) {
         }
     }
 
-    // 可以動了、而且緩衝裡有攻擊鍵 → 出招
-    if (!isActing() && controlEnabled && attackBufferTimer > 0) {
-        attack = &LIGHT_ATTACK;
-        phase = AttackPhase::Startup;
-        phaseTimer = attack->startup;
-        attackConnected = false;
-        attackBufferTimer = 0;
+    // 可以動了、而且緩衝裡有攻擊鍵 → 出招（格擋中不能出招）
+    if (isActing() || !controlEnabled || guarding) return;
+    if (heavyBufferTimer > 0 && heavyCooldown <= 0 && energy() >= HEAVY_COST) {
+        // 重攻擊：能量集滿才能用，發動時能量歸零並開始冷卻
+        spendEnergy(HEAVY_COST);
+        heavyCooldown = HEAVY_COOLDOWN;
+        startAttack(HEAVY_ATTACK);
+    } else if (attackBufferTimer > 0) {
+        startAttack(LIGHT_ATTACK);
     }
 }
+
+void PlatformCharacter::startAttack(const AttackData& data) {
+    attack = &data;
+    phase = AttackPhase::Startup;
+    phaseTimer = attack->startup;
+    attackConnected = false;
+    attackBufferTimer = 0;
+    heavyBufferTimer = 0;
+}
+
+double PlatformCharacter::heavyCooldownRatio() const { return std::max(0.0, heavyCooldown / HEAVY_COOLDOWN); }
 
 Rect PlatformCharacter::bodyRect() const { return Rect(pos.x - BODY_W / 2, pos.y - BODY_H, BODY_W, BODY_H); }
 
@@ -216,7 +263,17 @@ const Platform* PlatformCharacter::platformBelow() const { return onGround ? sta
 
 // ───────────────────────── 受擊 ─────────────────────────
 
-void PlatformCharacter::receiveHit(const AttackData& hit, int direction) {
+bool PlatformCharacter::receiveHit(const AttackData& hit, int direction) {
+    // 正面格擋：正在格擋，而且面向攻擊者（攻擊者在 -direction 那一側）
+    if (guarding && facingSign() == -direction) {
+        blockingThisHit = true;
+        takeDamage(hit.damage);   // 會經過覆寫的 modifyIncomingDamage → 只剩 20%
+        blockingThisHit = false;
+        guardStunTimer = hit.guardStun;
+        guarding = true;
+        return true;              // 不被擊退、不閃白
+    }
+
     takeDamage(hit.damage);
     stun(hit.hitstun);
     phase = AttackPhase::None;   // 被打會中斷自己的招式
@@ -224,9 +281,14 @@ void PlatformCharacter::receiveHit(const AttackData& hit, int direction) {
     flashTimer = HIT_FLASH_TIME;
     setFacing(Vec2(-direction, 0));   // 轉向攻擊者
 
-    // 擊退：方向＝往被打的方向＋往上 30°
+    guarding = false;
+
+    // 擊退：HP 越低飛越遠 → 實際擊退 = 基礎擊退 × (1 + (100 − 目前 HP) / 100)
+    double power = hit.knockback * (1.0 + static_cast<double>(MAX_HP - hp()) / MAX_HP);
+    // 方向＝往被打的方向＋往上 30°
     const double angle = KNOCKBACK_ANGLE_DEG * ALLEGRO_PI / 180.0;
-    applyKnockback(Vec2(direction * std::cos(angle) * hit.knockback, -std::sin(angle) * hit.knockback));
+    applyKnockback(Vec2(direction * std::cos(angle) * power, -std::sin(angle) * power));
+    return false;
 }
 
 void PlatformCharacter::applyKnockback(const Vec2& impulse) {
@@ -261,8 +323,17 @@ void PlatformCharacter::draw() {
         Rect h = attackHitbox();
         double fistX = (facingSign() > 0) ? h.right() - 10 : h.x + 10;
         double chestY = h.center().y;
+        float fistR = (attack == &HEAVY_ATTACK) ? 17 : 11;   // 重攻擊的拳頭比較大
         al_draw_line(pos.x, chestY, fistX, chestY, al_map_rgb(250, 220, 160), 8);
-        al_draw_filled_circle(fistX, chestY, 11, al_map_rgb(250, 220, 160));
-        al_draw_circle(fistX, chestY, 11, al_map_rgb(40, 40, 50), 2);
+        al_draw_filled_circle(fistX, chestY, fistR, al_map_rgb(250, 220, 160));
+        al_draw_circle(fistX, chestY, fistR, al_map_rgb(40, 40, 50), 2);
+    }
+
+    // 格擋：身體前方一面半透明護盾；剛擋下攻擊時比較亮
+    if (guarding) {
+        double shieldX = pos.x + facingSign() * (BODY_W / 2 + 6);
+        float alpha = (guardStunTimer > 0) ? 0.9f : 0.55f;
+        al_draw_filled_rounded_rectangle(shieldX - 5, b.y + 4, shieldX + 5, b.bottom() - 4, 4, 4,
+                                         al_map_rgba_f(0.55f * alpha, 0.85f * alpha, 1.0f * alpha, alpha));
     }
 }

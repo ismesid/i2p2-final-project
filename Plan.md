@@ -141,7 +141,7 @@
 |---|---|---|---|
 | 001 | 核心框架（主迴圈、Scene 系統、輸入、資源/音訊、主選單封面、模式選擇、最小大廳、角色選擇、`Character` 基底）＝ **M1** | 組員 A（AI 背景執行） | **已核准**（第 2 輪 AI 審查通過）→ M1 已完成，由 PR #1 交付 |
 | 002 | 搶蝸牛殼移植（舊作 Cocos → Allegro C++，沿用素材）＝ **M2–M6** | 組員 A（AI 背景執行） | **已核准**（第 3 輪 AI 審查通過）→ M2–M6 在原分支 `plan/001-002-core-and-crown` 續作 |
-| 003 | [對打核心 F1＋F2](docs/plans/003-fighting-core.md)（移動手感、輕／重攻擊、格擋、HP、場外、三戰兩勝） | 組員 A | **已核准**（2026-12-08），**F1 已 merge（PR #3）**，F2 實作中，於 worktree `../final_project_fighting`、分支 `plan/003-fighting-core` 實作。F1 目標 12/11（供半成品影片） |
-| 006 | [對打角色差異與地圖 F3](docs/plans/006-fighting-characters-maps.md)（四技能、Bob 射筆、Roachy 拉人、宿舍頂樓、選地圖、守護者站位） | 組員 A（AI 自主） | 草稿，第 1 輪審查中 |
-| 007 | [對打美術、動畫、音效 F4](docs/plans/007-fighting-art-audio.md)（背景×2 封面圖水準、角色動作影格、特效、BGM／音效） | 組員 A（AI 自主） | 第 1 輪審查需修改 → 已修改待重審；依賴 006；分支 `plan/007-fighting-art-audio` |
+| 003 | [對打核心 F1＋F2](docs/plans/003-fighting-core.md)（移動手感、輕／重攻擊、格擋、HP、場外、三戰兩勝） | 組員 A | **已核准**（2026-12-08），**F1 已 merge（PR #3）**，F2 完成待程式審查，於 worktree `../final_project_fighting`、分支 `plan/003-fighting-core` 實作。F1 目標 12/11（供半成品影片） |
+| 006 | [對打角色差異與地圖 F3](docs/plans/006-fighting-characters-maps.md)（四技能、Bob 射筆、Roachy 拉人、宿舍頂樓、選地圖、守護者站位） | 組員 A（AI 自主） | **已核准**（第 2 輪 AI 審查通過）；F2 merge 後開工 |
+| 007 | [對打美術、動畫、音效 F4](docs/plans/007-fighting-art-audio.md)（背景×2 封面圖水準、角色動作影格、特效、BGM／音效） | 組員 A（AI 自主） | **已核准**（第 2 輪 AI 審查通過）；依賴 006；分支 `plan/007-fighting-art-audio` |
 | 004 | [固定全螢幕、搶蝸牛殼雙視角與結算演出](docs/plans/004-fullscreen-crown-views.md) | 組員 A | 已核准（第 3 輪獨立審查通過），M1 修正由 PR #1 交付，M2–M5 續作 |

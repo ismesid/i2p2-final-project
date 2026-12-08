@@ -22,8 +22,10 @@ public:
 private:
     void drawPlayerPanel(ResourceManager& res, const PlatformCharacter& p, int wins, int index) const;
     void drawHeadLabel(ResourceManager& res, const PlatformCharacter& p) const;
+    void drawOffscreenArrow(const PlatformCharacter& p) const;   // 角色在畫面外時，邊緣的指示箭頭
 
     double ghostHp[2] = {0, 0};      // 白色殘影目前的 HP 值
     double ghostDelay[2] = {0, 0};   // 被打後先停一下才開始減少
     int lastHp[2] = {-1, -1};
+    double blinkTime = 0;            // 能量集滿時閃爍用
 };
