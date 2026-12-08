@@ -6,6 +6,14 @@
 #   prop   路徑 x y w h 接地y      地標圖片，和玩家依腳底 y 前後排序
 #   block  x y w h                 腳底碰撞矩形，與圖片分開設定
 #   roof   路徑 原圖x y w h 世界x y w h（屋頂碰撞在 crown_rooftop.txt，用原圖座標）
+#   background 路徑               草地底圖，等比縮放到世界寬度
+#   spawn_p1 / spawn_p2 / spawn_shell x y   出生點（玩家為腳底、殼為圖片中心）
+# 順序規則：
+#   1. world 必須寫在 background 之前（底圖要知道世界大小才能縮放）。
+#   2. ground 依檔案順序由下往上畫。
+#   3. 接地線相同的 prop 依檔案順序繪製，後寫的畫在上面（程式用 stable_sort 保留原順序），
+#      所以樹樁要寫在大樹前面。
+#   4. 讀不到這個檔案時，程式用 CrownConfig 的預設世界大小與出生點，仍可走動。
 world 4096 2297
 background images/maps/campus/background.png   # 4096x2304，上下各裁 3.5 px
 
@@ -20,6 +28,7 @@ block 2790 485 975 120
 block 2760 520 30 120
 block 2800 605 930 60
 block 2860 665 700 25
+block 3765 485 90 115     # 湖右端（橋右端下方）的水，橋面 y 485 以上仍可通過
 
 # ---- 水窪（只是地景，減速在 002 排除）----
 ground images/objects/puddle.png 3582.8 2102.8 187 72

@@ -14,18 +14,28 @@
 
 namespace {
 constexpr int VIEW_WIDTH = Game::SCREEN_W / 2;
+
+double distance(const Vec2& a, const Vec2& b) { return (a - b).length(); }
+
+std::string oneDecimal(double value) {
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.1f", value);
+    return text;
 }
+}  // namespace
 
 CrownGame::CrownGame(Game& game)
     : MiniGame(game, GameId::Crown),
       map(game.resources()),
       players{CrownPlayer(1, game.session().p1Char, game.input(), game.resources(), *this, map.playerSpawn(1)),
               CrownPlayer(2, game.session().p2Char, game.input(), game.resources(), *this, map.playerSpawn(2))},
+      shell(game.resources(), map.shellSpawnPoint()),
       cameras{CrownCamera(Rect(0, 0, VIEW_WIDTH, Game::SCREEN_H)),
               CrownCamera(Rect(VIEW_WIDTH, 0, VIEW_WIDTH, Game::SCREEN_H))},
       overviewCamera(Rect(0, 0, Game::SCREEN_W, Game::SCREEN_H)),
+      hud(game.resources()),
       zoom(CrownConfig::CAMERA_ZOOM),
-      shellImage(game.resources().bitmap(CrownConfig::SHELL_IMAGE)) {}
+      countdownTimer(CrownConfig::COUNTDOWN_SECONDS) {}
 
 void CrownGame::onEnter() {
     // 搶蝸牛殼的 BGM 在 M6 接上。
@@ -52,38 +62,120 @@ void CrownGame::applyDebugOption(const std::string& key, const std::string& valu
             std::isfinite(point.x) && std::isfinite(point.y)) {
             players[key == "p1pos" ? 0 : 1].setPosition(point);
         }
+    } else if (key == "countdown") {
+        // countdown=0：跳過開場倒數，直接開始
+        if (value == "0") {
+            phase = Phase::Playing;
+            countdownTimer = 0;
+        }
+    } else if (key == "holder") {
+        // holder=1|2：開局殼直接給該玩家（同撿起，不啟動搶奪冷卻）
+        if (value == "1" || value == "2") shell.giveTo(players[value == "1" ? 0 : 1]);
+    } else if (key == "p1time" || key == "p2time") {
+        double seconds;
+        if ((input >> seconds) && (input >> std::ws).eof() && std::isfinite(seconds) && seconds >= 0) {
+            players[key == "p1time" ? 0 : 1].setHoldTime(seconds);
+        }
     }
 }
 
-void CrownGame::updateGame(double dt) {
-    elapsed += dt;
-    for (CrownPlayer& player : players) player.update(dt);
-    for (CrownPlayer& player : players) player.resolveStuck();
+// ---------------- 更新 ----------------
 
-    // 先保留 M1 的結算測試鍵，正式勝負在 M3 實作。
-    if (game.input().wasKeyPressed(ALLEGRO_KEY_1)) endWithWinner(1);
-    else if (game.input().wasKeyPressed(ALLEGRO_KEY_2)) endWithWinner(2);
+void CrownGame::updateGame(double dt) {
+    switch (phase) {
+    case Phase::Countdown:
+        // 倒數中只算時間，玩家不能動
+        countdownTimer -= dt;
+        if (countdownTimer <= 0) {
+            phase = Phase::Playing;
+            goTextTimer = CrownConfig::GO_TEXT_SECONDS;
+        }
+        break;
+    case Phase::Playing:
+        updatePlaying(dt);
+        break;
+    case Phase::WinBanner:
+        // 橫幅期間所有東西停住，時間到才進結算
+        bannerTimer -= dt;
+        if (bannerTimer <= 0) finishGame();
+        break;
+    }
 }
 
-void CrownGame::endWithWinner(int player) {
+void CrownGame::updatePlaying(double dt) {
+    elapsed += dt;
+    if (goTextTimer > 0) goTextTimer -= dt;
+
+    // 順序見計畫 002 §3.9：玩家 → 物件 → 互動 → 卡牆保險 → 持有秒數與勝負
+    for (CrownPlayer& player : players) player.update(dt);
+    handleShell();
+    for (CrownPlayer& player : players) player.resolveStuck();
+    shell.update(dt);
+    updateHoldTime(dt);
+}
+
+void CrownGame::handleShell() {
+    // 1. 殼在地上：第一個走到 60 px 內的人撿起（不啟動搶奪冷卻）
+    if (shell.isOnGround()) {
+        for (CrownPlayer& player : players) {
+            if (player.canTouchShell() &&
+                distance(player.position(), shell.position()) < CrownConfig::PICKUP_RANGE) {
+                shell.giveTo(player);
+                return;
+            }
+        }
+        return;
+    }
+
+    // 2. 殼在某人身上：另一人碰到（腳底距離 80 px 內）且冷卻結束 → 搶走
+    CrownPlayer& holder = *shell.holder();
+    CrownPlayer& other = (&holder == &players[0]) ? players[1] : players[0];
+    if (!shell.canBeStolen() || !other.canTouchShell()) return;
+    if (distance(holder.position(), other.position()) >= CrownConfig::STEAL_RANGE) return;
+
+    holder.stun(CrownConfig::STEAL_STUN_SECONDS);
+    shell.giveTo(other);
+    shell.startStealCooldown();
+}
+
+void CrownGame::updateHoldTime(double dt) {
+    // 持有者每幀累加（暈眩中也算，同舊作）
+    if (CrownPlayer* holder = shell.holder()) holder->addHoldTime(dt);
+
+    // 兩人都檢查：之後 +5 秒道具可能讓沒持殼的人直接達標
+    for (const CrownPlayer& player : players) {
+        if (player.holdTime() >= CrownConfig::WIN_HOLD_SECONDS) {
+            startWinBanner(player.playerIndex());
+            return;
+        }
+    }
+}
+
+void CrownGame::startWinBanner(int player) {
+    phase = Phase::WinBanner;
+    winner = player;
+    bannerTimer = CrownConfig::WIN_BANNER_SECONDS;
+}
+
+void CrownGame::finishGame() {
     GameResult r;
     r.game = GameId::Crown;
-    r.outcome = (player == 1) ? Outcome::P1Win : Outcome::P2Win;
+    r.outcome = (winner == 1) ? Outcome::P1Win : Outcome::P2Win;
     r.p1Char = game.session().p1Char;
     r.p2Char = game.session().p2Char;
-    r.elapsedSeconds = elapsed;
-    r.stats = {{"P1 持有秒數", player == 1 ? "30.0" : "0.0"}, {"P2 持有秒數", player == 2 ? "30.0" : "0.0"}};
+    r.elapsedSeconds = elapsed;   // 排行榜「最快獲勝時間」；結算畫面會自己顯示「用時」
+    const double win = CrownConfig::WIN_HOLD_SECONDS;
+    r.stats = {{"P1 持有秒數", oneDecimal(std::min(players[0].holdTime(), win))},
+               {"P2 持有秒數", oneDecimal(std::min(players[1].holdTime(), win))}};
     finish(r);
 }
 
-void CrownGame::drawWorld(const std::array<CrownPlayer*, 2>& drawOrder) {
-    map.drawGround();
-    // M2 只畫出生時的靜態蝸牛殼，M3 改由正式的殼物件接手
-    const Vec2 shell = map.shellSpawnPoint();
-    al_draw_bitmap(shellImage, shell.x - al_get_bitmap_width(shellImage) / 2.0,
-                   shell.y - al_get_bitmap_height(shellImage) / 2.0, 0);
+// ---------------- 繪製 ----------------
 
-    // 地標已按接地線排好；玩家腳底在接地線上方（y 較小）就先畫玩家，讓地標蓋住他
+void CrownGame::drawWorld(const std::vector<GameObject*>& drawOrder) {
+    map.drawGround();
+
+    // 地標已按接地線排好；物件 sortY 在接地線上方（y 較小）就先畫，讓地標蓋住它
     std::size_t next = 0;
     for (const CrownMap::MapImage& prop : map.props()) {
         while (next < drawOrder.size() && drawOrder[next]->sortY() < prop.groundY) drawOrder[next++]->draw();
@@ -105,23 +197,27 @@ void CrownGame::drawWorld(const std::array<CrownPlayer*, 2>& drawOrder) {
     }
 }
 
-void CrownGame::drawViewLabels() {
+void CrownGame::drawHud() {
+    // 中間的分隔線
     al_draw_filled_rectangle(VIEW_WIDTH - 2, 0, VIEW_WIDTH + 2, Game::SCREEN_H, al_map_rgb(30, 23, 28));
-    ALLEGRO_FONT* font = game.resources().font(AssetPaths::FONT_NUMBER, 24);
-    ALLEGRO_COLOR outline = al_map_rgb(18, 18, 25);
-    UiDraw::outlinedText(font, al_map_rgb(120, 185, 255), outline, 16, 13, 0, "P1", 2);
-    UiDraw::outlinedText(font, al_map_rgb(255, 135, 135), outline, VIEW_WIDTH + 16, 13, 0, "P2", 2);
+    hud.drawPlayerPanels(players, elapsed);
+    hud.drawClock(elapsed);
+
+    if (phase == Phase::Countdown) hud.drawCountdown(countdownTimer);
+    else if (phase == Phase::WinBanner) hud.drawWinBanner(winner);
+    else if (goTextTimer > 0) hud.drawGoText();
 }
 
 void CrownGame::drawGame() {
-    al_clear_to_color(al_map_rgb(60, 110, 60));
+    al_clear_to_color(al_map_rgb(60, 110, 60));   // 底圖缺檔時就是這片純色草地
     const ALLEGRO_TRANSFORM screenTransform = *al_get_current_transform();
     int clipX, clipY, clipW, clipH;
     al_get_clipping_rectangle(&clipX, &clipY, &clipW, &clipH);
 
-    // 按腳底排序一次，兩側繪製相同的世界與動畫影格。
-    std::array<CrownPlayer*, 2> drawOrder{&players[0], &players[1]};
-    if (drawOrder[0]->sortY() > drawOrder[1]->sortY()) std::swap(drawOrder[0], drawOrder[1]);
+    // 地上物件（玩家、殼）依 sortY 排序一次，左右兩側畫同一個世界
+    std::vector<GameObject*> drawOrder{&players[0], &players[1], &shell};
+    std::stable_sort(drawOrder.begin(), drawOrder.end(),
+                     [](const GameObject* a, const GameObject* b) { return a->sortY() < b->sortY(); });
 
     const Rect& world = map.worldBounds();
     if (showOverview) {
@@ -139,5 +235,5 @@ void CrownGame::drawGame() {
 
     al_use_transform(&screenTransform);
     al_set_clipping_rectangle(clipX, clipY, clipW, clipH);
-    if (!showOverview) drawViewLabels();
+    if (!showOverview) drawHud();
 }

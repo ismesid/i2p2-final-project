@@ -2,14 +2,19 @@
 
 #include "core/MiniGame.h"
 #include "games/crown/CrownCamera.h"
+#include "games/crown/CrownHud.h"
 #include "games/crown/CrownMap.h"
 #include "games/crown/CrownPlayer.h"
+#include "games/crown/SnailShell.h"
 #include "games/crown/TopDownWorld.h"
 
 #include <array>
+#include <vector>
 
-struct ALLEGRO_BITMAP;
+class GameObject;
 
+// 搶蝸牛殼整場流程：開場倒數 → 遊戲 → 勝利橫幅 → finish() 進結算。
+// 擁有地圖、兩名玩家、蝸牛殼、兩個鏡頭與 HUD；每種互動寫成一個 private 函式。
 class CrownGame : public MiniGame, public TopDownWorld {
 public:
     explicit CrownGame(Game& game);
@@ -23,16 +28,31 @@ protected:
     void drawGame() override;
 
 private:
-    void endWithWinner(int player);
-    void drawWorld(const std::array<CrownPlayer*, 2>& drawOrder);
-    void drawViewLabels();
+    // 一場遊戲的三個階段
+    enum class Phase { Countdown, Playing, WinBanner };
+
+    void updatePlaying(double dt);
+    void handleShell();                   // 撿殼與搶殼
+    void updateHoldTime(double dt);       // 持有秒數累加、勝利判定
+    void startWinBanner(int player);
+    void finishGame();
+
+    void drawWorld(const std::vector<GameObject*>& drawOrder);
+    void drawHud();
 
     CrownMap map;
     std::array<CrownPlayer, 2> players;
+    SnailShell shell;
     std::array<CrownCamera, 2> cameras;
     CrownCamera overviewCamera;
+    CrownHud hud;
     bool showOverview = false;
     double zoom;
-    double elapsed = 0;
-    ALLEGRO_BITMAP* shellImage = nullptr;
+
+    Phase phase = Phase::Countdown;
+    double countdownTimer;        // 倒數剩幾秒
+    double goTextTimer = 0;       // 「開始！」還要顯示幾秒
+    double bannerTimer = 0;       // 勝利橫幅還要顯示幾秒
+    int winner = 0;               // 1 或 2
+    double elapsed = 0;           // 比賽用時（倒數不算）
 };

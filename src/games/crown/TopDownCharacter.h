@@ -4,6 +4,7 @@
 #include "entities/Character.h"
 #include "games/crown/TopDownWorld.h"
 
+struct ALLEGRO_BITMAP;
 class InputManager;
 class ResourceManager;
 
@@ -27,9 +28,14 @@ public:
     void showUltPose(double seconds);       // 接下來幾秒顯示大招姿勢
     bool isMoving() const;
     int animationFrame() const;
+    // 目前影格的頭頂 y（世界座標），讓頭上的物件（例如蝸牛殼）知道要畫在哪
+    double headTopY() const;
+    double alphaValue() const;
 
 protected:
     void updateControl(double dt) override;
+    // 頭上額外放了東西時，P1／P2 標記要往上移多少；預設 0，CrownPlayer 持殼時覆寫
+    virtual double headDecorationHeight() const { return 0; }
 
     // 依輸入算出移動方向（未正規化，例如 (1,-1)）
     Vec2 readInputDirection() const;
@@ -41,6 +47,8 @@ protected:
     TopDownWorld& world;
 
 private:
+    ALLEGRO_BITMAP* currentFrame() const;
+
     enum Dir { DIR_UP = 0, DIR_DOWN = 1, DIR_LEFT = 2, DIR_RIGHT = 3 };
 
     Animation walk[4];

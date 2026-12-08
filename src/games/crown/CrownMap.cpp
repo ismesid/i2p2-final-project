@@ -14,6 +14,9 @@
 
 namespace {
 
+// ResourceManager 找不到圖片時回傳的替代圖大小
+constexpr double MISSING_IMAGE_SIZE = 64;
+
 bool atEnd(std::istringstream& input) {
     input >> std::ws;
     return input.eof();
@@ -113,7 +116,8 @@ bool CrownMap::readCampusLine(const std::string& key, std::istringstream& input,
         return true;
     }
 
-    // 其餘都是圖片：先讀路徑
+    // 其餘都是圖片。先確認關鍵字正確再載圖，打錯字時不會多印一條「找不到圖片」
+    if (key != "background" && key != "roof" && key != "ground" && key != "prop") return false;
     std::string path;
     if (!(input >> path)) return false;
     MapImage image;
@@ -123,6 +127,8 @@ bool CrownMap::readCampusLine(const std::string& key, std::istringstream& input,
     if (key == "background") {
         // 底圖等比縮放到世界寬度，上下多出來的部分平均裁掉
         if (!atEnd(input) || world.w <= 0) return false;
+        // 底圖缺檔時 ResourceManager 給 64×64 洋紅替代圖；不畫它，畫面就是 CrownGame 清的純色草地
+        if (image.source.w == MISSING_IMAGE_SIZE && image.source.h == MISSING_IMAGE_SIZE) return true;
         const double usedHeight = image.source.w * world.h / world.w;
         image.source.y = (image.source.h - usedHeight) / 2;
         image.source.h = usedHeight;

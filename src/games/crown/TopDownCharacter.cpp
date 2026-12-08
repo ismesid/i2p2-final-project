@@ -93,9 +93,18 @@ bool TopDownCharacter::moveBy(const Vec2& delta) {
     return blocked;
 }
 
+ALLEGRO_BITMAP* TopDownCharacter::currentFrame() const {
+    const Animation& anim = (ultPoseTimer > 0) ? ult[dirIndex] : walk[dirIndex];
+    return anim.currentFrame();
+}
+
+double TopDownCharacter::headTopY() const {
+    ALLEGRO_BITMAP* frame = currentFrame();
+    return frame ? pos.y - al_get_bitmap_height(frame) : pos.y;
+}
+
 void TopDownCharacter::draw() {
-    Animation& anim = (ultPoseTimer > 0) ? ult[dirIndex] : walk[dirIndex];
-    ALLEGRO_BITMAP* frame = anim.currentFrame();
+    ALLEGRO_BITMAP* frame = currentFrame();
     if (!frame) return;
 
     // 圖片底部對齊腳底
@@ -107,7 +116,7 @@ void TopDownCharacter::draw() {
     // 頭上的 P1 / P2 標記
     ALLEGRO_COLOR color = playerIndex() == 1 ? al_map_rgba_f(0.3f * a, 0.6f * a, 1.0f * a, a)
                                              : al_map_rgba_f(1.0f * a, 0.3f * a, 0.3f * a, a);
-    float tipY = pos.y - h - 8;
+    float tipY = pos.y - h - 8 - static_cast<float>(headDecorationHeight());
     al_draw_filled_triangle(pos.x - 10, tipY - 14, pos.x + 10, tipY - 14, pos.x, tipY, color);
     ALLEGRO_FONT* font = resources.font(AssetPaths::FONT_CHINESE, 20);
     UiDraw::outlinedText(font, color, al_map_rgba_f(0, 0, 0, a), pos.x, tipY - 40, ALLEGRO_ALIGN_CENTRE,
@@ -125,4 +134,5 @@ void TopDownCharacter::setInputEnabled(bool enabled) { inputEnabled = enabled; }
 void TopDownCharacter::setAlpha(double value) { alpha = value; }
 void TopDownCharacter::showUltPose(double seconds) { ultPoseTimer = seconds; }
 bool TopDownCharacter::isMoving() const { return moving; }
+double TopDownCharacter::alphaValue() const { return alpha; }
 int TopDownCharacter::animationFrame() const { return walk[dirIndex].frameIndex(); }

@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 已核准（2026-11-22，AI 第 3 輪審查通過），M2 與 M2 增補（005 校園地圖，2026-12-08）已完成自測，待組員 A 試玩 |
+| 狀態 | 已核准（2026-11-22，AI 第 3 輪審查通過），M2 與 M2 增補（005 校園地圖，2026-12-08）已完成自測；**M3 已完成自測**（2026-12-08），待組員 A 試玩 |
 | 負責組員 | 組員 A |
 | 撰寫 AI | Claude |
 | 建立日期 | 2026-11-22 |
@@ -129,7 +129,7 @@ ItemEffect ← BlindEffect / SpeedUpEffect / SlowDownEffect / SelfStunEffect / T
 | 基本移動速度 | 300 px/s | `PlayerController` |
 | 撿起地上的殼、`--set holder=` 直接給殼 | 不啟動搶奪冷卻 | 同舊作 `Crown.pickUp()`：只有「搶奪」才設 3.5 秒冷卻 |
 | 暈眩中、空中的玩家不能撿也不能搶 | — | **【新設計】**舊作被暈的人仍可碰觸搶殼；改成暈眩者不能主動搶，較符合「暈眩」直覺（被搶者剛被暈 3 秒，冷卻 3.5 秒，結果差異很小） |
-- 開局蝸牛殼在高台中央地上。持有者每幀 `holdTime += dt`（暈眩中也算，同舊作）；任一方 ≥ 30 → 停止所有更新、顯示「P1 搶到入住憑證！」橫幅 2 秒 → `finish()`：`outcome`、雙方角色、`elapsedSeconds`（排行榜「最快獲勝時間」）、`stats` = {P1 持有秒數, P2 持有秒數, 用時}。
+- 開局蝸牛殼在中央草地 `(2048,1148.5)` 地上（005 改圖後）。持有者每幀 `holdTime += dt`（暈眩中也算，同舊作）；任一方 ≥ 30 → 停止所有更新、顯示「P1 搶到入住憑證！」橫幅 2 秒 → `finish()`：`outcome`、雙方角色、`elapsedSeconds`（排行榜「最快獲勝時間」）、`stats` = {P1 持有秒數, P2 持有秒數}（「用時」由 `ResultScene` 依 `elapsedSeconds` 自行顯示，不重複放進 stats）。
 - 開場倒數「3、2、1、開始！」3 秒，期間不能移動（`--set countdown=0` 跳過）。**【新設計】**舊作直接開始；倒數讓兩人先確認位置。
 
 ### 3.7 技能、道具、狗、舍監（舊作數值；`SkillConfig.ts` 等）
@@ -265,6 +265,16 @@ M2 增補自測：一般版與除錯版各 0 個編譯警告；§5 [M2] 各項�
   4. 持有累積 30 秒 → 「P? 搶到入住憑證！」橫幅 → 結算顯示雙方秒數與用時。
   5. 遊戲中 ESC 暫停 → 秒數停止；重新開始 → 回到倒數、秒數歸零。
 
+M3 自測（2026-12-08）：一般版與除錯版各 0 個編譯警告。截圖在 `build/m3/`，結果：
+- **撿殼** `pick.png`：第 10 幀殼在 P1 頭上，HUD P1 0.2 秒、旁邊閃小殼。
+- **搶奪與冷卻** `steal_10`：殼在 P2 頭上、P1 暈眩星星；`steal_100`：兩人仍重疊、殼仍在 P2（P1 秒數 0.0、P2 1.7）；`steal.png`（第 240 幀）：殼回到 P1、P2 暈眩（P1 0.5、P2 3.5，即第 1 幀搶走、約第 211 幀冷卻結束搶回）。
+- **勝利** `win_60`：「P1 搶到入住憑證！」橫幅、P1 30.0；`win.png`：`ResultScene` P1 Wins、P1 持有秒數 30.0、P2 0.0、用時 0:00。
+- **暫停** `pause_6` 與 `pause.png` 的 P1 秒數都是 0.1。暫停選單 Restart（`restart.png`，`--input "5:ESC:tap;8:P1_DOWN:tap;11:ENTER:tap"`）→ 新場景回到倒數「3」、雙方 0.0、殼在地上。
+- **倒數**（不加 `countdown=0`）：`cd_30` 顯示「3」；`cdpos_170`（按住右鍵從第 1 幀起）P1 仍在 (1728,1192)；第 185 幀顯示「開始！」，第 200 幀 P1 到 x 1823。
+- **持殼變慢**：`speed.png` 兩人同時往右 60 幀，持殼 P1 1200→1459（259 px）、P2 1200→1505（305 px），比例 0.85。
+- **HUD（基本）**：上述截圖都有頭像（`walk_down_0` 上半）、名字、持有秒數條、上方中央用時 mm:ss。
+- 實作補充：開局 M1 留下的「1／2 鍵直接結算」測試鍵已移除（改用 `--set p1time=` 測勝利）。持殼時 P1／P2 標記上移，殼畫在頭頂與標記之間。「開始！」在倒數結束後顯示 0.7 秒，此時已可移動。
+
 ### M4：共通加速 + 4 角色大招 + 技能冷卻 UI
 1. `CooldownIcon`（★ `src/ui/`）、`BoostSkill`。
 2. `WoodWallSkill`／`WoodWall` → `RoachPullSkill` → `BobStealthSkill` → `MysteryDashSkill`（每完成一個就截圖驗證）。
@@ -313,9 +323,9 @@ M2 增補自測：一般版與除錯版各 0 個編譯警告；§5 [M2] 各項�
 - [x] [M2] **地圖邊緣**：`260 ud.png --debug-draw --set p1pos=2100,1148 --input "1:P1_UP:down;1:P2_DOWN:down"` → P1 到上緣 y 28、P2 到下緣；`400 corner.png --debug-draw --set p1pos=60,1192 --input "1:P1_LEFT:down;1:P1_DOWN:down"` → P1 到左下角 (25,2297)；`60 right.png --debug-draw --set p2pos=3900,1192 --input "1:P2_RIGHT:down"` → P2 到右緣 x 4070。
 - [x] [M2] **遮擋**：`3 o_tree.png --set p1pos=2670,1290 --set p2pos=2700,1400`、`3 o_house.png --set p1pos=1050,365 --set p2pos=900,895`、`3 o_aud.png --set p1pos=3400,1785 --set p2pos=3330,1925` → 在樹、小屋、禮堂、圍欄後面的角色被地標蓋住，前面的角色畫在地標上。
 - [x] [M2] **鏡頭**：`30 cam.png --set p1pos=600,2000 --set p2pos=3800,500` → 左右各跟隨自己的玩家（屋頂下層、湖橋右端）。改用 `--set p1pos=2000,1192 --set p2pos=2100,1192` → 兩側皆看到兩人，比例維持 1×。
-- [ ] [M3] **撿殼**：`10 pick.png --set p1pos=2048,1188` → 殼在 P1 頭上，HUD P1 秒數 > 0。
-- [ ] [M3] **搶奪與冷卻**：`240 steal.png --set holder=1 --set p1pos=1500,1000 --set p2pos=1550,1000 --shot-at 10,100` → `steal_10`：殼在 P2 頭上、P1 頭上有暈眩星星（HUD 暈眩圖示屬 M5 狀態列，M3 不檢查）；`steal_100`：兩人仍重疊、殼仍在 P2（冷卻中且 P1 暈眩中）；`steal.png`（第 240 幀，冷卻與暈眩都已結束）：殼回到 P1 頭上、P2 暈眩。
-- [ ] [M3] **勝利**：`200 win.png --set holder=1 --set p1time=29.5 --shot-at 60` → `win_60` 出現「P1 搶到入住憑證！」；`win.png` 為 `ResultScene`、P1 獲勝與雙方秒數。
+- [x] [M3] **撿殼**：`10 pick.png --set p1pos=2048,1188` → 殼在 P1 頭上，HUD P1 秒數 > 0。
+- [x] [M3] **搶奪與冷卻**：`240 steal.png --set holder=1 --set p1pos=1500,1000 --set p2pos=1550,1000 --shot-at 10,100` → `steal_10`：殼在 P2 頭上、P1 頭上有暈眩星星（HUD 暈眩圖示屬 M5 狀態列，M3 不檢查）；`steal_100`：兩人仍重疊、殼仍在 P2（冷卻中且 P1 暈眩中）；`steal.png`（第 240 幀，冷卻與暈眩都已結束）：殼回到 P1 頭上、P2 暈眩。
+- [x] [M3] **勝利**：`200 win.png --set holder=1 --set p1time=29.5 --shot-at 60` → `win_60` 出現「P1 搶到入住憑證！」；`win.png` 為 `ResultScene`、P1 獲勝與雙方秒數。
 - [ ] [M5] **+5 秒**：`80 tb.png --set p1time=26 --set p1pos=1200,1000 --set spawnitem=4@1200,1000` → 第 30 幀後撿到，最終畫面為勝利橫幅或結算。
 - [ ] [M6] **跳下高台**：`90 jump.png --debug-draw --set holder=1 --set p1pos=983,1705 --input "1:P1_DOWN:down" --shot-at 12` → `jump_12`：P1 在空中且有影子、殼留在約 (983,1705)；`jump.png`：P1 在立面下方（y ≈ 1912 以下）、殼仍在高台邊緣、HUD 有減速圖示。
 - [ ] [M4] **加速**：`90 boost.png --debug-draw --set p1pos=1200,1000 --input "1:P1_RIGHT:down;30:P1_A1:tap" --shot-at 30` → `boost_30` 的 x 約 1345；`boost.png` 的 x 約 1795（第 30–90 幀 ×1.5），HUD 加速圖示冷卻中。
@@ -336,8 +346,8 @@ M2 增補自測：一般版與除錯版各 0 個編譯警告；§5 [M2] 各項�
 - [x] [M2] **卡牆保險**：`5 stuck.png --debug-draw --set p1pos=983,1794`（紅磚立面牆內，世界 y 1708.6–1877.9）→ P1 被推到高台上 (983,1706)，腳底框未重疊。`40 stuckm.png --debug-draw --set p1pos=983,1794 --input "6:P1_LEFT:down"` → 角色能正常往左移動（x 808）。
 - [ ] [M6] **舍監**：`30 npc.png --set holder=1 --set p1pos=500,2000 --set npcpos=500,2000` → P1 暈眩、殼仍在 P1；`--shot-at 300`（P1 已恢復）P1 沒有再被暈（7 秒忽略）。
 - [ ] [M6] **舍監追人**：`120 chase.png --debug-draw --set p1pos=500,2000 --set npcpos=1100,2000 --set p2pos=3500,1192` → 舍監往 P1 方向靠近（x 明顯小於 1100）。
-- [ ] [M3] **暫停**：`60 pause.png --set holder=1 --input "5:ESC:tap" --shot-at 6` → `pause_6` 與 `pause.png` 的 P1 秒數相同。
-- [ ] [M3] **HUD（基本）**：任一截圖中頭像、名字、持有秒數條、用時清楚。
+- [x] [M3] **暫停**：`60 pause.png --set holder=1 --input "5:ESC:tap" --shot-at 6` → `pause_6` 與 `pause.png` 的 P1 秒數相同。
+- [x] [M3] **HUD（基本）**：任一截圖中頭像、名字、持有秒數條、用時清楚。
 - [ ] [M4] **HUD（冷卻）**：`CooldownIcon` 冷卻扇形與剩餘秒數正確、使用中有亮框。
 - [ ] [M5] **HUD（狀態列）**：暈眩、加速、減速、視野、隱形圖示附剩餘秒數；+5 秒／瞬移顯示 1.5 秒。
 - [ ] [M6] **實機（組員 A）**：4 角色各玩一場，60 FPS 順暢、音效（搶奪、加速、狗叫、撿道具、瞬移、勝利）與 BGM 正常、兩人同時按多鍵不吃鍵。

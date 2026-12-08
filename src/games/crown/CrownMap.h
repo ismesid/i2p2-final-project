@@ -1,5 +1,6 @@
 #pragma once
 
+#include "games/crown/CrownConfig.h"
 #include "utils/Rect.h"
 
 #include <array>
@@ -52,14 +53,16 @@ private:
     Vec2 roofToWorld(double sourceX, double sourceY) const;
     Rect roofRectToWorld(const Rect& source) const;
 
-    Rect world;
+    // 預設值和資料檔相同：資料檔讀不到時仍有世界外框與出生點，角色不會卡在 (0,0)
+    Rect world{0, 0, CrownConfig::DEFAULT_WORLD_W, CrownConfig::DEFAULT_WORLD_H};
     Rect roofSource;   // 屋頂原圖中被使用的範圍
     Rect roofDest;     // 畫到世界的位置
     std::vector<Rect> walls;
     Rect upper;
     std::vector<Ledge> ledges;
-    std::array<Vec2, 2> playerSpawns;
-    Vec2 shellSpawn;
+    std::array<Vec2, 2> playerSpawns{Vec2(CrownConfig::DEFAULT_P1_X, CrownConfig::DEFAULT_SPAWN_Y),
+                                     Vec2(CrownConfig::DEFAULT_P2_X, CrownConfig::DEFAULT_SPAWN_Y)};
+    Vec2 shellSpawn{CrownConfig::DEFAULT_SHELL_X, CrownConfig::DEFAULT_SHELL_Y};
     Rect npcArea;
     std::vector<MapImage> groundImages;
     std::vector<MapImage> propImages;
