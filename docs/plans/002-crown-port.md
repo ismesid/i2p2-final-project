@@ -548,3 +548,52 @@ M3 自測（2026-12-08）：一般版與除錯版各 0 個編譯警告。截圖�
 2. 🟡 **木牆推出方向有平手，驗收預期可能不唯一**（§3.4、§5 Student 木牆）。第 1 幀 tap 右後 P1 x≈1005，木牆 x 1005–1305；若木牆碰撞框 y 以 `pos.y` 為中心（±30），在距離 32 時「往左」與「往上」兩個方向都可站，`resolveStuck()` 的 8 方向檢查順序決定結果，可能變成 (1005,≈1668) 而非 x≈968。另照算法往左應約 x≈973（1005 − 32）。建議實作時二擇一：(a) 規定 8 方向順序（例如優先「面向的反方向」），或 (b) 驗收改寫為「P1 腳底框不與木牆重疊、之後可自由移動」；並寫明木牆碰撞框相對 `pos + facing()×150` 的 y 範圍（`wood.png` 下半部對應哪一段）。
 3. 🟢 素材路徑以 main 的 `assets/README.md` 為準（§3.12 已註明），實作時同步 §3.3 地圖檔中的 `background`／`outside` 路徑。
 4. 🟢 「回程穿牆不卡住」驗收依賴左樓梯的實際位置（x≈1255 附近可上下）；M2 校正地圖後若樓梯座標不同，記得同步該條的 `--input` 幀數與 `mysx_275` 預期位置（§5 開頭已有同步原則）。
+
+### M3 程式審查第 1 輪
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理（唯讀程式審查） |
+| 日期 | 2026-12-08 |
+| 審查對象 | commit `f9a2857`（`feat: M3 蝸牛殼搶奪、持有計時與勝負`） |
+| 判定 | **通過**（無 🔴；🟡 建議可在 M4 前順手修） |
+
+#### 檢查清單
+- [x] 規則：只用 Allegro 5 + C++17 標準庫；`SnailShell : GameObject`、`CrownPlayer` 覆寫 `speedMultiplier()`／`headDecorationHeight()` 展示繼承與多型；無模板相似風險。
+- [x] 與 proposal／002 M3 一致：撿殼 60 px、搶奪 80 px、被搶暈 3 秒、搶奪冷卻 3.5 秒（只有搶奪才啟動）、持殼 ×0.85 且略過 `"item"` 減速、暈眩者不能撿／搶、30 秒勝利 → 2 秒橫幅 → `finish()`、開場 3 秒倒數 + `countdown=0`、基本 HUD（頭像、名字、秒數條、閃爍小殼、mm:ss）。§3.11 的 `holder`／`p1time`／`p2time` 皆實作。
+- [x] 沒有過度設計：三段 `Phase` enum + 每種互動一個 private 函式，對應 §3.9 更新順序。
+- [x] 檔案位置與命名符合 `AGENTS.md`（新增 `SnailShell`、`CrownHud` 皆在 `src/games/crown/`，`#pragma once`，無 `using namespace`）。
+- [x] 未改共用介面：`git diff aea3976 f9a2857 -- src/core src/entities src/ui src/scenes src/games/knitting src/games/fighting` 為空；`TopDownCharacter` 新增的 `headTopY()`／`alphaValue()`／`headDecorationHeight()` 在 crown 資料夾內。移除的 1／2 結算測試鍵只存在於 `CrownGame::updateGame`，`src/` 內已無其他 `ALLEGRO_KEY_1/2` 使用者；`InputManager` 的數字鍵除錯解析仍保留，不影響其他小遊戲與 `MiniGame` 暫停／Restart／結算流程。
+- [x] 組員能在 Demo 解釋：殼的持有狀態只由 `SnailShell::giveTo()`／`drop()` 改，玩家端旗標同步；勝負判定只在 `updateHoldTime()`，進 `WinBanner` 後不再跑 `updatePlaying()`，所以只觸發一次。
+- [x] 驗收可重現：`mingw32-make`（clean 後全量）與 `mingw32-make DEBUG=1`（刪除 crown 物件檔後重編）皆 0 warning；截圖實測見下。
+
+**正確性逐項確認**
+- 搶奪冷卻：`handleShell()`（`CrownGame.cpp:117`）在 `!shell.canBeStolen()` 時直接 return；撿起與 `holder=` 不呼叫 `startStealCooldown()`，符合 §3.6。
+- 暈眩者不能撿／搶：撿殼與搶殼都檢查 `canTouchShell()`（= `!isStunned()`）；被搶者 `stun(3)` 後 3 秒內也無法立刻搶回，3.5 秒冷卻後才可。
+- 持殼速度：`CrownPlayer.cpp:49` 實作與 §3.4 一致；作者 `speed.png` 實測 259/305 ≈ 0.85。
+- 勝利只觸發一次：`startWinBanner()` 改 phase，`WinBanner` 只倒數 `bannerTimer`，`finish()` 本身也有 `finished` 防重入。
+- Restart：`MiniGame::restart()` 建立全新 `CrownGame`，phase、秒數、殼位置全部重置，無殘留靜態狀態。
+- `finish()` 資料：outcome、雙方角色、`elapsedSeconds`（只計 Playing 階段）、雙方持有秒數（上限夾到 30.0），用時由 `ResultScene` 顯示，與 §3.6 修訂一致。
+- 指標／生命週期：`SnailShell::holderPlayer` 指向同一個 `CrownGame` 的 `players` 成員；`players` 宣告在 `shell` 之前，解構順序安全；`CrownGame` 由 `unique_ptr` 持有不會被搬移。
+
+**審查者實測截圖**（`build/game.exe --screenshot crown ... --seed 1`，輸出 `build/rv3/`）：
+- `240 steal.png --set countdown=0 --set holder=1 --set p1pos=1500,1000 --set p2pos=1550,1000 --shot-at 10,100`：`steal_10` 殼在 P2 頭上、P1 有暈眩圖示、HUD P1 0.0／P2 0.2；`steal.png` 殼回到 P1、P2 暈眩、HUD P1 0.5／P2 3.5。符合。
+- `200 win.png --set countdown=0 --set holder=1 --set p1time=29.5 --shot-at 60`：`win_60` 橫幅「P1 搶到入住憑證！」、P1 30.0；`win.png` 為 ResultScene「Snail Scramble - P1 Wins!」，P1 持有秒數 30.0、P2 0.0、用時 0:00。符合。
+- `10 pick.png --set countdown=0 --set p1pos=2048,1188`：殼在 P1 頭上，HUD P1 0.2 並閃小殼，P1 標記上移到殼上方。符合。
+- `200 cd.png --input "1:P1_RIGHT:down" --shot-at 30,186`（不跳過倒數）：`cd_30` 中央「3」、P1 在出生點未動；`cd_186` 顯示「開始！」。符合。
+- `60 g.png --input "1:P1_RIGHT:down;1:P2_UP:down"`（001 §5 原指令）：第 60 幀仍在倒數「3」、兩人未動（見意見 1）。
+
+#### 意見
+1. 🟡 **001 §5 的兩條搶蝸牛殼截圖驗收被新的開場倒數影響，照原指令已無法得到預期結果。**
+   `docs/plans/001-core-framework.md:344-345` 的 `g.png`（P1 往右、P2 往上）與 `p2.png`（暫停期間沒動）都沒加 `--set countdown=0`；現在前 180 幀不能移動，實測 `g.png` 第 60 幀仍顯示「3」且兩人在出生點。程式行為正確（倒數是 002 §3.6 的新設計），只是回歸測試指令過期。
+   - 建議：在 001 §5 這兩條補 `--set countdown=0`，或加註「M3 起搶蝸牛殼截圖一律加 `--set countdown=0`」。
+2. 🟡 **倒數「3、2、1」與「開始！」正好蓋住開局的蝸牛殼。**
+   `CrownHud.cpp:118` 把大字放在畫面正中央，而殼開局就在兩個視角的交界中央（`cd_30.png` 只看得到殼的一小角）。試玩清單第 1 項「倒數期間中央草地上有蝸牛殼（兩人畫面內側各見一半）」實際上看不清楚。
+   - 建議：`drawCenterText()` 的 y 改成畫面上方約 1/3（例 `Game::SCREEN_H * 0.3f - 行高/2`），勝利橫幅維持置中即可。
+3. 🟡 **兩人同一幀都進入撿殼範圍時固定由 P1 撿到。**
+   `CrownGame.cpp:120-126` 依 `players` 順序走訪，第一個符合就 `giveTo`；兩人從左右同時衝向殼時 P2 永遠吃虧（機率低，但 Demo 有可能被問「同時碰到算誰的」）。
+   - 建議：改成「距離較近者優先」（兩人都在範圍內時比距離），或在 §3.6 註明「同幀平手 P1 優先」作為已知取捨。
+4. 🟢 **殼的持有狀態只有一個入口。** `SnailShell::giveTo()`／`drop()` 同步更新雙方 `holdingShell`，`CrownGame` 不會出現「兩人都以為自己持殼」的不一致；Demo 時可用來說明封裝。
+5. 🟢 **流程用 `Phase` enum + `switch` 表達，比多個 bool 旗標清楚。** 倒數、遊戲、橫幅三段各自只做該做的事，§3.9 的「倒數中只更新倒數、橫幅中只更新橫幅計時」一目了然。
+6. 🟢 **繪製排序擴充得自然。** `drawOrder` 改成 `vector<GameObject*>` 加 `stable_sort`，被持有的殼 `sortY = 持有者 + 0.01` 保證畫在持有者之後；M4/M5 加木牆、狗、道具箱只要放進同一個 vector。
+7. 🟢 **005 程式審查第 1 輪 5 條 🟡 都已處理且有回覆。** 湖右端 `block`、缺底圖改純色草地（`CrownMap.cpp:131`，靠 64×64 替代圖尺寸判斷，註解已說明來源）、`CrownConfig::DEFAULT_*` 預設值、資料檔順序註解、先驗關鍵字再載圖。
