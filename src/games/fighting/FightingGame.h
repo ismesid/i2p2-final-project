@@ -4,49 +4,78 @@
 #include "games/fighting/FightingHud.h"
 #include "games/fighting/FightingMap.h"
 #include "games/fighting/PlatformCharacter.h"
+#include "games/fighting/Projectile.h"
+#include "games/fighting/ProjectileSpawner.h"
 
 #include <memory>
 #include <string>
+#include <vector>
 
 // 蝸牛殼保衛戰（橫向平台對打）
 // 繼承 MiniGame：暫停選單、Restart、結束後跳結算畫面都由父類別處理，這裡只寫對打本身
-// 負責：回合流程（三戰兩勝）、計時、命中判定、命中停頓、場外與勝負
-class FightingGame : public MiniGame {
+// 同時實作 ProjectileSpawner 介面：角色和技能透過它生成飛行道具，飛行道具由這裡統一更新與判定
+// 負責：選地圖、回合流程（三戰兩勝）、計時、命中判定、命中停頓、場外與勝負
+class FightingGame : public MiniGame, public ProjectileSpawner {
 public:
     explicit FightingGame(Game& game);
 
     void onEnter() override;
-    // 截圖除錯：p1hp=、p2hp=、p1pos=x,y、p2pos=x,y、p1energy=、p2energy=、time=
+    // 截圖除錯：map=lakeside|rooftop、guardian=p1|p2（這兩個要寫在最前面）、
+    //           p1hp=、p2hp=、p1pos=x,y、p2pos=x,y、p1energy=、p2energy=、time=
     void applyDebugOption(const std::string& key, const std::string& value) override;
+
+    // ProjectileSpawner
+    void spawnProjectile(Character& owner, const AttackData& attack, const Vec2& center, int direction,
+                         double speed, ProjectileType type) override;
+    int countOwnedBy(const Character& owner, ProjectileType type) const override;
 
 protected:
     void updateGame(double dt) override;
     void drawGame() override;
 
 private:
+    // MapSelect：自由模式進場先選地圖（只畫卡片，角色還沒建立）
     // Intro：「Round N / Fight!」倒數，不能操作
     // Fighting：對戰中
     // RoundOver：勝負已定，顯示勝者（忽略輸入與命中，角色只跑物理）
-    enum class RoundState { Intro, Fighting, RoundOver };
+    enum class RoundState { MapSelect, Intro, Fighting, RoundOver };
+    static constexpr int MAP_LAKESIDE = 0;
+    static constexpr int MAP_ROOFTOP = 1;
 
+    void updateMapSelect();
+    void drawMapSelect();
+    void beginMatch(int mapIndex);   // 設定地圖 → 從第 1 回合開始
     void startRound();
+    std::unique_ptr<Skill> createSkill(PlatformCharacter& p);
     double computeWorldDt(double dt);   // 命中停頓 → 0、KO 慢動作 → 變慢、其他 → 原本的 dt
     void startShake();
+    void updateWorld(double worldDt);   // 地圖（移動平台）→ 角色 → 飛行道具
     void updateFighting(double dt);
     void separateBodies();
     static double pushRoom(const PlatformCharacter& p, int dir);   // 這個方向還能被推多遠
     void checkHits();
+    void checkProjectileHits();
+    bool applyHit(int attackerIndex, const AttackData& attack, int direction);   // 回傳是否被格擋
+    void removeDeadProjectiles();
     void checkRoundEnd();
     void onTimeUp();
     void endRound(int winner);   // 0 = 平手、1 = P1、2 = P2
     void finishMatch();
     void setControl(bool enabled);
 
+    // 跨場次記憶（Restart 會重新建立 FightingGame，所以用 static）
+    static int lastMapChoice;   // 自由模式上次選的地圖：選地圖游標預設停在這裡
+    static int storyGuardian;   // 故事模式第一關（搶蝸牛殼）的贏家：0 = 無、1 = P1、2 = P2
+
     FightingMap map;
+    int mapIndex = MAP_LAKESIDE;
+    int mapCursor = MAP_LAKESIDE;
+    int guardian = 0;            // 這場的守護者（站右側），0 = 照預設出生點
     FightingHud hud;
     std::unique_ptr<PlatformCharacter> players[2];
+    std::vector<std::unique_ptr<Projectile>> projectiles;
 
-    RoundState state = RoundState::Intro;
+    RoundState state = RoundState::MapSelect;
     double stateTimer = 0;
     int roundNumber = 0;
     int wins[2] = {0, 0};

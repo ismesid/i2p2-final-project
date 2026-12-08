@@ -1,6 +1,8 @@
 #include "games/fighting/PlatformCharacter.h"
 
+#include "core/Game.h"
 #include "core/InputManager.h"
+#include "games/fighting/ProjectileSpawner.h"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -17,15 +19,27 @@ double approachZero(double value, double amount) {
 }
 }  // namespace
 
-PlatformCharacter::PlatformCharacter(int playerIndex, CharacterId id, InputManager& input, const FightingMap& map)
-    : Character(playerIndex, id, MAX_HP), input(input), map(map) {
-    pos = map.spawnPoint(playerIndex);
-    // Character 預設面向 {0,1}（俯視角的「朝下」），平台遊戲要改成左右：P1 朝右、P2 朝左
-    setFacing(Vec2(playerIndex == 1 ? 1 : -1, 0));
+PlatformCharacter::PlatformCharacter(int playerIndex, CharacterId id, InputManager& input, const FightingMap& map,
+                                     ProjectileSpawner& spawner)
+    : Character(playerIndex, id, MAX_HP), input(input), map(map), spawner(spawner), moves(moveSetFor(id)) {
+    move = &moves.light;
+    placeAt(map.spawnPoint(playerIndex));
 }
 
 ALLEGRO_COLOR PlatformCharacter::playerColor(int playerIndex) {
     return playerIndex == 1 ? al_map_rgb(225, 85, 75) : al_map_rgb(65, 125, 225);
+}
+
+void PlatformCharacter::placeAt(const Vec2& spawn) {
+    pos = spawn;
+    velocity = Vec2(0, 0);
+    // Character 預設面向 {0,1}（俯視角的「朝下」），平台遊戲改成左右：面向畫面中央
+    setFacing(Vec2(spawn.x < Game::SCREEN_W / 2.0 ? 1 : -1, 0));
+}
+
+void PlatformCharacter::installSkill(std::unique_ptr<Skill> skill) {
+    mySkill = skill.get();
+    setSkill(0, std::move(skill));   // 技能的擁有權交給 Character 的技能欄（它會每幀更新冷卻）
 }
 
 void PlatformCharacter::setControlEnabled(bool enabled) { controlEnabled = enabled; }
@@ -38,6 +52,11 @@ void PlatformCharacter::updateControl(double dt) {
     if (dt <= 0) return;
 
     updateTimers(dt);
+    rideMovingPlatform();
+    if (forcedTimer > 0) {
+        updateForcedMove(dt);   // 技能的強制位移：不走一般的跳／走／重力
+        return;
+    }
     updateGuard();
     updateAttack(dt);
     updateJump();
@@ -52,6 +71,7 @@ void PlatformCharacter::recordInput() {
     if (input.wasPressed(playerIndex(), Action::Up)) jumpBufferTimer = JUMP_BUFFER;
     if (input.wasPressed(playerIndex(), Action::Action1)) attackBufferTimer = ATTACK_BUFFER;
     if (input.wasPressed(playerIndex(), Action::Action2)) heavyBufferTimer = ATTACK_BUFFER;
+    if (input.wasPressed(playerIndex(), Action::Action3)) skillBufferTimer = ATTACK_BUFFER;
 }
 
 void PlatformCharacter::updateTimers(double dt) {
@@ -59,6 +79,7 @@ void PlatformCharacter::updateTimers(double dt) {
     jumpBufferTimer -= dt;
     attackBufferTimer -= dt;
     heavyBufferTimer -= dt;
+    skillBufferTimer -= dt;
     heavyCooldown -= dt;
     guardStunTimer -= dt;
     dropTimer -= dt;
@@ -66,7 +87,71 @@ void PlatformCharacter::updateTimers(double dt) {
 }
 
 bool PlatformCharacter::isActing() const {
-    return isStunned() || phase != AttackPhase::None || guardStunTimer > 0;
+    return isStunned() || phase != AttackPhase::None || guardStunTimer > 0 || forcedTimer > 0;
+}
+
+void PlatformCharacter::rideMovingPlatform() {
+    // 移動平台這一幀已經先移動了（FightingGame 先更新地圖），站在上面的人跟著移動同樣的距離
+    if (onGround && standingOn) pos.x += standingOn->deltaX;
+}
+
+// ───────────────────────── 技能：強制位移與衝刺 ─────────────────────────
+
+void PlatformCharacter::startForcedMove(const Vec2& v, double seconds, bool steerable) {
+    forcedVelocity = v;
+    forcedTimer = seconds;
+    forcedSteerable = steerable;
+    guarding = false;
+    if (v.y < 0) {   // 往上飛：離開平台
+        onGround = false;
+        standingOn = nullptr;
+    }
+}
+
+void PlatformCharacter::startDashAttack(const AttackData& data, double seconds) {
+    dashAttack = &data;
+    dashTimer = seconds;
+    dashConnected = false;
+}
+
+void PlatformCharacter::updateForcedMove(double dt) {
+    guarding = false;
+    velocity = forcedVelocity;
+    if (forcedSteerable && controlEnabled) {
+        // 拍翅中可以左右微調（才飛得回平台）
+        int dir = 0;
+        if (input.isDown(playerIndex(), Action::Left)) dir -= 1;
+        if (input.isDown(playerIndex(), Action::Right)) dir += 1;
+        velocity.x += dir * FLUTTER_STEER;
+        if (dir != 0) setFacing(Vec2(dir, 0));
+    }
+    // 最後一幀只移動剩下的時間，距離才會剛好（例：閃步 200 px，不會多走一幀）
+    double step = std::min(dt, forcedTimer);
+    moveAndCollide(step);
+
+    forcedTimer -= dt;
+    dashTimer -= dt;
+    if (forcedTimer <= 0) {
+        // 結束：水平速度歸零；往上飛的結束時垂直速度也歸零，之後照重力自然落下
+        forcedTimer = 0;
+        dashTimer = 0;
+        velocity.x = 0;
+        if (forcedVelocity.y != 0) velocity.y = 0;
+    }
+}
+
+bool PlatformCharacter::isDashing() const { return dashTimer > 0; }
+
+void PlatformCharacter::cancelDash() {
+    dashTimer = 0;
+    forcedTimer = 0;
+    velocity.x = 0;
+}
+
+void PlatformCharacter::onStunned() {
+    // 被打中：技能的位移與衝刺判定立刻中斷（擊退速度由 receiveHit 之後設定）
+    forcedTimer = 0;
+    dashTimer = 0;
 }
 
 // ───────────────────────── 格擋 ─────────────────────────
@@ -214,53 +299,89 @@ void PlatformCharacter::updateAttack(double dt) {
         while (phaseTimer <= 0 && phase != AttackPhase::None) {
             if (phase == AttackPhase::Startup) {
                 phase = AttackPhase::Active;
-                phaseTimer += attack->active;
+                phaseTimer += move->data->active;
+                // 射擊型：進入判定階段的那一幀射出一次飛行道具
+                if (move->kind == AttackKind::Shoot) {
+                    fireProjectile(*move->data, move->projectileSpeed, move->projectileType);
+                }
             } else if (phase == AttackPhase::Active) {
                 phase = AttackPhase::Recovery;
-                phaseTimer += attack->recovery;
+                phaseTimer += move->data->recovery;
             } else {
                 phase = AttackPhase::None;
             }
         }
     }
+    tryStartAttack();
+}
 
-    // 可以動了、而且緩衝裡有攻擊鍵 → 出招（格擋中不能出招）
+void PlatformCharacter::tryStartAttack() {
+    // 可以動了、而且緩衝裡有按鍵 → 出招（格擋中不能出招）。優先順序：重攻擊 > 輕攻擊 > 技能
     if (isActing() || !controlEnabled || guarding) return;
+
     if (heavyBufferTimer > 0 && heavyCooldown <= 0 && energy() >= HEAVY_COST) {
         // 重攻擊：能量集滿才能用，發動時能量歸零並開始冷卻
         spendEnergy(HEAVY_COST);
         heavyCooldown = HEAVY_COOLDOWN;
-        startAttack(HEAVY_ATTACK);
-    } else if (attackBufferTimer > 0) {
-        startAttack(LIGHT_ATTACK);
+        startAttack(moves.heavy);
+    } else if (attackBufferTimer > 0 && !lightBlockedByPen()) {
+        startAttack(moves.light);
+    } else if (skillBufferTimer > 0 && mySkill) {
+        // 技能：多型呼叫，不需要知道是哪一個角色的技能
+        if (mySkill->tryActivate()) skillBufferTimer = 0;
     }
 }
 
-void PlatformCharacter::startAttack(const AttackData& data) {
-    attack = &data;
+bool PlatformCharacter::lightBlockedByPen() const {
+    // Bob 的筆：場上已經有一支 → 不出招（不空揮），等筆消失；這段時間按 H 技能照樣可以用
+    return moves.light.kind == AttackKind::Shoot &&
+           spawner.countOwnedBy(*this, moves.light.projectileType) >= PEN_LIMIT;
+}
+
+void PlatformCharacter::startAttack(const Move& m) {
+    move = &m;
     phase = AttackPhase::Startup;
-    phaseTimer = attack->startup;
+    phaseTimer = m.data->startup;
     attackConnected = false;
     attackBufferTimer = 0;
     heavyBufferTimer = 0;
 }
 
+void PlatformCharacter::fireProjectile(const AttackData& data, double speed, ProjectileType type) {
+    // 從胸口高度、身體前緣射出
+    Vec2 center(pos.x + facingSign() * (BODY_W / 2 + data.reachW / 2), pos.y - BODY_H * 0.6);
+    spawner.spawnProjectile(*this, data, center, facingSign(), speed, type);
+}
+
 double PlatformCharacter::heavyCooldownRatio() const { return std::max(0.0, heavyCooldown / HEAVY_COOLDOWN); }
+double PlatformCharacter::skillCooldownRatio() const { return mySkill ? mySkill->cooldownRatio() : 0; }
 
 Rect PlatformCharacter::bodyRect() const { return Rect(pos.x - BODY_W / 2, pos.y - BODY_H, BODY_W, BODY_H); }
 
-bool PlatformCharacter::hasActiveHitbox() const { return phase == AttackPhase::Active && !attackConnected; }
-
-Rect PlatformCharacter::attackHitbox() const {
-    double chestY = pos.y - BODY_H * 0.6;
-    double x = (facingSign() > 0) ? pos.x + BODY_W / 2 : pos.x - BODY_W / 2 - attack->reachW;
-    return Rect(x, chestY - attack->reachH / 2, attack->reachW, attack->reachH);
+bool PlatformCharacter::hasActiveHitbox() const {
+    if (dashTimer > 0) return !dashConnected;
+    // 射擊型的判定在飛行道具身上，角色本身沒有判定框
+    return phase == AttackPhase::Active && move->kind != AttackKind::Shoot && !attackConnected;
 }
 
-const AttackData& PlatformCharacter::currentAttack() const { return *attack; }
-void PlatformCharacter::markAttackConnected() { attackConnected = true; }
+Rect PlatformCharacter::attackHitbox() const {
+    const AttackData& a = currentAttack();
+    double chestY = pos.y - BODY_H * 0.6;
+    double x = (facingSign() > 0) ? pos.x + BODY_W / 2 : pos.x - BODY_W / 2 - a.reachW;
+    return Rect(x, chestY - a.reachH / 2, a.reachW, a.reachH);
+}
+
+const AttackData& PlatformCharacter::currentAttack() const { return (dashTimer > 0) ? *dashAttack : *move->data; }
+AttackKind PlatformCharacter::currentKind() const { return (dashTimer > 0) ? AttackKind::Melee : move->kind; }
+
+void PlatformCharacter::markAttackConnected() {
+    if (dashTimer > 0) dashConnected = true;   // 每次衝刺只命中一次
+    else attackConnected = true;
+}
+
 int PlatformCharacter::facingSign() const { return facing().x < 0 ? -1 : 1; }
-bool PlatformCharacter::isAttacking() const { return phase != AttackPhase::None; }
+bool PlatformCharacter::isAttacking() const { return phase != AttackPhase::None || dashTimer > 0; }
+bool PlatformCharacter::isOnGround() const { return onGround; }
 const Platform* PlatformCharacter::platformBelow() const { return onGround ? standingOn : nullptr; }
 
 // ───────────────────────── 受擊 ─────────────────────────
@@ -277,7 +398,7 @@ bool PlatformCharacter::receiveHit(const AttackData& hit, int direction) {
     }
 
     takeDamage(hit.damage);
-    stun(hit.hitstun);
+    stun(hit.hitstun);           // 會呼叫 onStunned → 中斷技能位移
     phase = AttackPhase::None;   // 被打會中斷自己的招式
     jumpCutAvailable = false;    // 被打飛的上升速度不能被「放開跳躍鍵」砍半
     flashTimer = HIT_FLASH_TIME;
@@ -301,13 +422,29 @@ void PlatformCharacter::applyKnockback(const Vec2& impulse) {
     }
 }
 
-// ───────────────────────── 繪製（F1：色塊） ─────────────────────────
+// ───────────────────────── 繪製（F3：色塊，計畫 007 換成圖片） ─────────────────────────
 
 void PlatformCharacter::draw() {
     Rect b = bodyRect();
     ALLEGRO_COLOR color = playerColor(playerIndex());
     if (flashTimer > 0) color = al_map_rgb(255, 255, 255);   // 受擊閃白
     else if (isStunned()) color = al_map_rgb_f(color.r * 0.7f, color.g * 0.7f, color.b * 0.7f);
+
+    // 衝刺：身後兩個殘影
+    if (dashTimer > 0) {
+        for (int i = 1; i <= 2; ++i) {
+            double ox = -facingSign() * 28.0 * i;
+            float a = 0.35f / i;
+            al_draw_filled_rounded_rectangle(b.x + ox, b.y, b.right() + ox, b.bottom(), 8, 8,
+                                             al_map_rgba_f(color.r * a, color.g * a, color.b * a, a));
+        }
+    }
+    // 拍翅：身體兩側的翅膀
+    if (forcedTimer > 0 && forcedSteerable) {
+        ALLEGRO_COLOR wing = al_map_rgba_f(0.85f, 0.8f, 0.6f, 0.85f);
+        al_draw_filled_ellipse(b.x - 6, b.y + 24, 14, 22, wing);
+        al_draw_filled_ellipse(b.right() + 6, b.y + 24, 14, 22, wing);
+    }
 
     al_draw_filled_rounded_rectangle(b.x, b.y, b.right(), b.bottom(), 8, 8, color);
     al_draw_rounded_rectangle(b.x, b.y, b.right(), b.bottom(), 8, 8, al_map_rgb(40, 40, 50), 3);
@@ -317,19 +454,7 @@ void PlatformCharacter::draw() {
     al_draw_filled_circle(eyeX, b.y + 22, 6, al_map_rgb(255, 255, 255));
     al_draw_filled_circle(eyeX + facingSign() * 2, b.y + 22, 3, al_map_rgb(30, 30, 40));
 
-    // 出招：前搖畫收拳，判定階段畫伸出的拳頭（就是判定框）
-    if (phase == AttackPhase::Startup) {
-        double fistX = pos.x + facingSign() * (BODY_W / 2);
-        al_draw_filled_circle(fistX, pos.y - BODY_H * 0.6, 9, al_map_rgb(250, 220, 160));
-    } else if (phase == AttackPhase::Active || phase == AttackPhase::Recovery) {
-        Rect h = attackHitbox();
-        double fistX = (facingSign() > 0) ? h.right() - 10 : h.x + 10;
-        double chestY = h.center().y;
-        float fistR = (attack == &HEAVY_ATTACK) ? 17 : 11;   // 重攻擊的拳頭比較大
-        al_draw_line(pos.x, chestY, fistX, chestY, al_map_rgb(250, 220, 160), 8);
-        al_draw_filled_circle(fistX, chestY, fistR, al_map_rgb(250, 220, 160));
-        al_draw_circle(fistX, chestY, fistR, al_map_rgb(40, 40, 50), 2);
-    }
+    drawAttack();
 
     // 格擋：身體前方一面半透明護盾；剛擋下攻擊時比較亮
     if (guarding) {
@@ -337,5 +462,50 @@ void PlatformCharacter::draw() {
         float alpha = (guardStunTimer > 0) ? 0.9f : 0.55f;
         al_draw_filled_rounded_rectangle(shieldX - 5, b.y + 4, shieldX + 5, b.bottom() - 4, 4, 4,
                                          al_map_rgba_f(0.55f * alpha, 0.85f * alpha, 1.0f * alpha, alpha));
+    }
+}
+
+void PlatformCharacter::drawAttack() const {
+    if (phase == AttackPhase::None) return;
+    const ALLEGRO_COLOR skin = al_map_rgb(250, 220, 160);
+    const ALLEGRO_COLOR outline = al_map_rgb(40, 40, 50);
+    const bool heavy = (move == &moves.heavy);
+    const double chestY = pos.y - BODY_H * 0.6;
+    const double frontX = pos.x + facingSign() * (BODY_W / 2);
+
+    switch (move->kind) {
+    case AttackKind::Shoot:
+        // 射擊：前搖時把筆舉在身前（重攻擊畫一把拉開的弓）
+        if (phase == AttackPhase::Startup) {
+            if (heavy) al_draw_arc(frontX, chestY, 22, facingSign() > 0 ? -1.2 : ALLEGRO_PI - 1.2, 2.4, outline, 3);
+            al_draw_line(pos.x, chestY, frontX + facingSign() * 10, chestY, skin, 5);
+        }
+        break;
+
+    case AttackKind::Pull:
+        // 拉人：判定階段伸出一條長長的前腳（就是判定框的長度），其他時候前腳收在身前
+        if (phase == AttackPhase::Active) {
+            Rect h = attackHitbox();
+            double tipX = (facingSign() > 0) ? h.right() : h.x;
+            al_draw_line(frontX, chestY, tipX, chestY, al_map_rgb(120, 80, 50), 4);
+            al_draw_filled_circle(tipX, chestY, 8, al_map_rgb(120, 80, 50));
+        } else {
+            al_draw_filled_circle(frontX, chestY, 9, al_map_rgb(120, 80, 50));
+        }
+        break;
+
+    case AttackKind::Melee:
+        // 前搖畫收拳，判定階段畫伸出的拳頭（就是判定框）
+        if (phase == AttackPhase::Startup) {
+            al_draw_filled_circle(frontX, chestY, heavy ? 12 : 9, skin);
+        } else {
+            Rect h = attackHitbox();
+            double fistX = (facingSign() > 0) ? h.right() - 10 : h.x + 10;
+            float fistR = heavy ? 17 : 11;   // 重攻擊的拳頭比較大
+            al_draw_line(pos.x, chestY, fistX, chestY, skin, 8);
+            al_draw_filled_circle(fistX, chestY, fistR, skin);
+            al_draw_circle(fistX, chestY, fistR, outline, 2);
+        }
+        break;
     }
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "entities/CharacterInfo.h"
+
 // 蝸牛殼保衛戰（對打）的所有數值，對應 docs/design/fighting.md。
 // 試玩後要調手感，只需要改這個檔案（走 tune/ 輕量流程）。
 
@@ -16,6 +18,29 @@ struct AttackData {
     double reachH;      // 判定框高度（以胸口為中心）
     int energyOnHit;    // 打中（沒被格擋）時攻擊者得到的能量
     double guardStun;   // 被格擋時，防守方的格擋硬直
+    bool shakeOnHit = false;   // 命中時畫面震動（重攻擊、衝刺）
+};
+
+// 招式型態：近戰（判定框在身前）、射擊（判定階段生成飛行道具）、拉人（命中後把對手拉到身前）
+enum class AttackKind { Melee, Shoot, Pull };
+
+// 飛行道具長什麼樣子（只影響畫法；計畫 007 換成圖片）
+enum class ProjectileType { Pen, HeavyArrow, Book };
+
+// 一個招式＝數值＋型態；射擊型才會用到 projectileSpeed / projectileType
+// 射擊型的 reachW / reachH ＝ 飛行道具的大小
+struct Move {
+    const AttackData* data;
+    AttackKind kind;
+    double projectileSpeed;
+    ProjectileType projectileType;
+};
+
+// 一個角色的招式表：輕攻擊、重攻擊、技能冷卻
+struct MoveSet {
+    Move light;
+    Move heavy;
+    double skillCooldown;
 };
 
 namespace FightingConfig {
@@ -52,10 +77,63 @@ constexpr double KNOCKBACK_ANGLE_DEG = 30;
 constexpr double ATTACK_BUFFER = 0.1;     // 不能動時按的攻擊鍵保留時間
 constexpr double HIT_FLASH_TIME = 0.1;    // 受擊閃白
 
-// inline：讓每個 .cpp 共用同一份資料，用位址比較「是不是重攻擊」才會正確
+// inline：每個 .cpp 共用同一份資料（角色與飛行道具存的是指向這些全域資料的指標／參考）
 //                                            前搖  判定  後搖  傷害 擊退  硬直  停頓  寬   高  能量 格擋硬直
 inline constexpr AttackData LIGHT_ATTACK = {0.08, 0.10, 0.15, 5, 150, 0.20, 0.05, 45, 30, 20, 0.10};
-inline constexpr AttackData HEAVY_ATTACK = {0.20, 0.15, 0.35, 12, 500, 0.40, 0.12, 60, 40, 0, 0.15};
+
+// ── 角色專屬招式（計畫 006，fighting.md §3）──
+// Student 重攻擊：橫揮原文書，判定比較寬
+inline constexpr AttackData STUDENT_HEAVY = {0.20, 0.15, 0.35, 12, 450, 0.40, 0.12, 70, 40, 0, 0.15, true};
+// Roachy 輕攻擊：前腳快速連拍（前搖短、傷害低）
+inline constexpr AttackData ROACHY_LIGHT = {0.06, 0.10, 0.15, 4, 150, 0.20, 0.05, 45, 30, 20, 0.10};
+// Roachy 重攻擊：拉人，判定寬 220
+inline constexpr AttackData ROACHY_PULL = {0.20, 0.15, 0.35, 12, 420, 0.40, 0.12, 220, 30, 0, 0.15, true};
+// Bob 輕攻擊：射筆（判定階段只有一瞬間，用來生成筆；筆的大小 28×6）。飛行道具命中 +10 能量
+inline constexpr AttackData BOB_PEN = {0.08, 0.05, 0.20, 4, 100, 0.20, 0.05, 28, 6, 10, 0.10};
+// Bob 重攻擊：拉弓 0.20 s 後射重筆箭（大小 44×10）
+inline constexpr AttackData BOB_ARROW = {0.20, 0.05, 0.35, 12, 480, 0.40, 0.12, 44, 10, 0, 0.15, true};
+// Mystery 重攻擊：蓄力重拳（前搖較長、傷害較高）
+inline constexpr AttackData MYSTERY_HEAVY = {0.28, 0.15, 0.35, 14, 500, 0.40, 0.12, 60, 40, 0, 0.15, true};
+
+// ── 技能（§4）──
+// Student 技能：丟原文書（大小 30×24）；技能命中 +10 能量
+inline constexpr AttackData BOOK_THROW = {0, 0, 0, 15, 300, 0.30, 0.08, 30, 24, 10, 0.15};
+// Mystery 技能：衝刺攻擊，判定框在身體前緣 30×60
+inline constexpr AttackData DASH_STRIKE = {0, 0.25, 0, 15, 500, 0.40, 0.10, 30, 60, 10, 0.15, true};
+
+constexpr double PEN_SPEED = 900;
+constexpr double ARROW_SPEED = 1100;
+constexpr double BOOK_SPEED = 700;
+constexpr int PEN_LIMIT = 1;              // Bob 的筆：場上同時最多 1 支
+
+constexpr double FLUTTER_SPEED = 450;     // Roachy 拍翅：往上 450 px/s
+constexpr double FLUTTER_TIME = 0.6;
+constexpr double FLUTTER_STEER = 150;     // 拍翅中可以左右微調的速度
+constexpr double BACKSTEP_DIST = 200;     // Bob 閃步
+constexpr double BACKSTEP_TIME = 0.15;
+constexpr double DASH_SPEED = 1200;       // Mystery 衝刺：1200 × 0.25 = 300 px
+constexpr double DASH_TIME = 0.25;
+
+// 每個角色的招式表（技能本身是 Skill 子類別，由 FightingGame 依角色建立）
+inline MoveSet moveSetFor(CharacterId id) {
+    const Move lightMelee = {&LIGHT_ATTACK, AttackKind::Melee, 0, ProjectileType::Pen};
+    switch (id) {
+    case CharacterId::Student:
+        return {lightMelee, {&STUDENT_HEAVY, AttackKind::Melee, 0, ProjectileType::Pen}, 4.0};
+    case CharacterId::Roachy:
+        return {{&ROACHY_LIGHT, AttackKind::Melee, 0, ProjectileType::Pen},
+                {&ROACHY_PULL, AttackKind::Pull, 0, ProjectileType::Pen}, 5.0};
+    case CharacterId::Bob:
+        return {{&BOB_PEN, AttackKind::Shoot, PEN_SPEED, ProjectileType::Pen},
+                {&BOB_ARROW, AttackKind::Shoot, ARROW_SPEED, ProjectileType::HeavyArrow}, 3.0};
+    case CharacterId::Mystery:
+    default:
+        return {lightMelee, {&MYSTERY_HEAVY, AttackKind::Melee, 0, ProjectileType::Pen}, 6.0};
+    }
+}
+
+// ── 宿舍頂樓（§5）──
+constexpr double GONDOLA_SPEED = 100;     // 吊籃左右移動速度
 
 // ── 能量與重攻擊（§3）──
 constexpr int HEAVY_COST = 100;           // 能量集滿才能用，發動時歸零
