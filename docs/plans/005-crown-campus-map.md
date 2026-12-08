@@ -277,3 +277,49 @@ spawn_shell 2048 1148.5
    現行草稿仍保留「宿舍屋頂」，計畫沒有提前修改它。§2 與 §4 明定必須先完成審查並由組員 A 核准，之後才同步 proposal、`Plan.md`、設計文件及 002，再開始實作。
 
 7. **結論：通過。未發現實際計畫阻擋；仍須由計畫負責組員 A 本人核准後，才能修改 proposal、同步其他文件或開始實作。**
+
+### 程式審查第 1 輪
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理（唯讀程式審查） |
+| 日期 | 2026-12-08 |
+| 審查對象 | commit `c4e9381`（`feat: M2 校園地圖（計畫 005）`） |
+| 判定 | **通過**（無 🔴；🟡 建議可在 M3 前順手修） |
+
+#### 檢查清單
+- [x] 規則：只用 Allegro 5 + C++17 標準庫（`<functional>`、`<fstream>`、`<sstream>`），新增資料為自訂文字檔；`CrownMap`／`CrownGame` 封裝清楚，無模板相似風險。
+- [x] 與 proposal／計畫 005 一致：單一 4096×2297 草地、四處地景、屋頂非等比換算、舊版出生點、鏡頭上移 43.5 px、靜態殼，皆依 §3 實作；沒有做超出範圍的互動。
+- [x] 沒有過度設計：一個 `MapImage` 結構 + 兩個資料檔解析函式。
+- [x] 檔案位置與命名符合 `AGENTS.md`（`src/games/crown/`、`assets/data/` snake_case、`#pragma once`、標頭無 `using namespace`）。
+- [x] 未改共用介面（`src/core|entities|ui` 的 `.h` 無變更），未動組員 B 的 knitting／大廳／設定。
+- [x] 組員能在 Demo 解釋：座標換算集中在 `roofToWorld`、繪製排序只是「玩家腳底 y < 地標接地 y 就先畫玩家」的合併迴圈。
+- [x] 驗收可重現：`mingw32-make`、`mingw32-make DEBUG=1` 重新編譯 crown 檔案皆 0 warning；截圖實測見下。
+
+**審查者實測截圖**（`build/game.exe --screenshot crown ... --seed 1 --set countdown=0`）：
+- `5 review_map.png --debug-draw --set view=map`：整片草地、左上小屋、右上湖橋、左下屋頂白框（約佔全圖寬 37.5%）、右下禮堂；綠框只在外緣以內的地標與屋頂牆上，洋紅接地線在地標底部。符合 §5。
+- `30 review_start.png`：P1 右緣見殼左半、P2 左緣見殼右半。符合 §3.1。
+- `120 review_gate.png --debug-draw --set p1pos=983,2050 --input "1:P1_UP:down;1:P1_RIGHT:down;60:P1_RIGHT:up"`：P1 停在 (1192,1909)，與 002 §5 紀錄一致。
+- `3 review_house.png --set p1pos=1050,365 --set p2pos=900,895`：P1 在小屋後被屋頂蓋住、P2 在圍欄後被木樁蓋住，遮擋正確。
+- `60 review_lake.png --debug-draw --set p1pos=2900,470 --set p2pos=3830,470`（往上）與 `40 review_lake2.png --set p1pos=2775,470 --set p2pos=3820,470`（往下）：x 2775 往下會被擋；但 x 3820 往下可一路走到 y 670（見意見 1）。
+
+#### 意見
+1. 🟡 **湖的右端（x 約 3765～3860）沒有水的碰撞框，玩家可從橋右端直接往下穿過湖緣。**
+   `assets/data/crown_campus.txt:17-22` 下方湖水 `block 2790 485 975 120` 右緣只到 3765，上方 `block 3000 300 800 95` 到 3800，但湖圖可見範圍延伸到約 3856。實測 P2 從 (3820,470) 按下，直接走到 (3820,670)。畫面上該處大多被橋右端蓋住，影響不大，但與 §5「離橋下水會被擋」不完全一致。
+   - 建議：用 `--debug-draw --set view=map` 疊圖，把下方湖水框補到湖圖右緣（例：加 `block 3765 590 90 60` 之類只蓋住橋面以外的水），或把橋右端出口明確定義成可走，並在 005 §5.1 註明。
+2. 🟡 **底圖缺檔時會整張畫成洋紅色，舊版的「改用純色草地」保險被拿掉了。**
+   舊 `CrownMap` 偵測到 64×64 佔位圖就不畫草地（002 R5 也寫「載入失敗就改純色草地」）；新的 `readCampusLine` 的 `background` 分支（`src/games/crown/CrownMap.cpp:123-131`）會把 64×64 洋紅替代圖拉伸到整個 4096×2297 世界。
+   - 建議：在 `background` 分支加回同樣的檢查（寬高皆 64 就 `return true` 不加入 `groundImages`），或把 002 R5 改寫成「缺圖顯示洋紅提醒」，兩者擇一並保持一致。
+3. 🟡 **資料檔缺失時沒有預設值，角色會卡在 (0,0) 動不了。**
+   `CrownMap.h:55,61` 的 `world`、`playerSpawns` 不再有預設值；若 `crown_campus.txt` 讀不到，`world` 為 0×0，`wallBlocks()`（`CrownMap.cpp:185`）永遠回傳 true。目前會印錯誤訊息，但畫面上是全黑且無法移動，Demo 現場若工作目錄不對很難判斷。
+   - 建議：在標頭給 `world{0, 0, 4096, 2297}` 與兩個出生點的預設值（和資料檔相同），讓缺檔時至少能走動。
+4. 🟡 **資料檔有隱藏的行序依賴，格式說明沒寫。**
+   `background` 需要 `world` 已讀過（`CrownMap.cpp:125` 的 `world.w <= 0` 檢查）；樹的 `tree_stomp` 與 `tree1` 接地線相同，必須「樹樁在前」才能靠 `stable_sort` 讓大樹畫在樹樁上（`crown_campus.txt:77-78`、`CrownMap.cpp:74`）。
+   - 建議：在 `crown_campus.txt` 開頭格式註解補兩句「`world` 必須在 `background` 之前」「接地線相同的 prop 依檔案順序繪製（後寫的在上面）」。Demo 被問到為何用 `stable_sort` 也好回答。
+5. 🟡 **未知關鍵字或格式錯誤的圖片行仍會先載入圖片。**
+   `CrownMap.cpp:120` 在判斷關鍵字是否合法、欄位是否完整之前就呼叫 `resources.bitmap(...)`；打錯關鍵字（例 `porp`）時會把第二欄當路徑去載入，多印一條「找不到圖片」訊息，干擾除錯。
+   - 建議：先檢查 `key` 是 `background／roof／ground／prop` 之一再讀路徑與載圖；其他關鍵字直接 `return false`。
+6. 🟢 **屋頂座標換算集中且正確。** `roofToWorld`／`roofRectToWorld` 完全照 §3.1 公式，`ledge` 的 `landY` 也套 y 公式；`loadRoof()` 在缺 `roof` 行時有防呆。截圖中牆框與屋頂圖對齊。
+7. 🟢 **繪製排序簡潔。** 地標建構時排序一次，每幀只和已排序的兩名玩家做一次合併（`CrownGame.cpp:85-92`），比每幀把所有物件丟進同一個容器排序更容易解釋，也為 M3 以後加入地上物件留了明確位置。
+8. 🟢 **資料檔解析共用 `readDataFile` + lambda，錯誤訊息帶檔名與行號**，兩個檔案的格式錯誤都能快速定位；`readNumber` 統一檢查 `isfinite`，避免 NaN 進入碰撞。
+9. 🟢 **文件同步完整。** 002 §3.3／§5 改為新座標，舊 M2 自測與審查紀錄標為歷史保留；005 §5.1 記錄了自行決定的座標校正與已知限制。
