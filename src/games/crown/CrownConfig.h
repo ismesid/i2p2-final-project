@@ -179,6 +179,19 @@ struct CrownConfig {
     static constexpr double GHOST_SECONDS = 0.3;             // 每個殘影 0.3 秒淡出（同舊作）
     static constexpr double GHOST_ALPHA = 0.4;
 
+    // ---- 水坑與水花（計畫 008 M2）----
+    static constexpr double PUDDLE_SLOW = 0.5;               // 沒持殼踩在水坑裡速度 ×0.5（持殼不減，同舊作）
+    static constexpr double SPLASH_INTERVAL = 0.15;          // 在水坑裡移動時每 0.15 秒濺一次
+    static constexpr int SPLASH_COUNT = 5;                   // 每次濺出幾顆水滴
+    static constexpr double SPLASH_LIFE = 0.35;              // 每顆水滴壽命（再乘 0.7～1.3 的隨機倍率）
+    static constexpr double SPLASH_SPEED = 90;               // 初速（再乘 0.6～1.4）
+    static constexpr double SPLASH_GRAVITY = 120;            // 往下掉的加速度（px/s²）
+    static constexpr const char* SPLASH_IMAGE = "assets/images/effects/splash_particle.png";
+
+    // ---- 轉角修正（計畫 008 M2）：只按一個方向撞到轉角時，自動往旁邊滑進開口 ----
+    static constexpr int CORNER_NUDGE = 12;                  // 最多往旁邊找 12 px
+    static constexpr double CORNER_STEP = 4;                 // 每幀最多側移 4 px
+
     // 嘲諷表情（H／/，可刪減項）
     static constexpr const char* TAUNT_IMAGE = "assets/images/effects/taunt_emotes.png";
     static constexpr double TAUNT_SECONDS = 1.2;

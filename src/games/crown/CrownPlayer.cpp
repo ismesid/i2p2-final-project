@@ -63,6 +63,7 @@ void CrownPlayer::updateControl(double dt) {
     TopDownCharacter::updateControl(dt);   // 方向鍵移動與動畫
     if (pulled) return;   // 被 Roachy 吸附中完全不能操作（連技能鍵也無效）
     updateFootsteps(dt);
+    updateSplash(dt);
 
     // 技能鍵：P1 F／G、P2 ,／.；能不能用（冷卻、暈眩）由 Skill::tryActivate() 判斷
     if (input.wasPressed(playerIndex(), Action::Action1) && skill(BOOST_SLOT)->tryActivate()) {
@@ -77,6 +78,23 @@ void CrownPlayer::updateControl(double dt) {
         tauntTimer = CrownConfig::TAUNT_SECONDS;
         tauntCooldown = CrownConfig::TAUNT_COOLDOWN;
         game.audio().playSfx(CrownConfig::SFX_LAUGH);
+    }
+}
+
+bool CrownPlayer::isInPuddle() const {
+    // 腳底往上 5 px 為中心的 40×8 小框（同舊作）：只有腳真的踩進去才算，身體擦過水坑邊緣不算
+    return game.map().inPuddle(Rect(pos.x - 20, pos.y - 9, 40, 8));
+}
+
+void CrownPlayer::updateSplash(double dt) {
+    if (!isMoving() || !isInPuddle()) {
+        splashTimer = 0;   // 下次一踏進水坑（或在水裡重新起步）馬上濺
+        return;
+    }
+    splashTimer -= dt;
+    if (splashTimer <= 0) {
+        game.addSplash(pos, *this);
+        splashTimer = CrownConfig::SPLASH_INTERVAL;
     }
 }
 
@@ -200,10 +218,12 @@ bool CrownPlayer::canTouchShell() const { return !isStunned(); }
 double CrownPlayer::speedMultiplier() const {
     const double speedUp = effectProduct(StatusType::SpeedUp);
     if (holdingShell) {
-        // 持殼：變慢 15%，而且略過來源為 "item" 的減速（舊作的平衡設計）
+        // 持殼：變慢 15%，而且略過來源為 "item" 的減速（舊作的平衡設計）；也不受水坑減速
         return speedUp * CrownConfig::HOLDER_SPEED / effectProduct(StatusType::SlowDown, "item");
     }
-    return speedUp / effectProduct(StatusType::SlowDown);
+    // 水坑是「踩在裡面」的狀態，不是有時間的效果，所以直接在這裡乘，不放進狀態效果清單
+    const double puddle = isInPuddle() ? CrownConfig::PUDDLE_SLOW : 1.0;
+    return speedUp / effectProduct(StatusType::SlowDown) * puddle;
 }
 
 double CrownPlayer::headDecorationHeight() const {

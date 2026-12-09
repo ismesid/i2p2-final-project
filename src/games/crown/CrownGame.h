@@ -9,6 +9,7 @@
 #include "games/crown/DormSupervisor.h"
 #include "games/crown/EffectSprite.h"
 #include "games/crown/FloatingText.h"
+#include "games/crown/SplashParticle.h"
 #include "games/crown/ItemBox.h"
 #include "games/crown/SnailShell.h"
 #include "games/crown/TopDownWorld.h"
@@ -60,6 +61,8 @@ public:
     enum GlowColor { TELEPORT_GLOW, DASH_GLOW };
     // 在地上放一圈一次性光效；owner 是造成光效的玩家（Bob 隱形時對手那側不畫）
     void addEffectSprite(const Vec2& ground, GlowColor glow, const CrownPlayer* owner);
+    // 在腳底濺一團水花（SPLASH_COUNT 顆水滴，計畫 008）；owner 是踩水的玩家
+    void addSplash(const Vec2& feet, const CrownPlayer& owner);
 
 protected:
     void updateGame(double dt) override;
@@ -99,6 +102,7 @@ private:
     std::vector<std::unique_ptr<ItemBox>> itemBoxes;
     std::vector<std::unique_ptr<FloatingText>> floatingTexts;
     std::vector<std::unique_ptr<EffectSprite>> effectSprites;
+    std::vector<std::unique_ptr<SplashParticle>> splashes;
     std::array<CrownCamera, 2> cameras;
     CrownCamera overviewCamera;
     CrownHud hud;

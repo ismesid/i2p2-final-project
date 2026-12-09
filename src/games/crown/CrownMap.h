@@ -30,6 +30,8 @@ public:
     explicit CrownMap(ResourceManager& resources);
 
     bool wallBlocks(const Rect& feet) const;
+    // 這個框有沒有碰到任何水坑（玩家用腳底附近的小框判斷，計畫 008）
+    bool inPuddle(const Rect& box) const;
     const Rect& worldBounds() const;
     Vec2 playerSpawn(int playerIndex) const;
     Vec2 shellSpawnPoint() const;
@@ -59,6 +61,7 @@ private:
     Rect roofSource;   // 屋頂原圖中被使用的範圍
     Rect roofDest;     // 畫到世界的位置
     std::vector<Rect> walls;
+    std::vector<Rect> puddles;   // 水坑範圍（同時也是畫水坑圖的位置）
     std::array<Vec2, 2> playerSpawns{Vec2(CrownConfig::DEFAULT_P1_X, CrownConfig::DEFAULT_SPAWN_Y),
                                      Vec2(CrownConfig::DEFAULT_P2_X, CrownConfig::DEFAULT_SPAWN_Y)};
     Vec2 shellSpawn{CrownConfig::DEFAULT_SHELL_X, CrownConfig::DEFAULT_SHELL_Y};

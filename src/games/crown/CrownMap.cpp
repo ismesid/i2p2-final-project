@@ -123,7 +123,7 @@ bool CrownMap::readCampusLine(const std::string& key, std::istringstream& input,
     }
 
     // 其餘都是圖片。先確認關鍵字正確再載圖，打錯字時不會多印一條「找不到圖片」
-    if (key != "background" && key != "roof" && key != "ground" && key != "prop") return false;
+    if (key != "background" && key != "roof" && key != "ground" && key != "puddle" && key != "prop") return false;
     std::string path;
     if (!(input >> path)) return false;
     MapImage image;
@@ -149,9 +149,10 @@ bool CrownMap::readCampusLine(const std::string& key, std::istringstream& input,
         groundImages.push_back(image);
         return true;
     }
-    if (key == "ground") {
+    if (key == "ground" || key == "puddle") {
         if (!readRect(input, image.dest) || !atEnd(input)) return false;
         groundImages.push_back(image);
+        if (key == "puddle") puddles.push_back(image.dest);   // 水坑：畫法同底層圖，另外記下範圍
         return true;
     }
     if (key == "prop") {
@@ -190,6 +191,10 @@ bool CrownMap::wallBlocks(const Rect& feet) const {
     return std::any_of(walls.begin(), walls.end(), [&feet](const Rect& wall) { return wall.overlaps(feet); });
 }
 
+bool CrownMap::inPuddle(const Rect& box) const {
+    return std::any_of(puddles.begin(), puddles.end(), [&box](const Rect& puddle) { return puddle.overlaps(box); });
+}
+
 const Rect& CrownMap::worldBounds() const { return world; }
 Vec2 CrownMap::playerSpawn(int playerIndex) const { return playerSpawns[playerIndex - 1]; }
 Vec2 CrownMap::shellSpawnPoint() const { return shellSpawn; }
@@ -215,6 +220,7 @@ void CrownMap::drawGround() const {
 void CrownMap::drawDebug() const {
     outline(roofDest, al_map_rgb(255, 255, 255), 3);
     for (const Rect& wall : walls) outline(wall, al_map_rgb(35, 245, 95));
+    for (const Rect& puddle : puddles) outline(puddle, al_map_rgb(60, 200, 255));   // 水坑（水藍框）
     if (npcArea.w > 0) outline(npcArea, al_map_rgb(255, 140, 40), 3);   // 舍監範圍（橘框）
     // 地標接地線（洋紅）：玩家腳底低於這條線才會畫在地標前面
     for (const MapImage& prop : propImages) {

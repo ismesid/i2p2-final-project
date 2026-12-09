@@ -3,10 +3,12 @@
 #include "core/AssetPaths.h"
 #include "core/InputManager.h"
 #include "core/ResourceManager.h"
+#include "games/crown/CrownConfig.h"
 #include "ui/UiDraw.h"
 
 #include <allegro5/allegro_primitives.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -68,29 +70,59 @@ void TopDownCharacter::updateControl(double dt) {
     }
 
     // 斜走先正規化，避免斜向比較快
-    double speed = BASE_SPEED * speedMultiplier();
-    moveBy(dir.normalized() * (speed * dt));
+    const double stepLength = BASE_SPEED * speedMultiplier() * dt;
+    if (moveBy(dir.normalized() * stepLength)) tryCornerSlide(dir, stepLength);
     walk[dirIndex].update(dt);
     ult[dirIndex].update(dt);
 }
 
 bool TopDownCharacter::moveBy(const Vec2& delta) {
-    bool blocked = false;
-    // 先試 x
-    Vec2 tryX(pos.x + delta.x, pos.y);
-    if (!world.isBlocked(feetRectAt(tryX), *this)) {
-        pos = tryX;
-    } else if (delta.x != 0) {
-        blocked = true;
+    // 先 x 再 y；兩軸都走完整步才算沒被擋
+    const bool fullX = moveAxis(delta.x, true);
+    const bool fullY = moveAxis(delta.y, false);
+    return !(fullX && fullY);
+}
+
+bool TopDownCharacter::moveAxis(double amount, bool horizontal) {
+    if (amount == 0) return true;
+    const Vec2 axis = horizontal ? Vec2(1, 0) : Vec2(0, 1);
+    // 1. 整步不撞 → 直接走
+    if (!world.isBlocked(feetRectAt(pos + axis * amount), *this)) {
+        pos = pos + axis * amount;
+        return true;
     }
-    // 再試 y
-    Vec2 tryY(pos.x, pos.y + delta.y);
-    if (!world.isBlocked(feetRectAt(tryY), *this)) {
-        pos = tryY;
-    } else if (delta.y != 0) {
-        blocked = true;
+    // 2. 會撞 → 每次往前 1 px（最後一次可能不到 1 px），走到剛好貼牆，不會留下一條縫
+    const double sign = amount > 0 ? 1 : -1;
+    double remaining = std::abs(amount);
+    while (remaining > 0) {
+        const double step = std::min(1.0, remaining);
+        const Vec2 next = pos + axis * (step * sign);
+        if (world.isBlocked(feetRectAt(next), *this)) break;
+        pos = next;
+        remaining -= step;
     }
-    return blocked;
+    return false;
+}
+
+void TopDownCharacter::tryCornerSlide(const Vec2& dir, double stepLength) {
+    // 斜走（兩軸都有輸入）不修正：斜走本來就會沿牆滑
+    const bool horizontal = dir.x != 0;
+    if (horizontal == (dir.y != 0)) return;
+
+    const Vec2 forward = horizontal ? Vec2(dir.x * stepLength, 0) : Vec2(0, dir.y * stepLength);
+    const Vec2 side = horizontal ? Vec2(0, 1) : Vec2(1, 0);   // 和前進方向垂直
+    // 由近到遠找「往旁邊偏 offset px 後，這一步就不撞」的位置；同距離先試右（或下）再試左（或上）
+    for (int offset = 1; offset <= CrownConfig::CORNER_NUDGE; ++offset) {
+        for (int sign : {1, -1}) {
+            const Vec2 shifted = pos + side * (offset * sign);
+            if (world.isBlocked(feetRectAt(shifted), *this)) continue;            // 旁邊本身站不下
+            if (world.isBlocked(feetRectAt(shifted + forward), *this)) continue;  // 偏過去還是會撞
+            // 找到了：這一幀最多側移 CORNER_STEP px，下一幀再繼續，看起來是「滑」進去而不是瞬移
+            const Vec2 target = pos + side * (std::min(CrownConfig::CORNER_STEP, double(offset)) * sign);
+            if (!world.isBlocked(feetRectAt(target), *this)) pos = target;
+            return;
+        }
+    }
 }
 
 ALLEGRO_BITMAP* TopDownCharacter::currentFrame() const {

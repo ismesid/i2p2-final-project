@@ -18,7 +18,7 @@ public:
                 CrownGame& game, const Vec2& spawn);
 
     void update(double dt) override;   // Character 的更新 + 殘影、嘲諷計時
-    void draw() override;              // 殘影 → 影子與跳躍高度 → 角色 → 嘲諷表情
+    void draw() override;              // 殘影 → 角色 → 嘲諷表情
 
     void resolveStuck();
 
@@ -33,7 +33,7 @@ public:
     // 能不能撿殼／搶殼：暈眩中不行
     bool canTouchShell() const;
 
-    // 持殼時 ×0.85，而且道具減速不生效（同舊作 handleMovement）
+    // 持殼時 ×0.85，而且道具減速不生效（同舊作 handleMovement）；沒持殼踩在水坑裡 ×0.5（計畫 008）
     double speedMultiplier() const override;
 
     // ---- 給技能用的移動工具（技能只透過這些函式動玩家）----
@@ -47,6 +47,8 @@ public:
 
     // Bob 隱形：身上有 Invisible 效果、且正處於 0.5 秒交替的「隱形」那一半
     bool isInHiddenPhase() const;
+    // 腳底附近有沒有踩在水坑裡（計畫 008）
+    bool isInPuddle() const;
 
 protected:
     void updateControl(double dt) override;   // 移動、技能、嘲諷
@@ -55,6 +57,7 @@ protected:
 
 private:
     void updateFootsteps(double dt);
+    void updateSplash(double dt);   // 在水坑裡走動時定時濺水花
     void updateGhosts(double dt);
     void drawTaunt(float headTop);
 
@@ -73,6 +76,7 @@ private:
     bool skillMoving = false;
     bool passingThroughWalls = false;
 
+    double splashTimer = 0;   // 距離下一次濺水花還有幾秒；0 = 一踏進水坑就濺
     double footstepTimer = 0;
     std::vector<Ghost> ghosts;
     double ghostTimer = 0;

@@ -144,6 +144,18 @@ void CrownGame::addEffectSprite(const Vec2& ground, GlowColor glow, const CrownP
     effectSprites.push_back(std::make_unique<EffectSprite>(ground, color, owner ? owner->playerIndex() : 0));
 }
 
+void CrownGame::addSplash(const Vec2& feet, const CrownPlayer& owner) {
+    ALLEGRO_BITMAP* image = game.resources().bitmap(CrownConfig::SPLASH_IMAGE);
+    for (int i = 0; i < CrownConfig::SPLASH_COUNT; ++i) {
+        // 往上半圈的隨機方向（y 向下為正，所以角度取 π～2π 是往上）、速度與壽命也隨機，看起來比較自然
+        const double angle = random().real(ALLEGRO_PI, 2 * ALLEGRO_PI);
+        const double speed = CrownConfig::SPLASH_SPEED * random().real(0.6, 1.4);
+        const Vec2 velocity(std::cos(angle) * speed, std::sin(angle) * speed);
+        const double life = CrownConfig::SPLASH_LIFE * random().real(0.7, 1.3);
+        splashes.push_back(std::make_unique<SplashParticle>(image, feet, velocity, life, owner.playerIndex()));
+    }
+}
+
 void CrownGame::applyDebugOption(const std::string& key, const std::string& value) {
     std::istringstream input(value);
     if (key == "view") {
@@ -245,6 +257,7 @@ void CrownGame::updatePlaying(double dt) {
     for (auto& wall : woodWalls) wall->update(dt);
     for (auto& text : floatingTexts) text->update(dt);
     for (auto& sprite : effectSprites) sprite->update(dt);
+    for (auto& splash : splashes) splash->update(dt);
     hud.update(dt);
     handleShell();
     handleWoodWalls();
@@ -381,6 +394,7 @@ void CrownGame::removeDeadObjects() {
     itemBoxes.erase(std::remove_if(itemBoxes.begin(), itemBoxes.end(), dead), itemBoxes.end());
     floatingTexts.erase(std::remove_if(floatingTexts.begin(), floatingTexts.end(), dead), floatingTexts.end());
     effectSprites.erase(std::remove_if(effectSprites.begin(), effectSprites.end(), dead), effectSprites.end());
+    splashes.erase(std::remove_if(splashes.begin(), splashes.end(), dead), splashes.end());
 }
 
 void CrownGame::updateHoldTime(double dt) {
@@ -468,7 +482,11 @@ void CrownGame::drawWorld(int viewer) {
             if (Skill* s = player.skill(slot)) s->draw();
         }
     }
-    // 光效與漂浮文字：Bob 隱形時，他造成的光效和頭上的字也不讓對手看到（不暴露位置）
+    // 水花、光效與漂浮文字：Bob 隱形時，他造成的這些東西也不讓對手看到（不暴露位置）。
+    // 水花從腳底往上噴，畫在角色後面會被腿蓋住，所以和舊作一樣畫在角色上面
+    for (auto& splash : splashes) {
+        if (!isHiddenFrom(splash->ownerIndex(), viewer)) splash->draw();
+    }
     for (auto& sprite : effectSprites) {
         if (!isHiddenFrom(sprite->ownerIndex(), viewer)) sprite->draw();
     }
