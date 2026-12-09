@@ -356,12 +356,11 @@ void FightingGame::checkHits() {
         bool blocked = applyHit(i, *attacks[i], attacker.facingSign(), hitPoints[i]);
 
         if (blocked) {
-            // 被正面格擋：攻擊方被往後推開（不會被推出平台）；衝刺立刻停下
+            // 被正面格擋：攻擊方往後滑開（不會被推出平台）；衝刺立刻停下
             if (attacker.isDashing()) attacker.cancelDash();
             int back = -attacker.facingSign();
             double distance = std::min(GUARD_PUSHBACK, pushRoom(attacker, back));
-            Vec2 p = attacker.position();
-            attacker.setPosition(Vec2(p.x + back * distance, p.y));
+            attacker.startPushback(distance, back);
         } else if (kind == AttackKind::Pull) {
             // Roachy 拉人：把對手拉到自己身前（y 不變），擊退已經在 receiveHit 套用 → 接著被甩出去
             Vec2 a = attacker.position();

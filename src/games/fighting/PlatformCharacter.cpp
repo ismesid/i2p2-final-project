@@ -33,6 +33,7 @@ ALLEGRO_COLOR PlatformCharacter::playerColor(int playerIndex) {
 void PlatformCharacter::placeAt(const Vec2& spawn) {
     pos = spawn;
     velocity = Vec2(0, 0);
+    pushTimer = 0;
     // Character 預設面向 {0,1}（俯視角的「朝下」），平台遊戲改成左右：面向畫面中央
     setFacing(Vec2(spawn.x < Game::SCREEN_W / 2.0 ? 1 : -1, 0));
 }
@@ -65,6 +66,20 @@ void PlatformCharacter::updateControl(double dt) {
     updateWalk(dt);
     applyGravity(dt);
     moveAndCollide(dt);
+    updatePushback(dt);
+}
+
+void PlatformCharacter::startPushback(double distance, int dir) {
+    pushSpeed = dir * distance / FightingConfig::GUARD_PUSHBACK_TIME;
+    pushTimer = FightingConfig::GUARD_PUSHBACK_TIME;
+}
+
+void PlatformCharacter::updatePushback(double dt) {
+    // 和走路速度分開算：出招中地面速度會被歸零，推開也要照樣滑
+    if (pushTimer <= 0) return;
+    double step = std::min(dt, pushTimer);   // 最後一幀只滑剩下的時間，總距離剛好
+    pos.x += pushSpeed * step;
+    pushTimer -= dt;
 }
 
 void PlatformCharacter::recordInput() {
@@ -158,6 +173,7 @@ void PlatformCharacter::onStunned() {
     // 被打中：技能的位移與衝刺判定立刻中斷（擊退速度由 receiveHit 之後設定）
     forcedTimer = 0;
     dashTimer = 0;
+    pushTimer = 0;        // 被推開到一半被打：改由擊退接手
     skillAnimTimer = 0;   // 技能動畫也一起中斷，改顯示受擊
 }
 

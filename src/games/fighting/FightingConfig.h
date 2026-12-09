@@ -145,7 +145,8 @@ constexpr int ENERGY_WHEN_BLOCK = 5;      // 格擋擋下
 
 // ── 格擋（§3）──
 constexpr double GUARD_DAMAGE_RATIO = 0.2;  // 正面格擋只受 20% 傷害（至少 1）
-constexpr double GUARD_PUSHBACK = 60;       // 攻擊被擋下時，攻擊方被往後推開的距離
+constexpr double GUARD_PUSHBACK = 25;       // 攻擊被擋下時，攻擊方被往後推開的距離（試玩：60 太遠，約半個身位）
+constexpr double GUARD_PUSHBACK_TIME = 0.1; // 推開用 0.1 秒滑過去，不是瞬移
 constexpr double GUARD_HITSTOP = 0.05;      // 格擋成功也有一點停頓
 
 // ── 打擊感（§9）──

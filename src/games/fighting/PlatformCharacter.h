@@ -68,6 +68,8 @@ public:
     void fireProjectile(const AttackData& attack, double speed, ProjectileType type);
     // 強制位移：這段時間速度固定、不吃走路輸入、不受重力；steerable = 可以左右微調（拍翅）
     void startForcedMove(const Vec2& velocity, double seconds, bool steerable = false);
+    // 攻擊被格擋：在 GUARD_PUSHBACK_TIME 秒內往 dir 方向滑開 distance（不影響出招計時）
+    void startPushback(double distance, int dir);
     // 衝刺攻擊：這段時間身前有判定框（只命中一次）
     void startDashAttack(const AttackData& attack, double seconds);
 
@@ -89,6 +91,7 @@ private:
     void jump();
     void updateJump();
     void updateWalk(double dt);
+    void updatePushback(double dt);
     void updateGuard();
     void updateAttack(double dt);
     void tryStartAttack();
@@ -109,6 +112,8 @@ private:
     bool controlEnabled = false;
 
     Vec2 velocity;
+    double pushSpeed = 0;                     // 被格擋推開的滑動速度（px/s，帶方向）
+    double pushTimer = 0;                     // 推開還要滑多久
     bool onGround = false;
     const Platform* standingOn = nullptr;     // 現在站在哪塊平台上
     int airJumpsLeft = FightingConfig::AIR_JUMPS;
