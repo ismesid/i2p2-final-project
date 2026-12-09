@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 草稿 |
+| 狀態 | AI 審查通過（第 2 輪），待組員 A 核准 |
 | 負責組員 | 組員 A |
 | 撰寫 AI | Claude |
 | 建立日期 | 2026-12-09 |
@@ -41,14 +41,16 @@
 |---|---|---|
 | `assets/data/crown_campus.txt` | — | 刪小屋 `prop`＋`block`；草垛 `prop images/maps/campus/hay.png 690 290 196 136 426` 改回 `932.2 239 196 136 375`；4 行水坑由 `ground` 改成新關鍵字 `puddle`；新增 `npc_area 0 0 2048 1148.5` 與 `npc_spawn 1083.3 657.7` |
 | `assets/data/crown_rooftop.txt` | — | 刪 `ledge`、`npc_area`、`upper` 三行（`upper` 只剩 debug 青框在用，已查證） |
-| `CrownMap.h/.cpp` | `CrownMap` | 讀 `puddle`（畫在底層，同時記下矩形）、`npc_area`／`npc_spawn` 改由校園檔讀（世界座標）；新增 `bool inPuddle(const Rect& box) const`；刪 `Ledge`、`ledgeAt()`、`Rect upper` 與 debug 青框；`--debug-draw` 用水藍框畫水坑 |
+| `CrownMap.h/.cpp` | `CrownMap` | 讀 `puddle`（畫在底層，同時記下矩形）、`npc_area`／`npc_spawn` 改由校園檔讀（世界座標）；新增 `bool inPuddle(const Rect& box) const`；刪 `Ledge`、`ledgeAt()`、`Rect upper` 與 debug 青框；`--debug-draw` 用水藍框畫水坑；`CrownMap.h` 類別註解的「小屋」、`drawGround()` 註解的「水窪」與 `crown_campus.txt` 第 33 行註解同步更新 |
 | `DormSupervisor.h/.cpp` | `DormSupervisor` | 邏輯不變，只是活動區換成左上四分之一（§3.3）；更新類別註解 |
 | `CrownPlayer.h/.cpp` | `CrownPlayer` | 刪跳下高台（`startJump`、`updateJump`、`airTimer`、`jumpStartY`／`jumpLandY`、影子與拋物線繪製、`isAirborne`、`landingPoint`、`canTouchObjects`），並改掉 `canTouchShell()`、`canMoveByInput()`、`resolveStuck()` 裡的 `isAirborne()`；`speedMultiplier()` 加水坑 ×0.5；移動中在水坑裡每 0.15 秒請 `CrownGame` 生水花 |
 | `CrownGame.h/.cpp` | `CrownGame` | 原本呼叫 `canTouchObjects()` 的 5 處改回只看暈眩等既有條件；管理水花清單：更新，並在 `drawGround()` 之後、地標與角色之前統一畫出；對手畫面照 `isHiddenFrom()` 判斷（Bob 隱形時不暴露位置）；舍監初始位置改用 `npc_spawn` |
-| `TeleportEffect.cpp` | `TeleportEffect` | 原本用 `landingPoint()`，改用 `position()` |
+| `TeleportEffect.cpp` | `TeleportEffect` | 原本用 `landingPoint()`，改用 `position()`；第 9 行註解同步 |
+| `SnailShell.h/.cpp` | `SnailShell` | 刪 `drop()`（唯一呼叫者是被移除的 `startJump()`）與 `SnailShell.h` 第 26 行註解 |
+| `RoachPullSkill.cpp` | — | 只改第 62 行註解（不再有「跳下高台／空中」） |
 | `TopDownCharacter.h/.cpp` | `TopDownCharacter` | `moveBy()` 加貼牆；新增 `protected` 的 `tryCornerSlide(dir)`，只在 `updateControl()` 的輸入路徑呼叫（§3.5）。只在 crown 資料夾，不是共用介面 |
 | `SplashParticle.h/.cpp`（新） | `SplashParticle : GameObject` | 一顆小水滴：位置、速度、大小、擁有者編號；`update()` 套重力、移動、計時，壽命到就 `kill()`；`draw()` 依剩餘壽命縮小並淡出 |
-| `CrownConfig.h` | — | 刪 `JUMP_*`、`LEDGE_*`；新增 `PUDDLE_SLOW = 0.5`、`SPLASH_INTERVAL = 0.15`、`SPLASH_COUNT = 5`、`SPLASH_LIFE = 0.35`、`SPLASH_SPEED = 90`、`SPLASH_GRAVITY = 120`、`SPLASH_IMAGE`、`CORNER_NUDGE = 12`、`CORNER_STEP = 4` |
+| `CrownConfig.h` | — | 刪 `JUMP_*`、`LEDGE_*`、`SHELL_DROP_LIFT`；新增讀不到資料檔時的預設 `DEFAULT_NPC_AREA_*`（0, 0, 2048, 1148.5）與 `DEFAULT_NPC_SPAWN_*`（1083.3, 657.7），讓舍監仍可活動；新增 `PUDDLE_SLOW = 0.5`、`SPLASH_INTERVAL = 0.15`、`SPLASH_COUNT = 5`、`SPLASH_LIFE = 0.35`、`SPLASH_SPEED = 90`、`SPLASH_GRAVITY = 120`、`SPLASH_IMAGE`、`CORNER_NUDGE = 12`、`CORNER_STEP = 4` |
 | `assets/images/maps/campus/house.png` | — | 刪除（不再使用），同步 `assets/CREDITS.md` 第 11 行與 `assets/README.md` 第 40 行 |
 
 - **類別關係**：新增 `SplashParticle : GameObject`（和 `FloatingText`、`EffectSprite` 同一層，`CrownGame` 用 `std::vector<std::unique_ptr<SplashParticle>>` 擁有）。其他類別關係不變。
@@ -66,7 +68,7 @@
 
 ### 3.5 碰撞手感（新設計：試玩改善）
 維持「先 x 後 y」分兩軸的作法（好講解），加兩件事：
-1. **貼牆**（`moveBy()`）：某一軸整步會撞到時，改成「每次往前試 1 px，最多試 ceil(|位移|) 次」，走到剛好貼牆為止。每幀位移只有約 5 px，最多試 5～8 次。`moveBy()` 也被 Roachy 吸人（`pushBy()`）使用，貼牆對它一樣適用。
+1. **貼牆**（`moveBy()`）：某一軸整步會撞到時，改成「每次往前試 1 px，最多試 ceil(|位移|) 次」，走到剛好貼牆為止。回傳值的意思：**任何一軸沒走完整步就算被擋**（`blocked = true`），`tryCornerSlide()` 用這個判斷要不要修正；Roachy 的 `madeProgress` 依實際移動量判斷，貼牆後仍正確。每幀位移只有約 5 px，最多試 5～8 次。`moveBy()` 也被 Roachy 吸人（`pushBy()`）使用，貼牆對它一樣適用。
 2. **轉角修正**（新的 `protected` 函式 `tryCornerSlide(dir)`，只在 `TopDownCharacter::updateControl()` 的輸入路徑、`moveBy()` 之後呼叫）：
    - 條件：玩家**只按一個方向**、而且這一軸被擋住。
    - 對垂直方向試偏移 1～`CORNER_NUDGE`（12）px：找出「偏移後這一步就不撞」的最小偏移量；左右兩側都可行時取偏移量小的一側，相同時固定先右（或先下）。
@@ -104,9 +106,10 @@
 - [ ] [M1] P1 放在區內靠近右邊界 (2000, 600)、不動 → 高維園追到 P1 並碰到；P1 放在 (2100, 600)（剛好在區外）→ 高維園不追，最終仍在區內（x ≤ 2048）。
 - [ ] [M1] 高台上持殼站在紅磚立面上緣按住下 90 幀 → 不會跳下，殼仍在頭上。
 - [ ] [M1] 從兩側樓梯上下高台仍可通行（沿用 002 的樓梯座標）。
-- [ ] [M2] P1 沒持殼往右穿過 (3690, 1083) 的水坑：在水坑內每幀位移約平常一半；腳底有水花，水花約 0.6 秒後消失。持殼穿過時速度不變。
+- [ ] [M1 試玩] 在地圖中央、殼附近搶殼時，高維園的干擾程度可以接受（組員 A 實機判斷）。
+- [ ] [M2] P1 沒持殼往右穿過 (3690, 1083) 的水坑：在水坑內每幀位移約平常一半；腳底有水花，每團水花約 0.5 秒內消失。持殼穿過時速度不變。
 - [ ] [M2] 貼牆：P1 從牆下方 30 px 往上走 → 腳底框上緣剛好貼到牆框下緣（差 ≤ 1 px）。
-- [ ] [M2] 轉角修正：宿舍南牆入口世界 x 約 914.3～1052.6（中心 983.5，腳底框寬 50 → 中心左右各有 44.2 px 空間）。P1 腳底在南牆下緣下方 10 px、x = 933.5（偏左 **50** px，會被擋但在 12 px 修正範圍內）、只按上 → 自動往右滑進入口並走進去；x = 923.5（偏左 **60** px）→ 被擋、不滑。
+- [ ] [M2] 轉角修正：宿舍南牆入口世界 x 約 914.3～1052.6（中心 983.5，腳底框寬 50 → 中心左右各有 44.2 px 空間）。南牆兩段下緣約 y 2138.5（左）與 2143.4（右）。P1 **腳底框上緣**在南牆下緣下方 10 px，即 `--set p1pos=933.5,2176.5`（偏左 **50** px，會被擋但在 12 px 修正範圍內）、只按上 → 自動往右滑進入口並走進去；`--set p1pos=923.5,2176.5`（偏左 **60** px）→ 被擋、不滑。
 - [ ] [M2] Roachy 吸人：被吸的人沿直線被拉過去，不會被側推（轉角修正不作用）。
 - [ ] [M2] Bob 隱形時踩水坑：自己畫面看得到水花，對手畫面看不到。
 - [ ] [M2] 斜走沿牆仍會沿牆滑（002 原有行為不變）。
@@ -115,7 +118,8 @@
 ## 6. 風險與待決問題
 - **小屋與 proposal（已決定）**：proposal §3（12/7 已繳交）寫了「校園地圖（小屋、湖與橋、宿舍屋頂、禮堂）」。組員 A 2026-12-09 決定直接移除、不寫信問助教（舊作本來就停用這棟小屋，屬地景裝飾）。風險：Demo 比對 proposal 時可能被問到；proposal.md 依 `AGENTS.md` 不自行修改。
 - **轉角修正讓角色擠進太窄的縫**：只在「偏移後這一步完全不撞」時才修正，所以不會穿牆；修正距離 12 px 可調。
-- **高維園追出區外後卡在牆後**：沿用 `onBlocked()` 換方向＋1 秒不追人；走回活動區時若被擋也走同一流程。
+- **高維園碰到活動區邊界**：和撞牆一樣呼叫 `onBlocked()`（換方向＋1 秒不追人），不會出區。
+- **高維園干擾地圖中央**：活動區右下角 (2048, 1148.5) 就是殼的出生點，P1 出生點只在區外 44 px，開局往上走就會被追（舊作因座標誤用，實際追人區只到 x ≈ 1408，碰不到中央）。M1 試玩時請組員 A 判斷干擾程度，太煩再把活動區縮小。
 - **移除跳下會讓 002／005 的部分驗收失效**：在 002 §5 註明，不刪原紀錄。
 - **碰撞框縮小可能讓角色穿進圖片**：只縮「明顯偏大」的框，並附前後截圖。
 
@@ -162,3 +166,43 @@
    - **回覆**：採納。`drawGround()` 之後、地標與角色之前畫；對手畫面依 `isHiddenFrom()`；驗收加一項。
 10. 🟢 刪 `house.png` 要同步 `assets/README.md`；碰撞框縮小給量化門檻；貼牆改逐 1 px 試走更好講解。
     - **回覆**：採納。README 同步寫進 §3.2（若刪除）；門檻「超出圖片可見邊緣 > 10 px」；貼牆改逐 1 px 試走。
+
+### 第 2 輪審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理（新的，未參與第 1 輪） |
+| 日期 | 2026-12-09 |
+| 判定 | **通過**（沒有 🔴；🟡 為文件或清單補漏，不影響設計） |
+
+#### 檢查清單
+- [x] 規則：只用 Allegro + C++、有 OOP、無抄襲／模板相似風險
+- [x] 與 proposal 一致：小屋由組員 A 決定移除，風險已寫進 §6；跳下高台、水坑 proposal 沒提；高維園仍「追著玩家跑、碰到會暈眩」
+- [x] 時程可行、沒有過度設計
+- [x] 檔案放在正確資料夾、命名符合 `AGENTS.md`
+- [x] 不會破壞對方負責的模組；沒有改到 core／entities／ui
+- [x] 組員能在 Demo 時解釋
+- [ ] 驗收方式具體可檢查：轉角修正起始 y 會讓角色一開始就卡在牆裡（意見 3）
+
+#### 第 1 輪意見確認
+意見 1～10 都已處理；初始位置、草垛中心、入口座標與修正距離、`canTouchObjects()` 5 處呼叫均已驗算正確。§6 與 `Plan.md` 有舊寫法沒改到（意見 1、2）。
+
+#### 意見
+1. 🟡 §6 第 3 條「追出區外後卡在牆後」是舊寫法，和 §3.3「不會出區」矛盾。
+   - **回覆**：已改成「碰到活動區邊界和撞牆一樣 `onBlocked()`，不會出區」。
+2. 🟡 `Plan.md` 2026-12-09 決策紀錄仍寫「追人時全圖」。
+   - **回覆**：已改成「遊走與追人都限左上四分之一；舊作追人區座標有誤，採程式註解本意」，計畫清單狀態一併更新。
+3. 🟡 轉角修正驗收的起始位置會讓腳底框和南牆重疊；兩段南牆下緣不同高。
+   - **回覆**：採納，改成腳底框上緣在南牆下緣下方 10 px，`--set p1pos=933.5,2176.5`／`923.5,2176.5`，並寫出兩段下緣 y。
+4. 🟡 移除跳下的清單漏了 `SHELL_DROP_LIFT`、`SnailShell::drop()`、`RoachPullSkill.cpp`／`TeleportEffect.cpp` 註解、`CrownMap.h` 與資料檔註解。
+   - **回覆**：採納，全部補進 §3.2（`drop()` 一併刪除）。
+5. 🟢 `moveBy()` 貼牆後回傳值意思要寫清楚。
+   - **回覆**：採納，§3.5 寫明「任何一軸沒走完整步就算被擋」。
+6. 🟢 水花消失時間應是約 0.5 秒，不是舊作的 0.6 秒。
+   - **回覆**：採納，§5 已改。
+7. 🟢 `npc_area`／`npc_spawn` 讀不到檔案時應有預設值。
+   - **回覆**：採納，`CrownConfig` 新增 `DEFAULT_NPC_AREA_*`、`DEFAULT_NPC_SPAWN_*`。
+8. 🟢 活動區右下角就是殼的出生點，高維園可能干擾中央搶殼；建議 M1 試玩清單加一項。
+   - **回覆**：採納，§5 加 M1 試玩項目、§6 加風險說明，並告知組員 A。
+9. 🟢 `house.png` 刪除時同步 CREDITS；README 說可給對打或大廳用，保留也可。
+   - **回覆**：維持刪除（對打與大廳目前都沒有使用計畫），CREDITS 與 README 同步修改。
