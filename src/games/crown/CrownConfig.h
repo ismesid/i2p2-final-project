@@ -16,6 +16,13 @@ struct CrownConfig {
     static constexpr double DEFAULT_SPAWN_Y = 1192;
     static constexpr double DEFAULT_SHELL_X = 2048;
     static constexpr double DEFAULT_SHELL_Y = 1148.5;
+    // 舍監活動範圍＝地圖左上四分之一、開局位置（舊作 NpcController.ts 與 NPC 節點換算，計畫 008）
+    static constexpr double DEFAULT_NPC_AREA_X = 0;
+    static constexpr double DEFAULT_NPC_AREA_Y = 0;
+    static constexpr double DEFAULT_NPC_AREA_W = 2048;
+    static constexpr double DEFAULT_NPC_AREA_H = 1148.5;
+    static constexpr double DEFAULT_NPC_SPAWN_X = 1083.3;
+    static constexpr double DEFAULT_NPC_SPAWN_Y = 657.7;
 
     static constexpr double CAMERA_ZOOM = 1.0;
     // 舊版鏡頭對準角色圖片中心，約在腳底上方 43.5 px
@@ -152,13 +159,6 @@ struct CrownConfig {
     static constexpr double SUPERVISOR_STUN_SECONDS = 2;     // 碰到的玩家暈眩 2 秒（不掉殼）
     static constexpr double SUPERVISOR_TOUCH_COOLDOWN = 3;   // 舍監自己 3 秒內不再觸發
     static constexpr double SUPERVISOR_IGNORE_SECONDS = 7;   // 被碰過的玩家 7 秒內不追、不碰
-
-    // ---- 跳下高台（M6，舊作 FloorTrigger.ts）----
-    static constexpr double JUMP_SECONDS = 0.4;              // 空中時間
-    static constexpr double JUMP_HEIGHT = 60;                // 拋物線最高點（只影響畫面）
-    static constexpr double LEDGE_SLOW_SECONDS = 1.5;        // 落地減速 1.5 秒
-    static constexpr double LEDGE_SLOW_DIVISOR = 2;          // 速度 ÷2（×0.5）
-    static constexpr double SHELL_DROP_LIFT = 25;            // 殼掉在起跳點：殼中心比腳底高半個殼，整顆留在高台上
 
     // ---- 音樂與音效（M6）----
     static constexpr const char* BGM_CROWN = "assets/audio/bgm/crown_game.ogg";

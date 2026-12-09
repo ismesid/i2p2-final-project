@@ -23,8 +23,6 @@ public:
 
     // 交給某位玩家（撿起、搶奪、除錯都用這個），會同步玩家的持殼狀態
     void giveTo(CrownPlayer& player);
-    // 掉在地上的某個位置（M6 跳下高台時使用）
-    void drop(const Vec2& groundPos);
 
     // 搶奪冷卻：只有「搶奪」會啟動，撿起地上的殼不會（同舊作 Crown.pickUp()）
     void startStealCooldown();

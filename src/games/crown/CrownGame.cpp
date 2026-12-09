@@ -40,8 +40,8 @@ CrownGame::CrownGame(Game& game)
       zoom(CrownConfig::CAMERA_ZOOM),
       countdownTimer(CrownConfig::COUNTDOWN_SECONDS),
       dogTimer(CrownConfig::DOG_FIRST_DELAY) {
-    // 舍監開局站在屋頂下層活動範圍的中央（被擋就找最近的空位）
-    supervisor.placeAt(findFreeSpot(campusMap.supervisorArea().center(), CrownConfig::SUPERVISOR_FEET_W,
+    // 舍監開局站在舊作的 NPC 位置（地圖左上區，被擋就找最近的空位）
+    supervisor.placeAt(findFreeSpot(campusMap.supervisorSpawn(), CrownConfig::SUPERVISOR_FEET_W,
                                     CrownConfig::SUPERVISOR_FEET_H));
 }
 
@@ -78,7 +78,7 @@ WoodWall& CrownGame::addWoodWall(const Vec2& center, const CrownPlayer& owner) {
 
 void CrownGame::onWoodWallPlaced(WoodWall& wall) {
     CrownPlayer& opponent = opponentOf(wall.owner());
-    if (!opponent.canTouchObjects() || !opponent.feetRect().overlaps(wall.box())) return;   // 空中不碰撞
+    if (!opponent.feetRect().overlaps(wall.box())) return;
     // 牆直接放在對手身上：推到最近的空位（含木牆的卡牆保險）並暈眩，這面牆之後不再暈他
     opponent.resolveStuck();
     opponent.stun(CrownConfig::WALL_STUN_SECONDS);
@@ -291,7 +291,6 @@ void CrownGame::handleWoodWalls() {
     for (auto& wall : woodWalls) {
         if (!wall->isAlive() || wall->hasStunnedOpponent()) continue;
         CrownPlayer& opponent = opponentOf(wall->owner());
-        if (!opponent.canTouchObjects()) continue;   // 空中不碰撞
         if (opponent.feetRect().inflated(CrownConfig::WALL_TOUCH_MARGIN).overlaps(wall->box())) {
             opponent.stun(CrownConfig::WALL_STUN_SECONDS);
             wall->markStunnedOpponent();
@@ -325,7 +324,7 @@ void CrownGame::handleDogs() {
     for (Dog& dog : dogs) {
         if (!dog.isPresent()) continue;
         for (CrownPlayer& player : players) {
-            if (player.canTouchObjects() && dog.feetRect().overlaps(player.feetRect())) {
+            if (dog.feetRect().overlaps(player.feetRect())) {
                 dog.onTouchPlayer(player);
                 break;
             }
@@ -341,7 +340,7 @@ void CrownGame::handleItems() {
         double best = CrownConfig::ITEM_PICKUP_RANGE;
         for (CrownPlayer& player : players) {
             const double d = distance(player.position(), box->position());
-            if (player.canTouchObjects() && d < best) {
+            if (d < best) {
                 picker = &player;
                 best = d;
             }
@@ -365,9 +364,9 @@ void CrownGame::handleItems() {
 }
 
 void CrownGame::handleSupervisor() {
-    // 舍監的腳底框碰到「沒暈眩、不在空中、舍監現在可以碰」的玩家 → 舍監決定怎麼處理（暈眩 2 秒）
+    // 舍監的腳底框碰到「沒暈眩、舍監現在可以碰」的玩家 → 舍監決定怎麼處理（暈眩 2 秒）
     for (CrownPlayer& player : players) {
-        if (!player.canTouchObjects() || player.isStunned() || !supervisor.canTouch(player)) continue;
+        if (player.isStunned() || !supervisor.canTouch(player)) continue;
         if (supervisor.feetRect().overlaps(player.feetRect())) {
             supervisor.onTouchPlayer(player);
             return;   // 舍監碰到一個人後自己進入 3 秒冷卻，同一幀不會再碰第二個

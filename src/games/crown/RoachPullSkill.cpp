@@ -59,7 +59,7 @@ void RoachPullSkill::updatePull(double dt) {
     const Vec2 toMe = player.position() - opponent.position();
     const double dist = toMe.length();
     if (dist < CrownConfig::ROACH_GRAB_RANGE) {
-        // 吸到身邊，但 Roachy 自己在空中（跳下高台中）不能碰殼 → 原地等落地再搶
+        // 吸到身邊，但 Roachy 自己暈眩中不能碰殼 → 原地等暈眩結束再搶
         if (!player.canTouchShell()) return;
         // 直接搶殼（不受原本的搶奪冷卻限制），對手暈眩 3 秒，重新開始搶奪冷卻
         stopPull();

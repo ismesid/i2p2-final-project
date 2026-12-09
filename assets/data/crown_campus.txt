@@ -8,6 +8,8 @@
 #   roof   路徑 原圖x y w h 世界x y w h（屋頂碰撞在 crown_rooftop.txt，用原圖座標）
 #   background 路徑               草地底圖，等比縮放到世界寬度
 #   spawn_p1 / spawn_p2 / spawn_shell x y   出生點（玩家為腳底、殼為圖片中心）
+#   npc_area x y w h               舍監高維園的活動範圍（計畫 008：地圖左上四分之一，同舊作）
+#   npc_spawn x y                  舍監開局位置（腳底）
 # 順序規則：
 #   1. world 必須寫在 background 之前（底圖要知道世界大小才能縮放）。
 #   2. ground 依檔案順序由下往上畫。
@@ -30,7 +32,7 @@ block 2800 605 930 60
 block 2860 665 700 25
 block 3765 485 90 115     # 湖右端（橋右端下方）的水，橋面 y 485 以上仍可通過
 
-# ---- 水窪（只是地景，減速在 002 排除）----
+# ---- 水坑（計畫 008 M2 會加上減速與水花）----
 ground images/objects/puddle.png 3582.8 2102.8 187 72
 ground images/objects/puddle.png 279.5 229.5 247 94
 ground images/objects/puddle.png 3069.9 1930 125 57
@@ -39,12 +41,9 @@ ground images/objects/puddle.png 3690.8 1083.4 125 57
 # ---- 左下宿舍屋頂：原圖 (313,308,1610,657) → 世界 (260.767,1347.015,1536,800) ----
 roof images/maps/rooftop/rooftop_full.png 313 308 1610 657 260.767 1347.015 1536 800
 
-# ---- 左上小屋周邊 ----
-# 小屋：舊版 Wall1 的位置；腳底框只取牆腳
-prop images/maps/campus/house.png 898.1 241 300 215 415
-block 905 370 285 45
-# 草垛可穿過（不設 block）。第一個草垛原本被小屋蓋住，移到小屋左側
-prop images/maps/campus/hay.png 690 290 196 136 426
+# ---- 左上農地區（舊作的小屋 Wall1 是停用的，計畫 008 移除）----
+# 草垛可穿過（不設 block）。位置照舊作 hay 節點換算
+prop images/maps/campus/hay.png 932.2 239 196 136 375
 prop images/maps/campus/hay.png 357.7 732.6 196 136 868.6
 # 木材堆
 prop images/maps/campus/wood.png 288.6 398.8 352 144 542.8
@@ -127,3 +126,7 @@ block 2771.9 1383.5 245 24
 spawn_p1 1728 1192
 spawn_p2 2368 1192
 spawn_shell 2048 1148.5
+
+# ---- 舍監高維園（舊作 NpcController.ts：左上四分之一；NPC 節點 (-964.661, 490.827) 換算）----
+npc_area 0 0 2048 1148.5
+npc_spawn 1083.3 657.7

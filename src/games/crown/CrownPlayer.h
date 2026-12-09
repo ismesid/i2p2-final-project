@@ -8,7 +8,7 @@ class CrownGame;
 
 // 搶蝸牛殼的玩家：沿用四向動畫與滑牆移動，另外記錄「有沒有持殼」與「累積持有秒數」，
 // 能從障礙物中脫困，並在建構時依角色裝上技能（slot 0 加速、slot 1 大招）。
-// M6：從高台跳下（空中 0.4 秒）、腳步聲、加速殘影、嘲諷表情。
+// M6：腳步聲、加速殘影、嘲諷表情（計畫 008 移除了跳下高台）。
 class CrownPlayer : public TopDownCharacter {
 public:
     static constexpr int BOOST_SLOT = 0;
@@ -22,7 +22,7 @@ public:
 
     void resolveStuck();
 
-    // 持殼狀態由 SnailShell::giveTo()／drop() 設定，玩家自己不會改
+    // 持殼狀態由 SnailShell::giveTo() 設定，玩家自己不會改
     void setHoldingShell(bool holding);
     bool isHoldingShell() const;
 
@@ -30,15 +30,8 @@ public:
     void addHoldTime(double seconds);
     void setHoldTime(double seconds);   // 除錯用（--set p1time=）
 
-    // 能不能撿殼／搶殼：暈眩中、空中都不行
+    // 能不能撿殼／搶殼：暈眩中不行
     bool canTouchShell() const;
-    // 能不能碰到狗、道具箱、舍監：空中不行（暈眩中被推過去仍算碰到）
-    bool canTouchObjects() const;
-
-    // ---- 跳下高台（計畫 002 §3.5）----
-    bool isAirborne() const;
-    // 落地點：空中時是落地位置，在地上就是目前位置（瞬移道具用，避免被放進紅磚立面）
-    Vec2 landingPoint() const;
 
     // 持殼時 ×0.85，而且道具減速不生效（同舊作 handleMovement）
     double speedMultiplier() const override;
@@ -56,13 +49,11 @@ public:
     bool isInHiddenPhase() const;
 
 protected:
-    void updateControl(double dt) override;   // 空中 → 只算拋物線；地上 → 移動、跳下、技能、嘲諷
+    void updateControl(double dt) override;   // 移動、技能、嘲諷
     bool canMoveByInput() const override;
     double headDecorationHeight() const override;
 
 private:
-    void startJump(double landY);
-    void updateJump(double dt);
     void updateFootsteps(double dt);
     void updateGhosts(double dt);
     void drawTaunt(float headTop);
@@ -81,11 +72,6 @@ private:
     bool pulled = false;
     bool skillMoving = false;
     bool passingThroughWalls = false;
-
-    // 跳下高台：airTimer > 0 表示在空中；腳底 y 從 jumpStartY 線性移到 jumpLandY
-    double airTimer = 0;
-    double jumpStartY = 0;
-    double jumpLandY = 0;
 
     double footstepTimer = 0;
     std::vector<Ghost> ghosts;
