@@ -16,11 +16,11 @@ struct CrownConfig {
     static constexpr double DEFAULT_SPAWN_Y = 1192;
     static constexpr double DEFAULT_SHELL_X = 2048;
     static constexpr double DEFAULT_SHELL_Y = 1148.5;
-    // 舍監活動範圍＝地圖左上四分之一、開局位置（舊作 NpcController.ts 與 NPC 節點換算，計畫 008）
-    static constexpr double DEFAULT_NPC_AREA_X = 0;
-    static constexpr double DEFAULT_NPC_AREA_Y = 0;
-    static constexpr double DEFAULT_NPC_AREA_W = 2048;
-    static constexpr double DEFAULT_NPC_AREA_H = 1148.5;
+    // 舍監活動範圍＝左上農地（圍欄內沙地）、開局位置（舊作 NPC 節點換算，計畫 008）
+    static constexpr double DEFAULT_NPC_AREA_X = 60;
+    static constexpr double DEFAULT_NPC_AREA_Y = 185;
+    static constexpr double DEFAULT_NPC_AREA_W = 1390;
+    static constexpr double DEFAULT_NPC_AREA_H = 715;
     static constexpr double DEFAULT_NPC_SPAWN_X = 1083.3;
     static constexpr double DEFAULT_NPC_SPAWN_Y = 657.7;
 

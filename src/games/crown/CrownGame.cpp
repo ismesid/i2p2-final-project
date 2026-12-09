@@ -40,7 +40,7 @@ CrownGame::CrownGame(Game& game)
       zoom(CrownConfig::CAMERA_ZOOM),
       countdownTimer(CrownConfig::COUNTDOWN_SECONDS),
       dogTimer(CrownConfig::DOG_FIRST_DELAY) {
-    // 舍監開局站在舊作的 NPC 位置（地圖左上區，被擋就找最近的空位）
+    // 舍監開局站在舊作的 NPC 位置（左上農地，被擋就找最近的空位）
     supervisor.placeAt(findFreeSpot(campusMap.supervisorSpawn(), CrownConfig::SUPERVISOR_FEET_W,
                                     CrownConfig::SUPERVISOR_FEET_H));
 }

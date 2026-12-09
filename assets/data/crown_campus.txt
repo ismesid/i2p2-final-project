@@ -8,7 +8,7 @@
 #   roof   路徑 原圖x y w h 世界x y w h（屋頂碰撞在 crown_rooftop.txt，用原圖座標）
 #   background 路徑               草地底圖，等比縮放到世界寬度
 #   spawn_p1 / spawn_p2 / spawn_shell x y   出生點（玩家為腳底、殼為圖片中心）
-#   npc_area x y w h               舍監高維園的活動範圍（計畫 008：地圖左上四分之一，同舊作）
+#   npc_area x y w h               舍監高維園的活動範圍（計畫 008：只在左上農地，圍欄內沙地）
 #   npc_spawn x y                  舍監開局位置（腳底）
 # 順序規則：
 #   1. world 必須寫在 background 之前（底圖要知道世界大小才能縮放）。
@@ -127,6 +127,6 @@ spawn_p1 1728 1192
 spawn_p2 2368 1192
 spawn_shell 2048 1148.5
 
-# ---- 舍監高維園（舊作 NpcController.ts：左上四分之一；NPC 節點 (-964.661, 490.827) 換算）----
-npc_area 0 0 2048 1148.5
+# ---- 舍監高維園：只在左上農地（組員 A 試玩後決定，比舊作左上四分之一小，避免干擾中央搶殼）；開局位置由舊作 NPC 節點換算 ----
+npc_area 60 185 1390 715
 npc_spawn 1083.3 657.7

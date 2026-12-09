@@ -7,7 +7,7 @@
 
 class ResourceManager;
 
-// 舍監高維園（舊作 NpcController.ts）：只在地圖左上四分之一（npc_area，計畫 008）活動。
+// 舍監高維園（舊作 NpcController.ts）：只在左上農地（npc_area，計畫 008）活動。
 //   think()          追「最近、在 npc_area 內、不在忽略名單」的玩家；沒有目標就隨機遊走
 //   onBlocked()      撞牆（或走到範圍邊界）→ 換方向，1 秒內不追人
 //   onTouchPlayer()  玩家暈眩 2 秒（不掉殼）；自己 3 秒內不再觸發；該玩家 7 秒內不追、不碰

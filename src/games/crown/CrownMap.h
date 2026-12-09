@@ -33,7 +33,7 @@ public:
     const Rect& worldBounds() const;
     Vec2 playerSpawn(int playerIndex) const;
     Vec2 shellSpawnPoint() const;
-    // 舍監的活動範圍（地圖左上四分之一，同舊作）與開局位置
+    // 舍監的活動範圍（左上農地，計畫 008）與開局位置
     const Rect& supervisorArea() const;
     Vec2 supervisorSpawn() const;
     // 世界外框往內 80 px 的四條邊上隨機取一點（狗出現、重生用；有沒有被擋由呼叫者檢查）
