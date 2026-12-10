@@ -47,12 +47,6 @@ void SnailShell::giveTo(CrownPlayer& player) {
     pos = player.position();
 }
 
-void SnailShell::drop(const Vec2& groundPos) {
-    if (holderPlayer) holderPlayer->setHoldingShell(false);
-    holderPlayer = nullptr;
-    pos = groundPos;
-}
-
 void SnailShell::startStealCooldown() { stealCooldown.start(); }
 bool SnailShell::canBeStolen() const { return stealCooldown.ready(); }
 double SnailShell::stealCooldownRemaining() const { return stealCooldown.remaining(); }

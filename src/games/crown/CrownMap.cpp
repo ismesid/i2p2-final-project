@@ -110,15 +110,20 @@ bool CrownMap::readCampusLine(const std::string& key, std::istringstream& input,
         else playerSpawns[key == "spawn_p1" ? 0 : 1] = point;
         return true;
     }
-    if (key == "block") {
+    if (key == "block" || key == "npc_area") {
         Rect rect;
         if (!readRect(input, rect) || !atEnd(input)) return false;
-        walls.push_back(rect);
+        if (key == "block") walls.push_back(rect);
+        else npcArea = rect;
+        return true;
+    }
+    if (key == "npc_spawn") {
+        if (!readNumber(input, npcSpawn.x) || !readNumber(input, npcSpawn.y) || !atEnd(input)) return false;
         return true;
     }
 
     // 其餘都是圖片。先確認關鍵字正確再載圖，打錯字時不會多印一條「找不到圖片」
-    if (key != "background" && key != "roof" && key != "ground" && key != "prop") return false;
+    if (key != "background" && key != "roof" && key != "ground" && key != "puddle" && key != "prop") return false;
     std::string path;
     if (!(input >> path)) return false;
     MapImage image;
@@ -144,9 +149,10 @@ bool CrownMap::readCampusLine(const std::string& key, std::istringstream& input,
         groundImages.push_back(image);
         return true;
     }
-    if (key == "ground") {
+    if (key == "ground" || key == "puddle") {
         if (!readRect(input, image.dest) || !atEnd(input)) return false;
         groundImages.push_back(image);
+        if (key == "puddle") puddles.push_back(image.dest);   // 水坑：畫法同底層圖，另外記下範圍
         return true;
     }
     if (key == "prop") {
@@ -158,23 +164,11 @@ bool CrownMap::readCampusLine(const std::string& key, std::istringstream& input,
 }
 
 bool CrownMap::readRoofLine(const std::string& key, std::istringstream& input) {
-    if (key == "ledge") {
-        Ledge ledge;
-        double landY;
-        if (!readRect(input, ledge.area) || !readNumber(input, landY) || !atEnd(input)) return false;
-        ledge.area = roofRectToWorld(ledge.area);
-        ledge.landY = roofToWorld(0, landY).y;
-        ledges.push_back(ledge);
-        return true;
-    }
-
+    // 屋頂檔只剩牆（008 移除了跳下帶、高台範圍，舍監範圍移到校園檔）
+    if (key != "wall") return false;
     Rect rect;
     if (!readRect(input, rect) || !atEnd(input)) return false;
-    rect = roofRectToWorld(rect);
-    if (key == "wall") walls.push_back(rect);
-    else if (key == "upper") upper = rect;
-    else if (key == "npc_area") npcArea = rect;
-    else return false;
+    walls.push_back(roofRectToWorld(rect));
     return true;
 }
 
@@ -197,17 +191,15 @@ bool CrownMap::wallBlocks(const Rect& feet) const {
     return std::any_of(walls.begin(), walls.end(), [&feet](const Rect& wall) { return wall.overlaps(feet); });
 }
 
+bool CrownMap::inPuddle(const Rect& box) const {
+    return std::any_of(puddles.begin(), puddles.end(), [&box](const Rect& puddle) { return puddle.overlaps(box); });
+}
+
 const Rect& CrownMap::worldBounds() const { return world; }
 Vec2 CrownMap::playerSpawn(int playerIndex) const { return playerSpawns[playerIndex - 1]; }
 Vec2 CrownMap::shellSpawnPoint() const { return shellSpawn; }
 const Rect& CrownMap::supervisorArea() const { return npcArea; }
-
-const CrownMap::Ledge* CrownMap::ledgeAt(const Vec2& feet) const {
-    for (const Ledge& ledge : ledges) {
-        if (ledge.area.contains(feet.x, feet.y)) return &ledge;
-    }
-    return nullptr;
-}
+Vec2 CrownMap::supervisorSpawn() const { return npcSpawn; }
 
 Vec2 CrownMap::randomEdgePoint(Random& random) const {
     // 先選上、下、左、右哪一條邊，再在那條邊上隨機取位置
@@ -228,8 +220,7 @@ void CrownMap::drawGround() const {
 void CrownMap::drawDebug() const {
     outline(roofDest, al_map_rgb(255, 255, 255), 3);
     for (const Rect& wall : walls) outline(wall, al_map_rgb(35, 245, 95));
-    if (upper.w > 0) outline(upper, al_map_rgb(50, 230, 255));
-    for (const Ledge& ledge : ledges) outline(ledge.area, al_map_rgb(255, 220, 65));
+    for (const Rect& puddle : puddles) outline(puddle, al_map_rgb(60, 200, 255));   // 水坑（水藍框）
     if (npcArea.w > 0) outline(npcArea, al_map_rgb(255, 140, 40), 3);   // 舍監範圍（橘框）
     // 地標接地線（洋紅）：玩家腳底低於這條線才會畫在地標前面
     for (const MapImage& prop : propImages) {

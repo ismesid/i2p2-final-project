@@ -40,8 +40,8 @@ CrownGame::CrownGame(Game& game)
       zoom(CrownConfig::CAMERA_ZOOM),
       countdownTimer(CrownConfig::COUNTDOWN_SECONDS),
       dogTimer(CrownConfig::DOG_FIRST_DELAY) {
-    // 舍監開局站在屋頂下層活動範圍的中央（被擋就找最近的空位）
-    supervisor.placeAt(findFreeSpot(campusMap.supervisorArea().center(), CrownConfig::SUPERVISOR_FEET_W,
+    // 舍監開局站在舊作的 NPC 位置（左上農地，被擋就找最近的空位）
+    supervisor.placeAt(findFreeSpot(campusMap.supervisorSpawn(), CrownConfig::SUPERVISOR_FEET_W,
                                     CrownConfig::SUPERVISOR_FEET_H));
 }
 
@@ -50,7 +50,11 @@ void CrownGame::onEnter() {
     game.audio().playBgm(CrownConfig::BGM_CROWN);
 }
 
-bool CrownGame::isBlocked(const Rect& feet, const TopDownCharacter& /*who*/) const {
+bool CrownGame::isBlocked(const Rect& feet, const TopDownCharacter& who) const {
+    // 整個人（再加頭上 P1／P2 標記的空間）都要在地圖裡，不只腳底：否則走到地圖最上緣時頭會超出地圖、
+    // 被畫面上緣切掉（鏡頭不能拍到地圖外面）。舊作也是用全身大小限制玩家位置。
+    const double bodyHeight = who.position().y - who.headTopY();
+    if (feet.bottom() - bodyHeight - CrownConfig::TOP_HEAD_ROOM < campusMap.worldBounds().y) return true;
     // 「牆」= 地圖牆 + 場上所有木牆（放置者自己也會被擋，同舊作）
     return isAreaBlocked(feet);
 }
@@ -78,7 +82,7 @@ WoodWall& CrownGame::addWoodWall(const Vec2& center, const CrownPlayer& owner) {
 
 void CrownGame::onWoodWallPlaced(WoodWall& wall) {
     CrownPlayer& opponent = opponentOf(wall.owner());
-    if (!opponent.canTouchObjects() || !opponent.feetRect().overlaps(wall.box())) return;   // 空中不碰撞
+    if (!opponent.feetRect().overlaps(wall.box())) return;
     // 牆直接放在對手身上：推到最近的空位（含木牆的卡牆保險）並暈眩，這面牆之後不再暈他
     opponent.resolveStuck();
     opponent.stun(CrownConfig::WALL_STUN_SECONDS);
@@ -142,6 +146,18 @@ void CrownGame::addEffectSprite(const Vec2& ground, GlowColor glow, const CrownP
     // 瞬移光是青色、Mystery 衝刺光是紫色
     const ALLEGRO_COLOR color = (glow == TELEPORT_GLOW) ? al_map_rgb(90, 230, 255) : al_map_rgb(190, 90, 255);
     effectSprites.push_back(std::make_unique<EffectSprite>(ground, color, owner ? owner->playerIndex() : 0));
+}
+
+void CrownGame::addSplash(const Vec2& feet, const CrownPlayer& owner) {
+    ALLEGRO_BITMAP* image = game.resources().bitmap(CrownConfig::SPLASH_IMAGE);
+    for (int i = 0; i < CrownConfig::SPLASH_COUNT; ++i) {
+        // 往上半圈的隨機方向（y 向下為正，所以角度取 π～2π 是往上）、速度與壽命也隨機，看起來比較自然
+        const double angle = random().real(ALLEGRO_PI, 2 * ALLEGRO_PI);
+        const double speed = CrownConfig::SPLASH_SPEED * random().real(0.6, 1.4);
+        const Vec2 velocity(std::cos(angle) * speed, std::sin(angle) * speed);
+        const double life = CrownConfig::SPLASH_LIFE * random().real(0.7, 1.3);
+        splashes.push_back(std::make_unique<SplashParticle>(image, feet, velocity, life, owner.playerIndex()));
+    }
 }
 
 void CrownGame::applyDebugOption(const std::string& key, const std::string& value) {
@@ -245,6 +261,7 @@ void CrownGame::updatePlaying(double dt) {
     for (auto& wall : woodWalls) wall->update(dt);
     for (auto& text : floatingTexts) text->update(dt);
     for (auto& sprite : effectSprites) sprite->update(dt);
+    for (auto& splash : splashes) splash->update(dt);
     hud.update(dt);
     handleShell();
     handleWoodWalls();
@@ -291,7 +308,6 @@ void CrownGame::handleWoodWalls() {
     for (auto& wall : woodWalls) {
         if (!wall->isAlive() || wall->hasStunnedOpponent()) continue;
         CrownPlayer& opponent = opponentOf(wall->owner());
-        if (!opponent.canTouchObjects()) continue;   // 空中不碰撞
         if (opponent.feetRect().inflated(CrownConfig::WALL_TOUCH_MARGIN).overlaps(wall->box())) {
             opponent.stun(CrownConfig::WALL_STUN_SECONDS);
             wall->markStunnedOpponent();
@@ -325,7 +341,7 @@ void CrownGame::handleDogs() {
     for (Dog& dog : dogs) {
         if (!dog.isPresent()) continue;
         for (CrownPlayer& player : players) {
-            if (player.canTouchObjects() && dog.feetRect().overlaps(player.feetRect())) {
+            if (dog.feetRect().overlaps(player.feetRect())) {
                 dog.onTouchPlayer(player);
                 break;
             }
@@ -341,7 +357,7 @@ void CrownGame::handleItems() {
         double best = CrownConfig::ITEM_PICKUP_RANGE;
         for (CrownPlayer& player : players) {
             const double d = distance(player.position(), box->position());
-            if (player.canTouchObjects() && d < best) {
+            if (d < best) {
                 picker = &player;
                 best = d;
             }
@@ -365,9 +381,9 @@ void CrownGame::handleItems() {
 }
 
 void CrownGame::handleSupervisor() {
-    // 舍監的腳底框碰到「沒暈眩、不在空中、舍監現在可以碰」的玩家 → 舍監決定怎麼處理（暈眩 2 秒）
+    // 舍監的腳底框碰到「沒暈眩、舍監現在可以碰」的玩家 → 舍監決定怎麼處理（暈眩 2 秒）
     for (CrownPlayer& player : players) {
-        if (!player.canTouchObjects() || player.isStunned() || !supervisor.canTouch(player)) continue;
+        if (player.isStunned() || !supervisor.canTouch(player)) continue;
         if (supervisor.feetRect().overlaps(player.feetRect())) {
             supervisor.onTouchPlayer(player);
             return;   // 舍監碰到一個人後自己進入 3 秒冷卻，同一幀不會再碰第二個
@@ -382,6 +398,7 @@ void CrownGame::removeDeadObjects() {
     itemBoxes.erase(std::remove_if(itemBoxes.begin(), itemBoxes.end(), dead), itemBoxes.end());
     floatingTexts.erase(std::remove_if(floatingTexts.begin(), floatingTexts.end(), dead), floatingTexts.end());
     effectSprites.erase(std::remove_if(effectSprites.begin(), effectSprites.end(), dead), effectSprites.end());
+    splashes.erase(std::remove_if(splashes.begin(), splashes.end(), dead), splashes.end());
 }
 
 void CrownGame::updateHoldTime(double dt) {
@@ -469,7 +486,11 @@ void CrownGame::drawWorld(int viewer) {
             if (Skill* s = player.skill(slot)) s->draw();
         }
     }
-    // 光效與漂浮文字：Bob 隱形時，他造成的光效和頭上的字也不讓對手看到（不暴露位置）
+    // 水花、光效與漂浮文字：Bob 隱形時，他造成的這些東西也不讓對手看到（不暴露位置）。
+    // 水花從腳底往上噴，畫在角色後面會被腿蓋住，所以和舊作一樣畫在角色上面
+    for (auto& splash : splashes) {
+        if (!isHiddenFrom(splash->ownerIndex(), viewer)) splash->draw();
+    }
     for (auto& sprite : effectSprites) {
         if (!isHiddenFrom(sprite->ownerIndex(), viewer)) sprite->draw();
     }

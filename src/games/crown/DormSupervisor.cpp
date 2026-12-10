@@ -71,7 +71,7 @@ CrownPlayer* DormSupervisor::findTarget() {
     for (int index = 1; index <= 2; ++index) {
         CrownPlayer& player = game.player(index);
         if (ignoreTimers[index - 1] > 0) continue;                                     // 忽略名單
-        if (!area.contains(player.position().x, player.position().y)) continue;       // 不在屋頂下層
+        if (!area.contains(player.position().x, player.position().y)) continue;       // 不在活動範圍（左上農地）
         const double d = (player.position() - pos).length();
         if (!best || d < bestDistance) {
             best = &player;

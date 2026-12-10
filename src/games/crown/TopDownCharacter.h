@@ -8,7 +8,7 @@ struct ALLEGRO_BITMAP;
 class InputManager;
 class ResourceManager;
 
-// 俯視角角色：8 方向移動、4 方向走路動畫、撞牆沿牆滑
+// 俯視角角色：8 方向移動、4 方向走路動畫、撞牆沿牆滑、貼牆與轉角修正（計畫 008）
 class TopDownCharacter : public Character {
 public:
     static constexpr double FEET_W = 50;      // 腳底碰撞框
@@ -42,8 +42,11 @@ protected:
 
     // 依輸入算出移動方向（未正規化，例如 (1,-1)）
     Vec2 readInputDirection() const;
-    // 軸分離移動：先動 x、再動 y，被擋的那一軸取消（所以能沿牆滑）；回傳是否有被擋
+    // 軸分離移動：先動 x、再動 y（所以能沿牆滑）。整步會撞到的那一軸改成一次 1 px 前進到貼牆為止。
+    // 回傳是否有被擋（任何一軸沒走完整步）
     bool moveBy(const Vec2& delta);
+    // 轉角修正：只按一個方向、被轉角擋住時，若往旁邊偏 CORNER_NUDGE px 內就能過，這一幀往那邊滑一點
+    void tryCornerSlide(const Vec2& dir, double stepLength);
 
     InputManager& input;
     ResourceManager& resources;
@@ -53,6 +56,9 @@ protected:
     ALLEGRO_BITMAP* currentFrame() const;
 
 private:
+    // moveBy() 的一軸：能整步就整步，否則一次 1 px 貼過去；回傳是否走完整步
+    bool moveAxis(double amount, bool horizontal);
+
     enum Dir { DIR_UP = 0, DIR_DOWN = 1, DIR_LEFT = 2, DIR_RIGHT = 3 };
 
     Animation walk[4];

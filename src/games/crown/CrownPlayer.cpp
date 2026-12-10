@@ -60,23 +60,10 @@ void CrownPlayer::update(double dt) {
 }
 
 void CrownPlayer::updateControl(double dt) {
-    // 空中：不能操作，只照拋物線落下（暈眩中也會繼續落下，不會停在半空中）
-    if (isAirborne()) {
-        updateJump(dt);
-        return;
-    }
-
     TopDownCharacter::updateControl(dt);   // 方向鍵移動與動畫
     if (pulled) return;   // 被 Roachy 吸附中完全不能操作（連技能鍵也無效）
     updateFootsteps(dt);
-
-    // 跳下高台：腳底在跳下帶內、而且按住「下」（被紅磚立面擋住時腳底剛好停在跳下帶裡）
-    if (canMoveByInput() && input.isDown(playerIndex(), Action::Down)) {
-        if (const CrownMap::Ledge* ledge = game.map().ledgeAt(position())) {
-            startJump(ledge->landY);
-            return;
-        }
-    }
+    updateSplash(dt);
 
     // 技能鍵：P1 F／G、P2 ,／.；能不能用（冷卻、暈眩）由 Skill::tryActivate() 判斷
     if (input.wasPressed(playerIndex(), Action::Action1) && skill(BOOST_SLOT)->tryActivate()) {
@@ -94,22 +81,20 @@ void CrownPlayer::updateControl(double dt) {
     }
 }
 
-void CrownPlayer::startJump(double landY) {
-    // 持殼跳下：殼留在起跳點（高台邊緣），讓對手有機會上去撿
-    if (holdingShell) game.shell().drop(position() - Vec2(0, CrownConfig::SHELL_DROP_LIFT));
-    airTimer = CrownConfig::JUMP_SECONDS;
-    jumpStartY = pos.y;
-    jumpLandY = landY;
+bool CrownPlayer::isInPuddle() const {
+    // 腳底往上 5 px 為中心的 40×8 小框（同舊作）：只有腳真的踩進去才算，身體擦過水坑邊緣不算
+    return game.map().inPuddle(Rect(pos.x - 20, pos.y - 9, 40, 8));
 }
 
-void CrownPlayer::updateJump(double dt) {
-    airTimer = std::max(airTimer - dt, 0.0);
-    // 腳底 y 線性移到落地點（會「穿過」紅磚立面，所以空中不做卡牆保險）；跳躍高度只在畫圖時加上
-    const double t = 1.0 - airTimer / CrownConfig::JUMP_SECONDS;   // 0 → 1
-    pos.y = jumpStartY + (jumpLandY - jumpStartY) * t;
-    if (airTimer <= 0) {
-        // 落地：速度 ×0.5、1.5 秒；來源 "ledge"，持殼與否都會套用（舊作 FloorTrigger）
-        addEffect(StatusType::SlowDown, CrownConfig::LEDGE_SLOW_SECONDS, CrownConfig::LEDGE_SLOW_DIVISOR, "ledge");
+void CrownPlayer::updateSplash(double dt) {
+    if (!isMoving() || !isInPuddle()) {
+        splashTimer = 0;   // 下次一踏進水坑（或在水裡重新起步）馬上濺
+        return;
+    }
+    splashTimer -= dt;
+    if (splashTimer <= 0) {
+        game.addSplash(pos, *this);
+        splashTimer = CrownConfig::SPLASH_INTERVAL;
     }
 }
 
@@ -153,22 +138,9 @@ void CrownPlayer::draw() {
                               static_cast<float>(ghost.feet.x) - w / 2, static_cast<float>(ghost.feet.y) - h, 0);
     }
 
-    // 2. 角色本體。空中時：地上畫影子，圖片往上抬「拋物線高度」。
-    //    做法：暫時把 pos 往上移再呼叫父類別的 draw()，畫完馬上還原（pos 本身仍是地面上的位置）
-    double lift = 0;
-    if (isAirborne()) {
-        const double t = 1.0 - airTimer / CrownConfig::JUMP_SECONDS;
-        lift = 4 * CrownConfig::JUMP_HEIGHT * t * (1 - t);   // t = 0.5 時最高
-        // 影子：離地越高越小（預乘 alpha，黑色只要設 a）
-        const float shrink = static_cast<float>(1.0 - 0.4 * lift / CrownConfig::JUMP_HEIGHT);
-        al_draw_filled_ellipse(static_cast<float>(pos.x), static_cast<float>(pos.y) - 4, 34 * shrink, 12 * shrink,
-                               al_map_rgba_f(0, 0, 0, 0.6f * a));
-    }
-    const Vec2 ground = pos;
-    pos.y -= lift;
+    // 2. 角色本體（殼、P 標記、暈眩星星由 CrownGame 接著畫在頭上）
     TopDownCharacter::draw();
     const float headTop = static_cast<float>(headTopY());
-    pos = ground;
 
     // 3. 嘲諷表情：畫在頭的右上方，不和殼、星星、P 標記疊在一起
     if (tauntTimer > 0) drawTaunt(headTop);
@@ -186,13 +158,12 @@ void CrownPlayer::drawTaunt(float headTop) {
 }
 
 bool CrownPlayer::canMoveByInput() const {
-    return TopDownCharacter::canMoveByInput() && !pulled && !skillMoving && !isAirborne();
+    return TopDownCharacter::canMoveByInput() && !pulled && !skillMoving;
 }
 
 void CrownPlayer::resolveStuck() {
     // Mystery 回程中會穿牆，這時不能推出，否則每幀被推回去、永遠回不到原點（同舊作 isReturning）
-    // 空中也一樣：腳底正在「穿過」紅磚立面，落地後才恢復
-    if (passingThroughWalls || isAirborne()) return;
+    if (passingThroughWalls) return;
     if (!world.isBlocked(feetRect(), *this)) return;
 
     // 先查離現在最近的一圈，測到能容納完整腳底框的位置就移過去。
@@ -242,19 +213,17 @@ double CrownPlayer::holdTime() const { return heldSeconds; }
 void CrownPlayer::addHoldTime(double seconds) { heldSeconds += seconds; }
 void CrownPlayer::setHoldTime(double seconds) { heldSeconds = seconds; }
 
-bool CrownPlayer::canTouchShell() const { return !isStunned() && !isAirborne(); }
-bool CrownPlayer::canTouchObjects() const { return !isAirborne(); }
-
-bool CrownPlayer::isAirborne() const { return airTimer > 0; }
-Vec2 CrownPlayer::landingPoint() const { return isAirborne() ? Vec2(pos.x, jumpLandY) : pos; }
+bool CrownPlayer::canTouchShell() const { return !isStunned(); }
 
 double CrownPlayer::speedMultiplier() const {
     const double speedUp = effectProduct(StatusType::SpeedUp);
     if (holdingShell) {
-        // 持殼：變慢 15%，而且略過來源為 "item" 的減速（舊作的平衡設計）
+        // 持殼：變慢 15%，而且略過來源為 "item" 的減速（舊作的平衡設計）；也不受水坑減速
         return speedUp * CrownConfig::HOLDER_SPEED / effectProduct(StatusType::SlowDown, "item");
     }
-    return speedUp / effectProduct(StatusType::SlowDown);
+    // 水坑是「踩在裡面」的狀態，不是有時間的效果，所以直接在這裡乘，不放進狀態效果清單
+    const double puddle = isInPuddle() ? CrownConfig::PUDDLE_SLOW : 1.0;
+    return speedUp / effectProduct(StatusType::SlowDown) * puddle;
 }
 
 double CrownPlayer::headDecorationHeight() const {

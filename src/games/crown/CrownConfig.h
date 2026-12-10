@@ -16,6 +16,13 @@ struct CrownConfig {
     static constexpr double DEFAULT_SPAWN_Y = 1192;
     static constexpr double DEFAULT_SHELL_X = 2048;
     static constexpr double DEFAULT_SHELL_Y = 1148.5;
+    // 舍監活動範圍＝左上農地（圍欄內沙地）、開局位置（舊作 NPC 節點換算，計畫 008）
+    static constexpr double DEFAULT_NPC_AREA_X = 60;
+    static constexpr double DEFAULT_NPC_AREA_Y = 185;
+    static constexpr double DEFAULT_NPC_AREA_W = 1390;
+    static constexpr double DEFAULT_NPC_AREA_H = 715;
+    static constexpr double DEFAULT_NPC_SPAWN_X = 1083.3;
+    static constexpr double DEFAULT_NPC_SPAWN_Y = 657.7;
 
     static constexpr double CAMERA_ZOOM = 1.0;
     // 舊版鏡頭對準角色圖片中心，約在腳底上方 43.5 px
@@ -103,6 +110,7 @@ struct CrownConfig {
     static constexpr double DOG_FEET_W = 70;             // 狗的腳底框 70×30
     static constexpr double DOG_FEET_H = 30;
     static constexpr int DOG_STUCK_LIMIT = 4;            // 連續卡住 4 次 → 在邊緣重生
+    static constexpr double TOP_HEAD_ROOM = 60;          // 玩家頭頂到地圖上緣至少留 60 px（P1／P2 標記才看得到）
     static constexpr double EDGE_INSET = 80;             // 邊緣隨機點：世界外框向內 80 px
     static constexpr int EDGE_TRIES = 20;                // 邊緣點被擋就重試，最多 20 次
 
@@ -153,13 +161,6 @@ struct CrownConfig {
     static constexpr double SUPERVISOR_TOUCH_COOLDOWN = 3;   // 舍監自己 3 秒內不再觸發
     static constexpr double SUPERVISOR_IGNORE_SECONDS = 7;   // 被碰過的玩家 7 秒內不追、不碰
 
-    // ---- 跳下高台（M6，舊作 FloorTrigger.ts）----
-    static constexpr double JUMP_SECONDS = 0.4;              // 空中時間
-    static constexpr double JUMP_HEIGHT = 60;                // 拋物線最高點（只影響畫面）
-    static constexpr double LEDGE_SLOW_SECONDS = 1.5;        // 落地減速 1.5 秒
-    static constexpr double LEDGE_SLOW_DIVISOR = 2;          // 速度 ÷2（×0.5）
-    static constexpr double SHELL_DROP_LIFT = 25;            // 殼掉在起跳點：殼中心比腳底高半個殼，整顆留在高台上
-
     // ---- 音樂與音效（M6）----
     static constexpr const char* BGM_CROWN = "assets/audio/bgm/crown_game.ogg";
     static constexpr const char* SFX_HIT = "assets/audio/sfx/punch.wav";          // 搶奪、木牆、舍監打擊
@@ -178,6 +179,19 @@ struct CrownConfig {
     static constexpr double GHOST_INTERVAL = 0.05;           // 加速殘影：每 0.05 秒留一個
     static constexpr double GHOST_SECONDS = 0.3;             // 每個殘影 0.3 秒淡出（同舊作）
     static constexpr double GHOST_ALPHA = 0.4;
+
+    // ---- 水坑與水花（計畫 008 M2）----
+    static constexpr double PUDDLE_SLOW = 0.5;               // 沒持殼踩在水坑裡速度 ×0.5（持殼不減，同舊作）
+    static constexpr double SPLASH_INTERVAL = 0.15;          // 在水坑裡移動時每 0.15 秒濺一次
+    static constexpr int SPLASH_COUNT = 5;                   // 每次濺出幾顆水滴
+    static constexpr double SPLASH_LIFE = 0.35;              // 每顆水滴壽命（再乘 0.7～1.3 的隨機倍率）
+    static constexpr double SPLASH_SPEED = 90;               // 初速（再乘 0.6～1.4）
+    static constexpr double SPLASH_GRAVITY = 120;            // 往下掉的加速度（px/s²）
+    static constexpr const char* SPLASH_IMAGE = "assets/images/effects/splash_particle.png";
+
+    // ---- 轉角修正（計畫 008 M2）：只按一個方向撞到轉角時，自動往旁邊滑進開口 ----
+    static constexpr int CORNER_NUDGE = 12;                  // 最多往旁邊找 12 px
+    static constexpr double CORNER_STEP = 4;                 // 每幀最多側移 4 px
 
     // 嘲諷表情（H／/，可刪減項）
     static constexpr const char* TAUNT_IMAGE = "assets/images/effects/taunt_emotes.png";

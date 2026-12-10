@@ -8,7 +8,7 @@
 | `images/characters/student|roachy|bob|mystery/`、`images/ui/portraits/` | 吳是悅（*King of the House* 原作繪者） | 2026-11-22 經繪者同意用於本專題，無其他限制 | 對打用補畫影格為本組自製，另行標註 |
 | `images/characters/dorm_supervisor/`、`dog_1/`、`dog_2/` | 吳是悅（待確認） | 同上 | |
 | `images/maps/rooftop/` | 吳是悅；部分圖塊為 AI 生成（待確認哪些） | 同上 | |
-| `images/maps/campus/`（含 `house.png`） | *King of the House* 組（待確認繪者／來源，可能為 AI 生成） | 同上 | |
+| `images/maps/campus/` | *King of the House* 組（待確認繪者／來源，可能為 AI 生成） | 同上 | |
 | `images/ui/`（標題、按鈕、面板、文字圖、圖示）、`images/objects/`、`images/effects/` | 吳是悅／*King of the House* 組（待確認） | 同上 | `mainmenu_background.png`、`character_select_background.png` 可能為 AI 生成，待確認 |
 | `images/effects/taunt_emotes.png` | Kenney（kenney.nl，Emotes Pack） | CC0 | |
 | `audio/sfx/click_scifi.wav`、`punch.wav`、`dog_bark.wav`、`select.wav`、`taunt.wav` | Mixkit（mixkit.co）：依序為 sci-fi click 900、soft quick punch 2151、happy puppy barks 741、modern technology select 3124、cartoon voice laugh 343（與舊作原檔 md5 相同） | Mixkit Free License | `click_scifi.wav`、`punch.wav` 2026-12-08 由 24-bit 轉成 16-bit PCM（Allegro 才能載入），內容不變 |
