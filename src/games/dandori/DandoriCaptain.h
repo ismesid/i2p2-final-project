@@ -13,8 +13,11 @@ public:
     void update(double dt) override;
     void draw() override;
 
+    Vec2 facingDirection() const;
+
 private:
     int playerIndex;
     InputManager& input;
     ALLEGRO_FONT* labelFont;
+    Vec2 facing{0, 1};
 };

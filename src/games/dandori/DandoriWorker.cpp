@@ -18,25 +18,10 @@ void DandoriWorker::setFormationTarget(const Vec2& target) {
     formationTarget = target;
 }
 
-void DandoriWorker::update(double dt) {
-    const Vec2 delta = formationTarget - pos;
-    const double distance = std::sqrt(delta.x * delta.x + delta.y * delta.y);
-    if (distance <= DandoriConfig::WORKER_ARRIVE_DISTANCE) return;
-
-    const double step = DandoriConfig::WORKER_FOLLOW_SPEED * dt;
-    if (step >= distance) {
+void DandoriWorker::update(double /*dt*/) {
+    if (workerState == DandoriWorkerState::Following) {
         setPosition(formationTarget);
-        return;
     }
-
-    Vec2 next = pos;
-    next.x += delta.x / distance * step;
-    next.y += delta.y / distance * step;
-    next.x = std::clamp(next.x, DandoriConfig::WORKER_RADIUS,
-                        DandoriConfig::WORLD_W - DandoriConfig::WORKER_RADIUS);
-    next.y = std::clamp(next.y, DandoriConfig::WORKER_RADIUS,
-                        DandoriConfig::WORLD_H - DandoriConfig::WORKER_RADIUS);
-    setPosition(next);
 }
 
 void DandoriWorker::draw() {

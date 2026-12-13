@@ -33,4 +33,5 @@ private:
     std::vector<DandoriWorker> workers;
     int workersPerTeam = DandoriConfig::DEFAULT_WORKERS_PER_TEAM;
     std::uint32_t nextWorkerId = 1;
+    double lastUpdateDt = 0;
 };

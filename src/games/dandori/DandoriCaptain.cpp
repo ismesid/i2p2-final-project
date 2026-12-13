@@ -25,6 +25,7 @@ void DandoriCaptain::update(double dt) {
     if (length > 0) {
         direction.x /= length;
         direction.y /= length;
+        facing = direction;
     }
 
     Vec2 position = pos;
@@ -36,6 +37,8 @@ void DandoriCaptain::update(double dt) {
                             DandoriConfig::WORLD_H - DandoriConfig::CAPTAIN_RADIUS);
     setPosition(position);
 }
+
+Vec2 DandoriCaptain::facingDirection() const { return facing; }
 
 void DandoriCaptain::draw() {
     ALLEGRO_COLOR fill = playerIndex == 1 ? al_map_rgb(70, 150, 255) : al_map_rgb(255, 100, 100);

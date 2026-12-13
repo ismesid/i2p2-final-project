@@ -9,6 +9,7 @@
 #include <allegro5/allegro_primitives.h>
 
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 
 DandoriGame::DandoriGame(Game& game)
@@ -55,29 +56,78 @@ void DandoriGame::rebuildWorkers(int count) {
 void DandoriGame::updateFormation() {
     if (workersPerTeam <= 0) return;
 
-    const int columns = static_cast<int>(std::ceil(std::sqrt(workersPerTeam)));
-    int teamIndex[3] = {0, 0, 0};
-    for (DandoriWorker& worker : workers) {
-        int team = worker.ownerIndex();
-        if (team < 1 || team > 2) continue;
-        const int index = teamIndex[team]++;
+    const int columns = DandoriConfig::WORKER_COLUMNS;
+    for (int team = 1; team <= 2; ++team) {
+        const DandoriCaptain& captain = captains[team - 1];
+        const Vec2 forward = captain.facingDirection();
+        const Vec2 right(-forward.y, forward.x);
 
-        const int row = index / columns;
-        const int column = index % columns;
-        const double centerOffset = (columns - 1) * DandoriConfig::WORKER_SPACING_X / 2.0;
-        Vec2 target = captains[team - 1].position();
-        target.x += column * DandoriConfig::WORKER_SPACING_X - centerOffset;
-        target.y += (team == 1 ? 70 : -70)
-                  + row * DandoriConfig::WORKER_SPACING_Y;
-        target.x = std::clamp(target.x, DandoriConfig::WORKER_RADIUS,
-                              DandoriConfig::WORLD_W - DandoriConfig::WORKER_RADIUS);
-        target.y = std::clamp(target.y, DandoriConfig::WORKER_RADIUS,
-                              DandoriConfig::WORLD_H - DandoriConfig::WORKER_RADIUS);
-        worker.setFormationTarget(target);
+        double minX = DandoriConfig::WORLD_W;
+        double maxX = 0;
+        double minY = DandoriConfig::WORLD_H;
+        double maxY = 0;
+        for (int index = 0; index < workersPerTeam; ++index) {
+            const int row = index / columns;
+            const int column = index % columns;
+            const int rowStart = row * columns;
+            const int countInRow = std::min(columns, workersPerTeam - rowStart);
+            const double lateral = (column - (countInRow - 1) * 0.5)
+                                 * DandoriConfig::WORKER_SPACING_X;
+            const double backward = DandoriConfig::WORKER_BACK_DISTANCE
+                                  + row * DandoriConfig::WORKER_SPACING_Y;
+
+            Vec2 target = captain.position();
+            target.x -= forward.x * backward;
+            target.y -= forward.y * backward;
+            target.x += right.x * lateral;
+            target.y += right.y * lateral;
+            minX = std::min(minX, target.x);
+            maxX = std::max(maxX, target.x);
+            minY = std::min(minY, target.y);
+            maxY = std::max(maxY, target.y);
+        }
+
+        double shiftX = 0;
+        double shiftY = 0;
+        if (minX < DandoriConfig::WORKER_RADIUS) shiftX = DandoriConfig::WORKER_RADIUS - minX;
+        if (maxX > DandoriConfig::WORLD_W - DandoriConfig::WORKER_RADIUS)
+            shiftX = DandoriConfig::WORLD_W - DandoriConfig::WORKER_RADIUS - maxX;
+        if (minY < DandoriConfig::WORKER_RADIUS) shiftY = DandoriConfig::WORKER_RADIUS - minY;
+        if (maxY > DandoriConfig::WORLD_H - DandoriConfig::WORKER_RADIUS)
+            shiftY = DandoriConfig::WORLD_H - DandoriConfig::WORKER_RADIUS - maxY;
+
+        int localIndex = 0;
+        for (DandoriWorker& worker : workers) {
+            if (worker.ownerIndex() != team) continue;
+
+            const int row = localIndex / columns;
+            const int column = localIndex % columns;
+            const int rowStart = row * columns;
+            const int countInRow = std::min(columns, workersPerTeam - rowStart);
+            const double lateral = (column - (countInRow - 1) * 0.5)
+                                 * DandoriConfig::WORKER_SPACING_X;
+            const double backward = DandoriConfig::WORKER_BACK_DISTANCE
+                                  + row * DandoriConfig::WORKER_SPACING_Y;
+
+            Vec2 target = captain.position();
+            target.x -= forward.x * backward;
+            target.y -= forward.y * backward;
+            target.x += right.x * lateral;
+            target.y += right.y * lateral;
+            target.x += shiftX;
+            target.y += shiftY;
+            target.x = std::clamp(target.x, DandoriConfig::WORKER_RADIUS,
+                                  DandoriConfig::WORLD_W - DandoriConfig::WORKER_RADIUS);
+            target.y = std::clamp(target.y, DandoriConfig::WORKER_RADIUS,
+                                  DandoriConfig::WORLD_H - DandoriConfig::WORKER_RADIUS);
+            worker.setFormationTarget(target);
+            ++localIndex;
+        }
     }
 }
 
 void DandoriGame::updateGame(double dt) {
+    lastUpdateDt = dt;
     for (DandoriCaptain& captain : captains) captain.update(dt);
     updateFormation();
     for (DandoriWorker& worker : workers) worker.update(dt);
@@ -161,5 +211,31 @@ void DandoriGame::drawGame() {
         ALLEGRO_FONT* debugFont = game.resources().font(AssetPaths::FONT_NUMBER, 18);
         al_draw_text(debugFont, al_map_rgb(255, 240, 120), Game::SCREEN_W / 2.0, 20,
                      ALLEGRO_ALIGN_CENTRE, countText);
+
+        char timingText[128];
+        std::snprintf(timingText, sizeof(timingText), "FPS %.0f  dt %.4f",
+                      Game::FPS, lastUpdateDt);
+        al_draw_text(debugFont, al_map_rgb(255, 255, 255), 20, 48, 0, timingText);
+
+        char captainText[160];
+        std::snprintf(captainText, sizeof(captainText), "P1 C %.0f %.0f  P2 C %.0f %.0f",
+                      captains[0].position().x, captains[0].position().y,
+                      captains[1].position().x, captains[1].position().y);
+        al_draw_text(debugFont, al_map_rgb(255, 255, 255), 20, 68, 0, captainText);
+
+        char offsetText[160] = {0};
+        DandoriWorker* firstByTeam[3] = {nullptr, nullptr, nullptr};
+        for (DandoriWorker& worker : workers) {
+            int team = worker.ownerIndex();
+            if (team >= 1 && team <= 2 && !firstByTeam[team]) firstByTeam[team] = &worker;
+        }
+        if (firstByTeam[1] && firstByTeam[2]) {
+            const Vec2 p1Offset = firstByTeam[1]->position() - captains[0].position();
+            const Vec2 p2Offset = firstByTeam[2]->position() - captains[1].position();
+            std::snprintf(offsetText, sizeof(offsetText),
+                          "W1 Off %.1f %.1f  W2 Off %.1f %.1f",
+                          p1Offset.x, p1Offset.y, p2Offset.x, p2Offset.y);
+            al_draw_text(debugFont, al_map_rgb(255, 255, 255), 20, 88, 0, offsetText);
+        }
     }
 }
