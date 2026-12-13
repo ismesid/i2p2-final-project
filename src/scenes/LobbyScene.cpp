@@ -10,7 +10,7 @@
 #include <memory>
 
 namespace {
-const GameId GAMES[] = {GameId::Crown, GameId::Fighting, GameId::Knitting};
+const GameId GAMES[] = {GameId::Crown, GameId::Fighting, GameId::Dandori};
 enum Item { GAME_0 = 0, GAME_1, GAME_2, LEADERBOARD, BACK };
 }  // namespace
 

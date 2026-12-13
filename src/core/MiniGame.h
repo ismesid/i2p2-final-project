@@ -4,7 +4,7 @@
 #include "core/Scene.h"
 #include "ui/PauseMenu.h"
 
-// 三款小遊戲（搶蝸牛殼、對打、織圍巾）的共同父類別
+// 三款小遊戲（搶蝸牛殼、對打、宿舍物資爭奪戰）的共同父類別
 // 暫停選單與「結束後跳結算畫面」只寫在這裡一次，子類別只要實作 updateGame / drawGame
 class MiniGame : public Scene {
 public:
