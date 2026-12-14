@@ -10,10 +10,12 @@
 
 class SupplySpawner {
 public:
+    enum class Stock { All, ExcludeSmallScoring };
+
     SupplySpawner();
     void selectLayout(unsigned matchSeed, std::vector<SupplyCarryItem>& items);
-    std::vector<std::string> scoringTypes() const;
-    void replenish(std::vector<SupplyCarryItem>& items);
+    std::vector<std::string> scoringTypes(Stock stock = Stock::All) const;
+    void replenish(std::vector<SupplyCarryItem>& items, Stock stock = Stock::All);
     bool owns(const SupplyCarryItem& item) const;
     bool cacheMatches(const SupplyCarryItem& item) const;
     bool release(const SupplyCarryItem& item);

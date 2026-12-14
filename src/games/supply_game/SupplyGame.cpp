@@ -439,8 +439,8 @@ bool SupplyGame::isFeatured(const SupplyCarryItem& item) const {
     return item.points() > 0 && item.workerReward() == 0 && item.name() == featuredName;
 }
 
-void SupplyGame::selectFeatured() {
-    auto candidates = spawner.scoringTypes();
+void SupplyGame::selectFeatured(SupplySpawner::Stock stock) {
+    auto candidates = spawner.scoringTypes(stock);
     candidates.erase(std::remove_if(candidates.begin(), candidates.end(), [this](const std::string& name) {
         return std::find(featuredHistory.begin(), featuredHistory.end(), name) != featuredHistory.end();
     }), candidates.end());
@@ -515,10 +515,13 @@ void SupplyGame::advanceItems(double dt, bool atBoundary, bool atDeadline) {
         item->applyPosition(delivery->contactPosition);
         ++delivery;
     }
+    const double refreshTime = nextBoundary(elapsed);
+    const auto stock = refreshTime == SupplyGameConfig::SECOND_REFRESH_TIME
+        ? SupplySpawner::Stock::ExcludeSmallScoring : SupplySpawner::Stock::All;
     const auto beforeRefresh = game.isDebugDraw() ? snapshot() : MatchSnapshot{};
-    spawner.replenish(items);
-    selectFeatured();
-    if (game.isDebugDraw()) writeDebugEvent("refresh", elapsed + dt, beforeRefresh);
+    spawner.replenish(items, stock);
+    selectFeatured(stock);
+    if (game.isDebugDraw()) writeDebugEvent("refresh", refreshTime, beforeRefresh);
 
     // These deliveries still occupy their spawn points during the refresh.
     for (const Delivery& delivery : boundaryDeliveries) {

@@ -3,6 +3,7 @@
 #include "games/supply_game/SupplyGameConfig.h"
 
 #include <algorithm>
+#include <array>
 #include <random>
 
 namespace {
@@ -42,10 +43,21 @@ constexpr auto SPAWN_LAYOUT = [] {
 }();
 
 constexpr bool validSpawnLayout() {
+    const double seedX = Config::HOME_SMALL_SEED.x - Config::P1_BASE_X;
+    const double seedY = Config::HOME_SMALL_SEED.y - Config::P1_BASE_Y;
+    const double seedDistanceSquared = seedX * seedX + seedY * seedY;
+    constexpr double seedMin = Config::SMALL_SEED_TARGET_MIN_DISTANCE;
+    constexpr double seedMax = Config::SMALL_SEED_TARGET_MAX_DISTANCE;
+    if (seedDistanceSquared < seedMin * seedMin || seedDistanceSquared > seedMax * seedMax) return false;
+
+    int smallScoringPairs = 0;
     for (const auto& point : Config::SPAWN_PAIRS) {
+        if (Config::isSmallScoring(point.supply)) ++smallScoringPairs;
         if (point.x * Config::WORLD_H + point.y * Config::WORLD_W >=
             Config::WORLD_W * Config::WORLD_H) return false;
     }
+
+    if (smallScoringPairs != 2) return false;
 
     for (std::size_t i = 0; i < SPAWN_LAYOUT.size(); ++i) {
         const auto& point = SPAWN_LAYOUT[i];
@@ -70,6 +82,10 @@ constexpr bool validSpawnLayout() {
 }
 
 static_assert(validSpawnLayout(), "Supply game spawn layout violates placement or supply constraints");
+
+bool includes(const Config::Supply& supply, SupplySpawner::Stock stock) {
+    return stock == SupplySpawner::Stock::All || !Config::isSmallScoring(supply);
+}
 
 bool canSpawn(const Vec2& pos, const std::vector<SupplyCarryItem>& items) {
     if (pos.x < WORLD_MARGIN || pos.x > Config::WORLD_W - WORLD_MARGIN ||
@@ -96,8 +112,23 @@ void SupplySpawner::selectLayout(unsigned matchSeed, std::vector<SupplyCarryItem
     points.back().supply = (layoutRandom() & 1u) != 0 ? Config::SUITCASE : Config::MATTRESS;
     for (std::size_t pairIndex = 0; pairIndex < Config::SPAWN_PAIRS.size(); ++pairIndex) {
         const auto& pair = Config::SPAWN_PAIRS[pairIndex];
-        const auto& selected = pair.alternate && (layoutRandom() & 1u) != 0
-            ? *pair.alternate : pair.supply;
+        const bool swapped = pair.alternate && (layoutRandom() & 1u) != 0;
+        const auto& first = swapped ? *pair.alternate : pair.supply;
+        points[2 * pairIndex].supply = first;
+        if (pair.alternate && pair.supply.carry.requiredWorkers == Config::LARGE.requiredWorkers) {
+            points[2 * pairIndex + 1].supply = swapped ? pair.supply : *pair.alternate;
+        } else {
+            points[2 * pairIndex + 1].supply = first;
+        }
+    }
+
+    // Sample without replacement after the existing giant and variant draws.
+    std::array<Config::Supply, 3> smallTypes{Config::ERASER, Config::KEY, Config::HANGER};
+    std::shuffle(smallTypes.begin(), smallTypes.end(), layoutRandom);
+    std::size_t smallIndex = 0;
+    for (std::size_t pairIndex = 0; pairIndex < Config::SPAWN_PAIRS.size(); ++pairIndex) {
+        if (!Config::isSmallScoring(Config::SPAWN_PAIRS[pairIndex].supply)) continue;
+        const auto& selected = smallTypes[smallIndex++];
         points[2 * pairIndex].supply = selected;
         points[2 * pairIndex + 1].supply = selected;
     }
@@ -109,25 +140,26 @@ void SupplySpawner::selectLayout(unsigned matchSeed, std::vector<SupplyCarryItem
     }
 }
 
-std::vector<std::string> SupplySpawner::scoringTypes() const {
+std::vector<std::string> SupplySpawner::scoringTypes(Stock stock) const {
     std::vector<std::string> names;
     for (const auto& point : points) {
         const auto& supply = point.supply;
-        if (supply.points > 0 && std::find(names.begin(), names.end(), supply.name) == names.end()) {
+        if (supply.points > 0 && includes(supply, stock) &&
+            std::find(names.begin(), names.end(), supply.name) == names.end()) {
             names.emplace_back(supply.name);
         }
     }
     return names;
 }
 
-void SupplySpawner::replenish(std::vector<SupplyCarryItem>& items) {
+void SupplySpawner::replenish(std::vector<SupplyCarryItem>& items, Stock stock) {
     for (std::size_t index = 0; index < points.size(); ++index) {
         SpawnPoint& point = points[index];
         const auto active = std::find_if(items.begin(), items.end(), [this, index](const auto& item) {
             return item.spawnPointIndex == static_cast<int>(index) && owns(item);
         });
         point.activeItemId = active == items.end() ? 0 : active->id();
-        if (point.activeItemId != 0) continue;
+        if (point.activeItemId != 0 || !includes(point.supply, stock)) continue;
         for (const Vec2& offset : offsets) {
             const Vec2 pos = point.position + offset;
             if (!canSpawn(pos, items)) continue;

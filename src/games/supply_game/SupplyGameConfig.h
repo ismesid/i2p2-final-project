@@ -39,7 +39,9 @@ struct SupplyGameConfig {
     static constexpr double SPAWN_MIN_SPACING = 400;
     static constexpr double GIANT_ITEM_MIN_SPACING = 500;
     static constexpr double SPAWN_EDGE_MARGIN = 140;
-    static constexpr double SPAWN_BASE_CLEARANCE = 450;
+    static constexpr double SPAWN_BASE_CLEARANCE = 600;
+    static constexpr double SMALL_SEED_TARGET_MIN_DISTANCE = 650;
+    static constexpr double SMALL_SEED_TARGET_MAX_DISTANCE = 800;
     static constexpr double ITEM_HALF_SIZE = 18;
     static constexpr double ITEM_OUTLINE_WIDTH = 3;
     // This clears the diagonal of two outlined item squares.
@@ -65,6 +67,10 @@ struct SupplyGameConfig {
         int workerReward;
     };
 
+    static constexpr bool isSmallScoring(const Supply& supply) {
+        return supply.points > 0 && supply.carry.requiredWorkers == SMALL.requiredWorkers;
+    }
+
     static constexpr Supply ERASER{"Eraser", SMALL, 10, 0};
     static constexpr Supply KEY{"Key", SMALL, 10, 0};
     static constexpr Supply HANGER{"Hanger", SMALL, 10, 0};
@@ -87,11 +93,12 @@ struct SupplyGameConfig {
 
     // These sites lie above the top-right to bottom-left diagonal.
     // Their counterparts are at (WORLD_W - x, WORLD_H - y).
-    static constexpr std::array<SpawnPair, 9> SPAWN_PAIRS{{
-        {ERASER, 950, 190, nullptr}, {KEY, 260, 1030, nullptr}, {HANGER, 1430, 210, nullptr},
+    static constexpr SpawnPair HOME_SMALL_SEED{SMALL_SEED, 769, 568, nullptr};
+    static constexpr std::array<SpawnPair, 8> SPAWN_PAIRS{{
+        {KEY, 260, 1030, nullptr}, {HANGER, 1430, 210, nullptr},
         {NOODLES, 920, 1050, nullptr}, {MUG, 340, 1450, &HAIR_DRYER},
         {TEXTBOOK, 2320, 320, &BACKPACK},
-        {SMALL_SEED, 650, 490, nullptr}, {MEDIUM_SEED, 1950, 150, nullptr},
+        HOME_SMALL_SEED, {MEDIUM_SEED, 1950, 150, nullptr},
         {SMALL_SEED, 1760, 620, nullptr}
     }};
     static constexpr std::size_t SPAWN_COUNT = SPAWN_PAIRS.size() * 2 + 1;

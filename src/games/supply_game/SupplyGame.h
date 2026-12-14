@@ -71,7 +71,7 @@ private:
     void handleCarryInput();
     void advanceWorld(double dt, bool readCarryInput);
     void advanceItems(double dt, bool atBoundary, bool atDeadline);
-    void selectFeatured();
+    void selectFeatured(SupplySpawner::Stock stock = SupplySpawner::Stock::All);
     bool isFeatured(const SupplyCarryItem& item) const;
 
     Rect world;
