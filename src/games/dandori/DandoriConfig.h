@@ -24,5 +24,16 @@ struct DandoriConfig {
     static constexpr double WORKER_RADIUS = 9;
     static constexpr double WORKER_SPACING_X = 30;
     static constexpr double WORKER_SPACING_Y = 28;
-    static constexpr int DEFAULT_WORKERS_PER_TEAM = 10;
+    static constexpr int DEFAULT_WORKERS_PER_TEAM = 80;
+
+    static constexpr double ITEM_LOCK_RADIUS = 180;
+    static constexpr double APPROACH_SPEED = 360;
+    static constexpr double RETURN_SPEED = 432;
+
+    static constexpr double TEMP_ERASER_X = 900;
+    static constexpr double TEMP_ERASER_Y = 900;
+    static constexpr double TEMP_NOODLES_X = 720;
+    static constexpr double TEMP_NOODLES_Y = 1200;
+    static constexpr double TEMP_TEXTBOOK_X = 1680;
+    static constexpr double TEMP_TEXTBOOK_Y = 600;
 };

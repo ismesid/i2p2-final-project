@@ -25,6 +25,12 @@ DandoriGame::DandoriGame(Game& game)
                               Vec2(DandoriConfig::P2_SPAWN_X, DandoriConfig::P2_SPAWN_Y))},
       cameras{DandoriCamera(Rect(0, 0, Game::SCREEN_W / 2.0, Game::SCREEN_H)),
               DandoriCamera(Rect(Game::SCREEN_W / 2.0, 0, Game::SCREEN_W / 2.0, Game::SCREEN_H))} {
+    items.emplace_back(nextItemId++, "Eraser", 1,
+                       Vec2(DandoriConfig::TEMP_ERASER_X, DandoriConfig::TEMP_ERASER_Y));
+    items.emplace_back(nextItemId++, "Noodles", 5,
+                       Vec2(DandoriConfig::TEMP_NOODLES_X, DandoriConfig::TEMP_NOODLES_Y));
+    items.emplace_back(nextItemId++, "Textbook", 10,
+                       Vec2(DandoriConfig::TEMP_TEXTBOOK_X, DandoriConfig::TEMP_TEXTBOOK_Y));
     rebuildWorkers(DandoriConfig::DEFAULT_WORKERS_PER_TEAM);
 }
 
@@ -212,11 +218,108 @@ void DandoriGame::updateFormation() {
     }
 }
 
+DandoriCarryItem* DandoriGame::findItem(std::uint32_t itemId) {
+    for (DandoriCarryItem& item : items) {
+        if (item.id() == itemId) return &item;
+    }
+    return nullptr;
+}
+
+DandoriCarryItem* DandoriGame::findNearestItem(int team) {
+    DandoriCarryItem* nearest = nullptr;
+    double nearestDistance = DandoriConfig::ITEM_LOCK_RADIUS;
+    const Vec2 captainPosition = captains[team - 1].position();
+
+    for (DandoriCarryItem& item : items) {
+        const double dx = item.position().x - captainPosition.x;
+        const double dy = item.position().y - captainPosition.y;
+        const double distance = std::sqrt(dx * dx + dy * dy);
+        if (distance <= nearestDistance) {
+            if (!nearest || distance < nearestDistance - 0.0001
+                || (distance <= nearestDistance + 0.0001 && item.id() < nearest->id())) {
+                nearest = &item;
+                nearestDistance = distance;
+            }
+        }
+    }
+    return nearest;
+}
+
+void DandoriGame::updateLocks() {
+    for (int team = 1; team <= 2; ++team) {
+        DandoriCarryItem* locked = findItem(lockedItemIds[team]);
+        if (locked && !locked->canReserve(team)) continue;
+
+        DandoriCarryItem* nearest = findNearestItem(team);
+        if (nearest) lockedItemIds[team] = nearest->id();
+        else lockedItemIds[team] = 0;
+    }
+}
+
+void DandoriGame::dispatch(int team) {
+    DandoriCarryItem* item = findItem(lockedItemIds[team]);
+    if (!item || !item->canReserve(team)) return;
+
+    DandoriWorker* worker = nullptr;
+    for (DandoriWorker& candidate : workers) {
+        if (candidate.ownerIndex() == team
+            && candidate.state() == DandoriWorkerState::Following) {
+            worker = &candidate;
+            break;
+        }
+    }
+    if (!worker) return;
+
+    int stationIndex = -1;
+    if (!item->reserve(team, stationIndex)) return;
+    worker->setApproaching(item->id(), stationIndex,
+                           item->stationPosition(team, stationIndex));
+}
+
+void DandoriGame::recall(int team) {
+    DandoriCarryItem* item = findItem(lockedItemIds[team]);
+    if (!item) return;
+
+    const Vec2 captainPosition = captains[team - 1].position();
+    for (DandoriWorker& worker : workers) {
+        if (worker.ownerIndex() != team) continue;
+        if (worker.targetItemId() != item->id()) continue;
+        if (worker.state() != DandoriWorkerState::Approaching
+            && worker.state() != DandoriWorkerState::Attached) continue;
+
+        const int stationIndex = worker.stationIndex();
+        item->release(team, stationIndex);
+        worker.setReturning(captainPosition);
+    }
+}
+
+void DandoriGame::syncAttachedWorkers() {
+    for (DandoriWorker& worker : workers) {
+        if (worker.state() != DandoriWorkerState::Attached) continue;
+        DandoriCarryItem* item = findItem(worker.targetItemId());
+        if (!item) continue;
+        item->markAttached(worker.ownerIndex(), worker.stationIndex());
+    }
+}
+
 void DandoriGame::updateGame(double dt) {
     lastUpdateDt = dt;
     for (DandoriCaptain& captain : captains) captain.update(dt);
+
+    updateLocks();
+    if (game.input().wasPressed(1, Action::Action1)) dispatch(1);
+    if (game.input().wasPressed(2, Action::Action1)) dispatch(2);
+    if (game.input().wasPressed(1, Action::Action2)) recall(1);
+    if (game.input().wasPressed(2, Action::Action2)) recall(2);
+
     updateFormation();
+    for (DandoriWorker& worker : workers) {
+        if (worker.state() == DandoriWorkerState::Returning) {
+            worker.setReturningTarget(captains[worker.ownerIndex() - 1].position());
+        }
+    }
     for (DandoriWorker& worker : workers) worker.update(dt);
+    syncAttachedWorkers();
 }
 
 void DandoriGame::drawWorld(int viewer) {
@@ -249,6 +352,29 @@ void DandoriGame::drawWorld(int viewer) {
                  DandoriConfig::P1_BASE_Y - 12, ALLEGRO_ALIGN_CENTRE, "P1 Base");
     al_draw_text(font, al_map_rgb(255, 255, 255), DandoriConfig::P2_BASE_X,
                  DandoriConfig::P2_BASE_Y - 12, ALLEGRO_ALIGN_CENTRE, "P2 Base");
+
+    for (DandoriCarryItem& item : items) {
+        item.draw();
+        bool p1Locked = lockedItemIds[1] == item.id();
+        bool p2Locked = lockedItemIds[2] == item.id();
+        if (p1Locked) {
+            al_draw_rectangle(static_cast<float>(item.position().x - 23),
+                              static_cast<float>(item.position().y - 23),
+                              static_cast<float>(item.position().x + 23),
+                              static_cast<float>(item.position().y + 23),
+                              al_map_rgb(70, 180, 255), 4);
+        }
+        if (p2Locked) {
+            al_draw_rectangle(static_cast<float>(item.position().x - 28),
+                              static_cast<float>(item.position().y - 28),
+                              static_cast<float>(item.position().x + 28),
+                              static_cast<float>(item.position().y + 28),
+                              al_map_rgb(255, 140, 140), 4);
+        }
+        al_draw_text(font, al_map_rgb(255, 255, 255), item.position().x,
+                     item.position().y + 24, ALLEGRO_ALIGN_CENTRE,
+                     (item.name() + " W" + std::to_string(item.requiredWorkers())).c_str());
+    }
 
     for (DandoriWorker& worker : workers) worker.draw();
     captains[viewer == 1 ? 0 : 1].draw();
@@ -338,6 +464,19 @@ void DandoriGame::drawGame() {
                           "W1 Off %.1f %.1f  W2 Off %.1f %.1f",
                           p1Offset.x, p1Offset.y, p2Offset.x, p2Offset.y);
             al_draw_text(debugFont, al_map_rgb(255, 255, 255), 20, 88, 0, offsetText);
+
+        char itemText[192];
+        DandoriCarryItem* p1Item = findItem(lockedItemIds[1]);
+        DandoriCarryItem* p2Item = findItem(lockedItemIds[2]);
+        const int p1Reserved = p1Item ? p1Item->reservedCount(1) : 0;
+        const int p1Attached = p1Item ? p1Item->attachedCount(1) : 0;
+        const int p2Reserved = p2Item ? p2Item->reservedCount(2) : 0;
+        const int p2Attached = p2Item ? p2Item->attachedCount(2) : 0;
+        std::snprintf(itemText, sizeof(itemText),
+                      "P1 Lock %u R%d A%d  P2 Lock %u R%d A%d",
+                      lockedItemIds[1], p1Reserved, p1Attached,
+                      lockedItemIds[2], p2Reserved, p2Attached);
+        al_draw_text(debugFont, al_map_rgb(255, 255, 255), 20, 108, 0, itemText);
         }
     }
 }

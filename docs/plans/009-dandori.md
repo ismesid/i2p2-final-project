@@ -206,6 +206,10 @@ D1 建議驗收清單：
 - [ ] 特選在時間下方；精靈資訊在各自下方；小地圖保留原角落。
 - [ ] 59.99 至 180.00 秒邊界測試及跨邊界 dt 測試可重現。
 - [ ] 精靈互斥狀態與守恆在派遣、召回、結算、重開、種子獎勵後成立。
+- [ ] D3派遣每次只有一隻FOLLOWING精靈進入APPROACHING；長按不連發。
+- [ ] 召回只釋放目前鎖定物品中的己方APPROACHING/ATTACHED精靈；預留與附著站位完全釋放。
+- [ ] Eraser與Noodles/Textbook分別遵守2W容量，滿額時鎖定不切換。
+- [ ] APPROACHING抵達才標記Attached；召回後RETURNING抵達隊長才回到Following。
 - [ ] 物品結算只發生一次，生成點只補已結算物品。
 - [ ] 固定 seed 可重現巨型物品與特選序列。
 - [ ] 暫停不推進任何時間或搬運邏輯。
@@ -300,7 +304,7 @@ D1 建議驗收清單：
 | 新增檔案 | `src/games/dandori/DandoriWorker.h/.cpp` |
 | 修改檔案 | `DandoriCaptain.h/.cpp`、`DandoriConfig.h`、`DandoriWorker.h/.cpp`、`DandoriGame.h/.cpp` |
 | 功能範圍 | 每隊初始 10 隻；stable ID；動態 vector；互斥 FOLLOWING；平方根欄數與八方向列隊；FOLLOWING 直接座標綁定；世界邊界；`--set workers=N`、`p1pos=x,y`、`p2pos=x,y` |
-| 未實作 | 派遣、召回、物品、站位、搬運、計分、刷新、特選、正式美術 |
+| 未實作 | D4搬運、爭奪、D5計分、D6種子、D7刷新、正式美術 |
 
 驗證：
 
@@ -335,3 +339,37 @@ D1 建議驗收清單：
 - 10、30、50、80、100 人的預期欄排分別為 4×3、6×5、8×7、9×9、10×10；最後一排仍置中。
 - 隊長繪製在精靈上層，避免精靈覆蓋隊長。
 - 黃色風險：若極端邊界與隊形尺寸四方向都找不到安全候選，需保留明確回退；Windows/MSYS2 實機畫面／操作尚未驗證。
+
+### D3 階段紀錄
+
+| 欄位 | 內容 |
+|---|---|
+| 狀態 | 實作中，完成編譯、容量／無目標／長按截圖後等待獨立程式審查與組員實機驗收 |
+| 新增檔案 | `src/games/dandori/DandoriCarryItem.h/.cpp` |
+| 修改檔案 | `DandoriConfig.h`、`DandoriGame.h/.cpp`、`DandoriWorker.h/.cpp` |
+| 功能範圍 | 三個臨時幾何物品、最近目標鎖定、F/逗號派遣、G/句點召回、Approaching/Attached/Returning、單方2W預留上限、穩定站位索引 |
+| 未實作 | 物品移動、搬運力、爭奪、基地計分、物品刷新、正式美術 |
+
+驗證：
+
+- [x] 完整專案編譯成功，Dandori新增檔案0 warning語法檢查。
+- [x] P1 F／P2逗號使用wasPressed，單次派一隻；按下held不連發。
+- [x] Eraser W1實際顯示每隊`R0 A2`，連續派遣不超過2W。
+- [x] Noodles W5與Textbook W10可鎖定並派遣；實際精靈數不足時上限由可用精靈數限制。
+- [x] 召回時Reserved/Attached站位釋放，worker進Returning並回到隊長後轉Following。
+- [x] 無目標或鎖定為0時派遣無效。
+- [ ] Windows/MSYS2實機操作與長時間station/recall流程待組員驗收。
+
+### D3 独立程式審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 |獨立只讀程式審查|
+| 日期 |2026-12-14|
+| 判定 |通過；無紅色阻塞，等待組員實機驗收 |
+
+- 三個臨時物品與穩定ID已核對；物品未實作移動、刷新或計分。
+- F/,使用wasPressed；G/.只召回鎖定物品己方Approaching/Attached。
+- 單方預留＋附著上限為2W，雙方站位獨立。
+- APPROACHING抵達轉Attached；召回釋放預留/附著並轉Returning；回到隊長後轉Following並清target/站位。
+- 未發現pointer、迭代器失效或D4搬運邏輯；黃色項僅為Windows/MSYS2實機與長時間回歸未完成。
