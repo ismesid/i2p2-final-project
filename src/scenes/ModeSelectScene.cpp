@@ -56,7 +56,7 @@ void ModeSelectScene::draw() {
     switch (menu.selected()) {
     case STORY:
         desc = SceneFactory::gameName(GameId::Crown) + " → " + SceneFactory::gameName(GameId::Fighting) +
-               " → " + SceneFactory::gameName(GameId::Knitting) + "，關卡之間有劇情。";
+               " → " + SceneFactory::gameName(GameId::Dandori) + "，關卡之間有劇情。";
         break;
     case FREE: desc = "進入大廳，自由選擇想玩的小遊戲、查看排行榜。"; break;
     default: desc = "回到主選單。"; break;

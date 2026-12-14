@@ -70,7 +70,7 @@ void ResultScene::applyDebugOption(const std::string& key, const std::string& va
     } else if (key == "game") {
         if (value == "crown") result.game = GameId::Crown;
         if (value == "fighting") result.game = GameId::Fighting;
-        if (value == "knitting") result.game = GameId::Knitting;
+        if (value == "dandori" || value == "knitting") result.game = GameId::Dandori;
     } else {
         return;
     }

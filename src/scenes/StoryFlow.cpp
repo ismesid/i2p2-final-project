@@ -22,9 +22,9 @@ const StoryStep STEPS[] = {
     {true, GameId::Crown, "Stage 1", ""},
     {false, GameId::Crown, "劇情", "沒搶到的人不甘心，發起決鬥！\n（劇情系統由組員 B 實作）"},
     {true, GameId::Fighting, "Stage 2", ""},
-    {false, GameId::Crown, "劇情", "蝸牛殼大發慈悲，讓兩個人都入住……\n但宿舍沒有暖氣！\n（劇情系統由組員 B 實作）"},
-    {true, GameId::Knitting, "Stage 3", ""},
-    {false, GameId::Crown, "結局", "兩人圍著親手織的圍巾，在宿舍度過冬天。\n（結局畫面由組員 B 實作）"},
+    {false, GameId::Crown, "劇情", "兩人取得宿舍資格，但宿舍資源不足！\n下一場比賽將決定宿舍設備與物資。\n（劇情系統由組員 B 實作）"},
+    {true, GameId::Dandori, "Stage 3", ""},
+    {false, GameId::Crown, "結局", "宿舍物資爭奪戰結束，兩人迎向各自的宿舍生活。\n（結局畫面由組員 B 實作）"},
 };
 const int STEP_COUNT = sizeof(STEPS) / sizeof(STEPS[0]);
 }  // namespace

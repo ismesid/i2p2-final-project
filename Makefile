@@ -5,6 +5,8 @@
 #       mingw32-make DEBUG=1 run    編譯除錯版後執行
 #       mingw32-make clean          刪除 build/
 #
+# macOS：make run                 編譯並執行 build/game
+#
 # 注意：Windows 下固定用 cmd.exe 執行指令，
 #       這樣不管從 PowerShell 還是 Git Bash 呼叫，行為都一樣。
 #       路徑一律用相對路徑（專案資料夾名稱含空白，用絕對路徑會出錯）。
@@ -23,7 +25,11 @@ else
 BUILD_DIR := build
 OPT_FLAGS := -O2
 endif
+ifeq ($(OS),Windows_NT)
 TARGET := $(BUILD_DIR)/game.exe
+else
+TARGET := $(BUILD_DIR)/game
+endif
 
 # Allegro 需要的模組
 ALLEGRO_MODULES := allegro-5 allegro_main-5 allegro_image-5 allegro_font-5 \
@@ -43,18 +49,37 @@ DEPS := $(OBJS:.o=.d)
 
 all: $(TARGET)
 
+# Rebuild objects from older manual builds that did not generate header dependencies.
+MISSING_DEPS := $(filter-out $(wildcard $(DEPS)),$(DEPS))
+ifneq ($(strip $(MISSING_DEPS)),)
+.PHONY: force-depfile
+$(MISSING_DEPS:.d=.o): force-depfile
+endif
+
 $(TARGET): $(OBJS)
 	$(CXX) $(OBJS) -o $@ $(LDLIBS)
 
 # 每個 .cpp 編成 $(BUILD_DIR)/obj/ 底下對應路徑的 .o；資料夾不存在就先建立
 $(BUILD_DIR)/obj/%.o: src/%.cpp
+ifeq ($(OS),Windows_NT)
 	@if not exist $(subst /,\,$(@D)) mkdir $(subst /,\,$(@D))
+else
+	@mkdir -p "$(@D)"
+endif
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 run: $(TARGET)
+ifeq ($(OS),Windows_NT)
 	$(subst /,\,$(TARGET))
+else
+	"$(TARGET)"
+endif
 
 clean:
+ifeq ($(OS),Windows_NT)
 	@if exist build rmdir /s /q build
+else
+	rm -rf build
+endif
 
 -include $(DEPS)
