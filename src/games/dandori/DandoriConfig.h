@@ -19,4 +19,11 @@ struct DandoriConfig {
 
     static constexpr double CAMERA_ZOOM = 1.0;
 
+    static constexpr double ITEM_LOCK_RADIUS = 180;
+    static constexpr double TEMP_ERASER_X = 900;
+    static constexpr double TEMP_ERASER_Y = 900;
+    static constexpr double TEMP_NOODLES_X = 720;
+    static constexpr double TEMP_NOODLES_Y = 1200;
+    static constexpr double TEMP_TEXTBOOK_X = 1680;
+    static constexpr double TEMP_TEXTBOOK_Y = 600;
 };

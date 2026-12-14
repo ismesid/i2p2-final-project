@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | Count-based 架構修訂獨立計畫審查通過；開始實作 D2-R，完成後等待組員實機核准，未核准不得進入 D3-R |
+| 狀態 | Count-based 架構修訂獨立計畫審查通過；D2-R已完成；D3-R實作中，等待組員實機核准，不得進入 D4 |
 | 負責組員 | 組員 B |
 | 撰寫 AI | Codex／VS Code Copilot |
 | 建立日期 | 2026-12-14 |
@@ -335,7 +335,7 @@ D1 建議驗收清單：
 |---|---|
 | 狀態 | 在 D2-R 實機核准後才實作 |
 | 修改檔案 | `DandoriCarryItem.h/.cpp`、`DandoriGame.h/.cpp`、DandoriGame輸入與draw |
-| 功能 | 最近物品鎖定、F/逗號派遣、G/句點召回、單方容量2W、物品雙方assignedWorkers數字 |
+| 功能 | 最近物品鎖定、F/逗號派遣、G/句點召回、單方容量2W、物品雙方assignedWorkers數字、available/assigned守恆 |
 | 驗收 | 每次派遣立即available--/assigned++；每次召回全部己方assigned轉回available；無負數、不召回其他物品或對方、守恆 |
 | 不做 | D4搬運、基地結算、物品移動、刷新、正式美術 |
 
@@ -356,4 +356,37 @@ D2-R 独立只讀程式審查已通過；狀態為等待組員實機驗收。此
 - `DandoriCarryItem` 只保留 assignedWorkers[2]介面，D2-R未呼叫派遣／召回。
 - 守恆在 D2-R 範圍為 available+stored；重開由新場景重建，暫停不改數量。
 - 完整編譯與0/10/30/50/80/100截圖已產生；Windows/MSYS2實機仍待組員驗收。
+
+### D3-R 實作紀錄
+
+| 欄位 | 內容 |
+|---|---|
+| 狀態 | 已實作並通過語法/完整編譯，等待獨立程式審查與組員實機核准 |
+| 新增／修改 | `DandoriCarryItem` count介面、`DandoriGame`鎖定／派遣／召回、物品數字與assigned守恆 |
+| 不變 | D4搬運公式、物品移動、基地結算與刷新暫不實作 |
+
+驗收重點：
+
+- [x] F/逗號派遣一次只扣一隻available並加一個assigned。
+- [x] G/句點召回只清目前鎖定物品己方assigned並立即加回available。
+- [x] Eraser單方最多2；Noodles最多10；Textbook最多20。
+- [x] 已滿時不切換最近物品鎖定。
+- [x] 物品顯示0/W、N/W或N1:N2/W。
+- [x] 守恆同時包含available、stored、物品assigned合計。
+- [ ] Windows/MSYS2實機按鍵與數字驗收待組員。
+
+### D3-R 独立程式審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | 独立只讀程式審查 |
+| 日期 | 2026-12-14 |
+| 判定 | 通過；無紅色問題 |
+
+- 物品保留 stable ID、世界座標、W與assignedWorkers[2]。
+- 最近物品鎖定包含180半徑邊界，等距以stable ID決勝。
+- F/逗號派遣、G/句點召回使用單次按鍵；滿2W不派且維持鎖定。
+- 召回只清鎖定物品己方assigned並立即加回available，無負數。
+- 守恆包含available+stored+物品assigned合計；暫無物品移動或基地結算。
+- 未實作D4搬運；等待組員實機按鍵與數字核准。
 
