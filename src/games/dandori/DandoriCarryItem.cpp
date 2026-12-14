@@ -19,10 +19,12 @@ int DandoriCarryItem::assignedWorkers(int team) const {
 }
 
 bool DandoriCarryItem::canAssign(int team) const {
+    if (team < 1 || team > 2) return false;
     return assignedWorkers(team) < 2 * required;
 }
 
 void DandoriCarryItem::assignOne(int team) {
+    if (team < 1 || team > 2) return;
     if (!canAssign(team)) return;
     ++assigned[team - 1];
 }

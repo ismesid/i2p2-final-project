@@ -105,9 +105,10 @@ DandoriCarryItem* DandoriGame::findNearestItem(int team) {
         const double dx = item.position().x - position.x;
         const double dy = item.position().y - position.y;
         const double distance = std::sqrt(dx * dx + dy * dy);
-        if (distance <= nearestDistance
-            && (!nearest || distance < nearestDistance - 0.0001
-                || (std::abs(distance - nearestDistance) <= 0.0001 && item.id() < nearest->id()))) {
+        if (distance > DandoriConfig::ITEM_LOCK_RADIUS) continue;
+
+        if (!nearest || distance < nearestDistance - 0.0001
+            || (std::abs(distance - nearestDistance) <= 0.0001 && item.id() < nearest->id())) {
             nearest = &item;
             nearestDistance = distance;
         }
@@ -117,9 +118,6 @@ DandoriCarryItem* DandoriGame::findNearestItem(int team) {
 
 void DandoriGame::updateLocks() {
     for (int team = 1; team <= 2; ++team) {
-        DandoriCarryItem* locked = findItem(lockedItemIds[team]);
-        if (locked && locked->assignedWorkers(team) >= 2 * locked->requiredWorkers()) continue;
-
         DandoriCarryItem* nearest = findNearestItem(team);
         lockedItemIds[team] = nearest ? nearest->id() : 0;
     }

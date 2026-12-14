@@ -374,6 +374,9 @@ D2-R 独立只讀程式審查已通過；狀態為等待組員實機驗收。此
 - [x] 物品顯示0/W、N/W或N1:N2/W。
 - [x] 守恆同時包含available、stored、物品assigned合計。
 - [ ] Windows/MSYS2實機按鍵與數字驗收待組員。
+- [x] 已修正滿額物品永久鎖定：`updateLocks()`不再因 assigned==2W 而跳過最近物品搜尋。
+- [x] 鎖定每個隊長每 tick 依最新位置獨立更新；半徑含 180、等距以 stable item ID 決勝。
+- [x] 派遣失敗、available=0與2W滿額不阻止鎖定更新。
 
 ### D3-R 独立程式審查
 
