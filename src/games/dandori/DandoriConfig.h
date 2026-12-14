@@ -20,7 +20,7 @@ struct DandoriConfig {
     static constexpr double CAMERA_ZOOM = 1.0;
 
     static constexpr double WORKER_BACK_DISTANCE = 82;
-    static constexpr int WORKER_COLUMNS = 5;
+    static constexpr int WORKER_MIN_COLUMNS = 3;
     static constexpr double WORKER_RADIUS = 9;
     static constexpr double WORKER_SPACING_X = 30;
     static constexpr double WORKER_SPACING_Y = 28;

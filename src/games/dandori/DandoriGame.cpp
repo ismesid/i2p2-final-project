@@ -8,9 +8,11 @@
 #include <allegro5/allegro_font.h>
 #include <allegro5/allegro_primitives.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <sstream>
 
 DandoriGame::DandoriGame(Game& game)
     : MiniGame(game, GameId::Dandori),
@@ -31,11 +33,28 @@ void DandoriGame::onEnter() {
 }
 
 void DandoriGame::applyDebugOption(const std::string& key, const std::string& value) {
-    if (key != "workers") return;
-    char* end = nullptr;
-    const long count = std::strtol(value.c_str(), &end, 10);
-    if (end == value.c_str() || *end != '\0' || count < 0) return;
-    rebuildWorkers(static_cast<int>(count));
+    if (key == "workers") {
+        char* end = nullptr;
+        const long count = std::strtol(value.c_str(), &end, 10);
+        if (end == value.c_str() || *end != '\0' || count < 0) return;
+        rebuildWorkers(static_cast<int>(count));
+        return;
+    }
+
+    if (key == "p1pos" || key == "p2pos") {
+        double x = 0;
+        double y = 0;
+        char comma = 0;
+        std::istringstream input(value);
+        if (!(input >> x >> comma >> y) || comma != ',' || !input.eof()) return;
+        DandoriCaptain& captain = (key == "p1pos") ? captains[0] : captains[1];
+        x = std::clamp(x, DandoriConfig::CAPTAIN_RADIUS,
+                       DandoriConfig::WORLD_W - DandoriConfig::CAPTAIN_RADIUS);
+        y = std::clamp(y, DandoriConfig::CAPTAIN_RADIUS,
+                       DandoriConfig::WORLD_H - DandoriConfig::CAPTAIN_RADIUS);
+        captain.setPosition(Vec2(x, y));
+        updateFormation();
+    }
 }
 
 void DandoriGame::rebuildWorkers(int count) {
@@ -54,10 +73,25 @@ void DandoriGame::rebuildWorkers(int count) {
 }
 
 void DandoriGame::updateFormation() {
+    const int followingCount[3] = {
+        0,
+        static_cast<int>(std::count_if(workers.begin(), workers.end(), [](const DandoriWorker& worker) {
+            return worker.ownerIndex() == 1 && worker.state() == DandoriWorkerState::Following;
+        })),
+        static_cast<int>(std::count_if(workers.begin(), workers.end(), [](const DandoriWorker& worker) {
+            return worker.ownerIndex() == 2 && worker.state() == DandoriWorkerState::Following;
+        }))
+    };
+
     if (workersPerTeam <= 0) return;
 
-    const int columns = DandoriConfig::WORKER_COLUMNS;
     for (int team = 1; team <= 2; ++team) {
+        const int following = followingCount[team];
+        if (following <= 0) continue;
+
+        const int columns = std::max(DandoriConfig::WORKER_MIN_COLUMNS,
+                                     static_cast<int>(std::ceil(std::sqrt(following))));
+
         const DandoriCaptain& captain = captains[team - 1];
         const Vec2 forward = captain.facingDirection();
         const Vec2 right(-forward.y, forward.x);
@@ -66,11 +100,11 @@ void DandoriGame::updateFormation() {
         double maxX = 0;
         double minY = DandoriConfig::WORLD_H;
         double maxY = 0;
-        for (int index = 0; index < workersPerTeam; ++index) {
+        for (int index = 0; index < following; ++index) {
             const int row = index / columns;
             const int column = index % columns;
             const int rowStart = row * columns;
-            const int countInRow = std::min(columns, workersPerTeam - rowStart);
+            const int countInRow = std::min(columns, following - rowStart);
             const double lateral = (column - (countInRow - 1) * 0.5)
                                  * DandoriConfig::WORKER_SPACING_X;
             const double backward = DandoriConfig::WORKER_BACK_DISTANCE
@@ -96,14 +130,70 @@ void DandoriGame::updateFormation() {
         if (maxY > DandoriConfig::WORLD_H - DandoriConfig::WORKER_RADIUS)
             shiftY = DandoriConfig::WORLD_H - DandoriConfig::WORKER_RADIUS - maxY;
 
+        const double safeCaptainDistance = DandoriConfig::CAPTAIN_RADIUS
+                                         + DandoriConfig::WORKER_RADIUS + 8;
+
+        Vec2 extraShift(shiftX, shiftY);
+        bool foundSafeShift = false;
+        Vec2 directions[4] = {Vec2(right.x, right.y),
+                              Vec2(-right.x, -right.y),
+                              Vec2(forward.x, forward.y),
+                              Vec2(-forward.x, -forward.y)};
+
+        for (int step = 0; step <= 40 && !foundSafeShift; ++step) {
+            for (int direction = 0; direction < 4 && !foundSafeShift; ++direction) {
+                Vec2 candidateShift(extraShift.x + directions[direction].x * 28 * step,
+                                    extraShift.y + directions[direction].y * 28 * step);
+                if (step == 0) candidateShift = extraShift;
+
+                bool overlapsCaptain = false;
+                bool outsideWorld = false;
+                for (int index = 0; index < following; ++index) {
+                const int row = index / columns;
+                const int column = index % columns;
+                const int rowStart = row * columns;
+                const int countInRow = std::min(columns, following - rowStart);
+                const double lateral = (column - (countInRow - 1) * 0.5)
+                                     * DandoriConfig::WORKER_SPACING_X;
+                const double backward = DandoriConfig::WORKER_BACK_DISTANCE
+                                      + row * DandoriConfig::WORKER_SPACING_Y;
+
+                Vec2 target = captain.position();
+                target.x -= forward.x * backward;
+                target.y -= forward.y * backward;
+                target.x += right.x * lateral;
+                target.y += right.y * lateral;
+                target.x += candidateShift.x;
+                target.y += candidateShift.y;
+
+                if (target.x < DandoriConfig::WORKER_RADIUS
+                    || target.x > DandoriConfig::WORLD_W - DandoriConfig::WORKER_RADIUS
+                    || target.y < DandoriConfig::WORKER_RADIUS
+                    || target.y > DandoriConfig::WORLD_H - DandoriConfig::WORKER_RADIUS)
+                    outsideWorld = true;
+
+                const double dx = target.x - captain.position().x;
+                const double dy = target.y - captain.position().y;
+                if (dx * dx + dy * dy < safeCaptainDistance * safeCaptainDistance)
+                    overlapsCaptain = true;
+            }
+
+                if (!outsideWorld && !overlapsCaptain) {
+                    extraShift = candidateShift;
+                    foundSafeShift = true;
+                }
+            }
+        }
+
         int localIndex = 0;
         for (DandoriWorker& worker : workers) {
-            if (worker.ownerIndex() != team) continue;
+            if (worker.ownerIndex() != team || worker.state() != DandoriWorkerState::Following)
+                continue;
 
             const int row = localIndex / columns;
             const int column = localIndex % columns;
             const int rowStart = row * columns;
-            const int countInRow = std::min(columns, workersPerTeam - rowStart);
+            const int countInRow = std::min(columns, following - rowStart);
             const double lateral = (column - (countInRow - 1) * 0.5)
                                  * DandoriConfig::WORKER_SPACING_X;
             const double backward = DandoriConfig::WORKER_BACK_DISTANCE
@@ -114,12 +204,8 @@ void DandoriGame::updateFormation() {
             target.y -= forward.y * backward;
             target.x += right.x * lateral;
             target.y += right.y * lateral;
-            target.x += shiftX;
-            target.y += shiftY;
-            target.x = std::clamp(target.x, DandoriConfig::WORKER_RADIUS,
-                                  DandoriConfig::WORLD_W - DandoriConfig::WORKER_RADIUS);
-            target.y = std::clamp(target.y, DandoriConfig::WORKER_RADIUS,
-                                  DandoriConfig::WORLD_H - DandoriConfig::WORKER_RADIUS);
+            target.x += extraShift.x;
+            target.y += extraShift.y;
             worker.setFormationTarget(target);
             ++localIndex;
         }
@@ -164,9 +250,9 @@ void DandoriGame::drawWorld(int viewer) {
     al_draw_text(font, al_map_rgb(255, 255, 255), DandoriConfig::P2_BASE_X,
                  DandoriConfig::P2_BASE_Y - 12, ALLEGRO_ALIGN_CENTRE, "P2 Base");
 
+    for (DandoriWorker& worker : workers) worker.draw();
     captains[viewer == 1 ? 0 : 1].draw();
     captains[viewer == 1 ? 1 : 0].draw();
-    for (DandoriWorker& worker : workers) worker.draw();
 
     if (game.isDebugDraw()) {
         al_draw_rectangle(world.x, world.y, world.right(), world.bottom(), al_map_rgb(255, 240, 120), 3);
@@ -205,9 +291,25 @@ void DandoriGame::drawGame() {
                  ALLEGRO_ALIGN_RIGHT, "P2");
 
     if (game.isDebugDraw()) {
-        char countText[64];
-        std::snprintf(countText, sizeof(countText), "Team Workers: %d each / %zu total",
-                      workersPerTeam, workers.size());
+        char countText[128];
+        const int p1Following = static_cast<int>(std::count_if(workers.begin(), workers.end(),
+            [](const DandoriWorker& worker) {
+                return worker.ownerIndex() == 1 && worker.state() == DandoriWorkerState::Following;
+            }));
+        const int p2Following = static_cast<int>(std::count_if(workers.begin(), workers.end(),
+            [](const DandoriWorker& worker) {
+                return worker.ownerIndex() == 2 && worker.state() == DandoriWorkerState::Following;
+            }));
+        const int p1Columns = std::max(DandoriConfig::WORKER_MIN_COLUMNS,
+                                       static_cast<int>(std::ceil(std::sqrt(p1Following))));
+        const int p2Columns = std::max(DandoriConfig::WORKER_MIN_COLUMNS,
+                                       static_cast<int>(std::ceil(std::sqrt(p2Following))));
+        const int p1Rows = p1Following > 0 ? (p1Following + p1Columns - 1) / p1Columns : 0;
+        const int p2Rows = p2Following > 0 ? (p2Following + p2Columns - 1) / p2Columns : 0;
+        std::snprintf(countText, sizeof(countText),
+                      "P1 %d F | %dx%d  P2 %d F | %dx%d",
+                      p1Following, p1Columns, p1Rows,
+                      p2Following, p2Columns, p2Rows);
         ALLEGRO_FONT* debugFont = game.resources().font(AssetPaths::FONT_NUMBER, 18);
         al_draw_text(debugFont, al_map_rgb(255, 240, 120), Game::SCREEN_W / 2.0, 20,
                      ALLEGRO_ALIGN_CENTRE, countText);

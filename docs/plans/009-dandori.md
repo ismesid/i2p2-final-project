@@ -296,10 +296,10 @@ D1 建議驗收清單：
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 已修正跟隨／P2隊形卡頓回饋，完成編譯、截圖與獨立程式審查後等待組員重驗 |
+| 狀態 | 已修正跟隨、P2隊形與平方根欄數，完成編譯、截圖與獨立程式審查後等待組員重驗 |
 | 新增檔案 | `src/games/dandori/DandoriWorker.h/.cpp` |
 | 修改檔案 | `DandoriCaptain.h/.cpp`、`DandoriConfig.h`、`DandoriWorker.h/.cpp`、`DandoriGame.h/.cpp` |
-| 功能範圍 | 每隊初始 10 隻；stable ID；動態 vector；互斥 FOLLOWING；八方向固定列隊；FOLLOWING 直接座標綁定；世界邊界；`--set workers=N` |
+| 功能範圍 | 每隊初始 10 隻；stable ID；動態 vector；互斥 FOLLOWING；平方根欄數與八方向列隊；FOLLOWING 直接座標綁定；世界邊界；`--set workers=N`、`p1pos=x,y`、`p2pos=x,y` |
 | 未實作 | 派遣、召回、物品、站位、搬運、計分、刷新、特選、正式美術 |
 
 驗證：
@@ -318,7 +318,7 @@ D1 建議驗收清單：
 - 原本隊長沒有保存 normalized facing；轉向後精靈不能立即依移動方向排於隊長後方。
 - 框架本身每個 timer tick 只 update 一次、左右視口只 render；沒有發現 update 重複或 render 修改實體座標。
 - 修正後隊長保存最後有效 facing；`FOLLOWING` 精靈直接設定為隊長座標加 forward/right 偏移，不再有追蹤速度、lerp、overshoot 或震動。
-- 隊形固定 5 欄，不使用 P2 特殊補償；每排置中，最後一排置中，邊界整體平移。
+- 隊形欄數依 `ceil(sqrt(followingCount))` 計算，最小 3；每排置中，最後一排置中，邊界整體平移。
 ### D2 独立程式審查
 
 | 欄位 | 內容 |
@@ -331,5 +331,7 @@ D1 建議驗收清單：
 - stable ID 使用 `std::uint32_t`，重建時重新分配且不依賴 vector index。
 - 精靈沒有硬碰撞、Boids、平滑追蹤或物理推力。
 - 精靈與隊形目標都被世界邊界限制。
-- 固定欄位、少量置中、無每幀 targets vector 動態配置及 P1/P2 共用 forward/right 隊形已通過重新審查。
-- 僅有黃色風險：極端除錯輸入可能需要合理數量或溢位防護，以及 Windows/MSYS2 實機畫面／操作尚未驗證。
+- 平方根欄數、Following count、少量置中、整隊邊界／隊長避讓及 P1/P2 共用 forward/right 隊形已通過重新審查。
+- 10、30、50、80、100 人的預期欄排分別為 4×3、6×5、8×7、9×9、10×10；最後一排仍置中。
+- 隊長繪製在精靈上層，避免精靈覆蓋隊長。
+- 黃色風險：若極端邊界與隊形尺寸四方向都找不到安全候選，需保留明確回退；Windows/MSYS2 實機畫面／操作尚未驗證。
