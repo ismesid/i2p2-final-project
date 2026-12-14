@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 第三輪獨立審查通過；D1 已實機驗收；D2 已實作，等待組員實機驗收 |
+| 狀態 | Count-based 架構修訂獨立計畫審查通過；開始實作 D2-R，完成後等待組員實機核准，未核准不得進入 D3-R |
 | 負責組員 | 組員 B |
 | 撰寫 AI | Codex／VS Code Copilot |
 | 建立日期 | 2026-12-14 |
@@ -19,12 +19,14 @@
 
 - 建立 `src/games/dandori/` 專用場景及類別。
 - 重用 `Scene`、`MiniGame`、`SceneManager`、`InputManager`、`ResourceManager`、`AudioManager`、角色素材、左右分割鏡頭概念與結算框架。
-- 實作 2400×1800 世界、雙視口、隊長、動態精靈容器、物品、預留站位、兩隊搬運與基地結算。
-- 實作 180 秒時間、60/120 秒刷新與特選、種子獨立精靈獎勵、HUD、排行榜介面整合及故事/自由模式路由。
+- 實作 2400×1800 世界、雙視口、隊長、物品、兩隊搬運與基地結算。
+- 精靈全面改為數量式管理：隊長 available/stored、物品 assigned[2]，不建立精靈實體或狀態機。
+- 實作 180 秒時間、60/120 秒刷新與特選、種子精靈數量獎勵、HUD、排行榜介面整合及故事/自由模式路由。
 
 不做：
 
-- 物品效果、戰鬥、合作模式、障礙物、尋路演算法、Boids、精靈硬碰撞、物理推力。
+- 精靈實體、精靈座標、精靈 state machine、隊形、搬運站位、派遣/召回移動時間、Previews、Boids、精靈硬碰撞、物理推力。
+- 物品效果、戰鬥、合作模式、障礙物、尋路演算法。
 - 提前正式美術；核心階段使用幾何圖形與英文文字。
 - 線上連線、Firebase、第三方函式庫或自建場景框架。
 - D1 起未經核准不得串接或連續實作下一 D 階段。
@@ -40,8 +42,9 @@
 | `src/games/dandori/DandoriGame.h/.cpp` | 場景主流程、邊界時間、update/draw、結算、暫停繼承 |
 | `src/games/dandori/DandoriConfig.h` | 世界、速度、半徑、物品表、刷新與分數等集中常數 |
 | `src/games/dandori/DandoriCaptain.h/.cpp` | 隊長移動、兩隊基地進入、角色素材與相同能力 |
-| `src/games/dandori/DandoriWorker.h/.cpp` | 精靈狀態、stable ID、FOLLOWING 即時座標綁定與站位資料 |
-| `src/games/dandori/DandoriCarryItem.h/.cpp` | 物品類型、能力需求、雙方站位、搬運權與結算 |
+| `src/games/dandori/DandoriWorker.h/.cpp` | D2-R 刪除；不再保留個別精靈實體、座標、state、隊形或移動任務 |
+| `src/games/dandori/DandoriCarryItem.h/.cpp` | 保留物品 ID/座標/重量；移除 reserved/attached 站位，改為 assignedWorkers[2]；不做搬運結算前的移動 |
+| `src/games/dandori/DandoriBase.h/.cpp` | 保存 storedWorkers，隊長進入領取區時轉回 availableWorkers（後續 D5/D2-R 視使用介面拆分） |
 | `src/games/dandori/DandoriBase.h/.cpp` | 計分區、領取區、精靈回收與勝方基地等待 |
 | `src/games/dandori/DandoriSpawner.h/.cpp` | 33 點生成、activeItemId、新 ID、刷新與占用偏移 |
 | `src/games/dandori/DandoriSpecial.h/.cpp` | 特選類別、王冠、雙倍分數規則 |
@@ -80,26 +83,31 @@
 精靈使用：
 
 ```cpp
-struct DandoriWorker {
+struct DandoriCaptainWorkers {
+    int availableWorkers;
+    int storedWorkers;
+};
+
+struct DandoriCarryItem {
     std::uint32_t id;
-    int owner;
     Vec2 position;
-    WorkerState state;
-    std::uint32_t targetItemId;
-    int stationIndex;
+    int weight;
+    int assignedWorkers[2];
 };
 ```
 
-物品使用有效性欄位與 stable ID，不保存指向 vector element 的裸指標。物品刪除或容器擴容後重新查表取得物件；跨幀任務只保存 ID 與站位索引。
+不建立 `DandoriWorker` 實體、不保存精靈座標、不保存精靈站位、targetItemId 或 state。物品使用 stable ID；D2-R/D3-R 不保存任何指向 worker element 的裸指標。
 
 守恆式：
 
 ```text
-WorkerCount = FOLLOWING + APPROACHING + ATTACHED + RETURNING + AT_BASE
-WorkerCount = initialWorkerCount + seedRewardsClaimed
+availableWorkers
++ 所有物品上的己方 assignedWorkers 總和
++ storedWorkers
+= initialWorkerCount + seedRewardsClaimed
 ```
 
-物品結算採「先組裝臨時結果、驗證、再提交」：先計算分數與精靈狀態轉移；若任一 ID 無效或守恆不成立，整筆結算取消，原物品、站位與生成點不變。驗證通過後才在同一次邏輯 update 提交分數、狀態、站位、物品停用及生成點釋放；提交後第二次執行只會看到物品已結算而無動作，不允許重複計分。
+物品結算採「先組裝臨時結果、驗證、再提交」：先計算分數與精靈數量轉移；若任一 ID 無效或守恆不成立，整筆結算取消，原物品、隊長數量、assignedWorkers與生成點不變。驗證通過後才在同一次邏輯 update 提交分數、available/stored/assigned數量、物品停用及生成點釋放；提交後第二次執行只會看到物品已結算而無動作，不允許重複計分。
 
 ## 5. 時間與更新順序
 
@@ -108,7 +116,7 @@ WorkerCount = initialWorkerCount + seedRewardsClaimed
 1. 若暫停、finished 或遊戲時間已達 180，直接停止場景更新。
 2. 計算本段結束遊戲時間；若超過 60、120 或 180，限縮本段到下一個邊界。
 3. 若本段結束在邊界且跨入下一輪：先刷新已結算生成點，再切換特選物品，最後處理該邊界仍待結算的物品。
-4. 邊界後執行隊長、精靈、站位追蹤與搬運更新。
+4. 邊界後執行隊長、數量派遣／召回與 assignedWorkers搬運更新；不執行精靈實體或站位追蹤。
 5. 限步或 swept 更新物品；只在物品實際進入基地計分區時呼叫原子結算。
 6. 若段首在一個邊界之前、段尾在邊界之後，前一段先走完搬運並結算；到達邊界時刷新與特選切換；剩餘 dt 不追溯前輪規則或補算新特選分數。
 7. 到達 180.00 時只停止場景，不執行刷新、特選切換、結算或任何玩家輸入。
@@ -129,8 +137,8 @@ WorkerCount = initialWorkerCount + seedRewardsClaimed
 ## 7. 實作階段
 
 D1：世界、場景、隊長、雙視角。
-D2：精靈、stable ID、固定列隊與守恆 debug。
-D3：物品、鎖定、派遣、召回、預留與站位。
+D2-R：移除舊精靈實體與隊形；隊長 available/stored count、基地 stored 顯示、隊長頭上 available 顯示、守恆。
+D3-R：物品 assignedWorkers[2]、立即派遣／召回、2W上限、物品數字與鎖定提示，不做搬運站位或移動時間。
 D4：搬運力量、反向搶奪與基地 swept 移動。
 D5：基地結算、精靈回收與原子清理。
 D6：種子獎勵與領取守恆。
@@ -205,11 +213,12 @@ D1 建議驗收清單：
 - [ ] P1 分數在整體左上；P2 分數在整體右上；時間在中央上方。
 - [ ] 特選在時間下方；精靈資訊在各自下方；小地圖保留原角落。
 - [ ] 59.99 至 180.00 秒邊界測試及跨邊界 dt 測試可重現。
-- [ ] 精靈互斥狀態與守恆在派遣、召回、結算、重開、種子獎勵後成立。
-- [ ] D3派遣每次只有一隻FOLLOWING精靈進入APPROACHING；長按不連發。
-- [ ] 召回只釋放目前鎖定物品中的己方APPROACHING/ATTACHED精靈；預留與附著站位完全釋放。
+- [ ] available/stored/assigned 精靈守恆在派遣、召回、結算、重開、種子獎勵後成立。
+- [ ] 場上不存在精靈實體、精靈座標、精靈 state machine、精靈隊形、搬運站位或精靈移動任務。
+- [ ] D3-R 每次派遣只把1隻available轉入物品assigned；長按不連發。
+- [ ] D3-R 每次召回只把鎖定物品全部己方assigned立即轉回available。
 - [ ] Eraser與Noodles/Textbook分別遵守2W容量，滿額時鎖定不切換。
-- [ ] APPROACHING抵達才標記Attached；召回後RETURNING抵達隊長才回到Following。
+- [ ] assigned物品數值立即參與搬運力；不等待任何抵達或返回時間。
 - [ ] 物品結算只發生一次，生成點只補已結算物品。
 - [ ] 固定 seed 可重現巨型物品與特選序列。
 - [ ] 暫停不推進任何時間或搬運邏輯。
@@ -258,7 +267,7 @@ D1 建議驗收清單：
 2. 共用 enum 未定案：已決定以 `Dandori` 替換 `Knitting`；debug 輸入可短期接受舊字串作別名。
 3. 階段無 commit／停止門：已補逐階段流程、獨立審查、回歸、人工試玩、commit/PR、停止等待核准。
 4. 結算失敗恢復未定：已採「先組裝、驗證、再提交」交易式處理。
-5. 召回瞬時序列未定：已補釋放站位／預留、轉 `RETURNING`、清除目標的原子順序。
+5. Count-based 召回：只清除鎖定物品己方assigned，立即加回available，不涉及站位、移動或target state。
 6. 邊界演算法不足：已補單次跨界案例與剩餘 dt、刷新、特選、結算順序。
 
 黃色及綠色意見已納入：物品資料表、HUD 1280×720 基準、固定 seed、關卡座標暫定、不自行提交 PDF、現有框架重用及 Makefile 自動遞迴編譯。
@@ -296,80 +305,55 @@ D1 建議驗收清單：
 - 已確認暫停由既有 `MiniGame` 控制，不推進隊長位置。
 - 未實作物品、精靈、計分、刷新、特選、正式美術或 D2–D12。
 
-### D2 階段紀錄
+### D2-R／D3-R Count-based 修訂
+
+本節取代先前 D2/D3 的個別精靈實體、隊形、站位、預留、抵達、返回及移動時間設計。現有 `DandoriWorker`、隊形向量、reserved/attached站位與worker移動是遷移前的舊實作，不是 count-based 成品；D2-R 必須刪除或替換後才算完成。
+
+#### 刪除清單
+
+- 刪除 `src/games/dandori/DandoriWorker.h/.cpp`。
+- 移除隊長／精靈世界座標、精靈 vector、stable worker ID、隊形演算法、fixed p1pos/p2pos worker 除錯與精靈逐實體繪製。
+- 移除 `DandoriCarryItem` 的 reservedStations／attachedStations／stationPosition／搬運站位；改為 assignedWorkers[2]。
+- 移除派遣／召回移動速度、Approaching/Attached/Returning等待、worker update／render及Pending容量。
+- 刪除 `DandoriConfig.h` 中 `WORKER_RADIUS`、`WORKER_SPACING_X/Y`、`WORKER_BACK_DISTANCE`、隊形欄數、approach/return speed等只有舊實體使用的常數。
+- 刪除 `--workers`、精靈座標／隊形／reserved/attached除錯輸入與HUD；保留隊長位置、物品鎖定、2W容量等與新架構相關的debug資料。
+
+#### D2-R 計畫
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 已修正跟隨、P2隊形與平方根欄數，完成編譯、截圖與獨立程式審查後等待組員重驗 |
-| 新增檔案 | `src/games/dandori/DandoriWorker.h/.cpp` |
-| 修改檔案 | `DandoriCaptain.h/.cpp`、`DandoriConfig.h`、`DandoriWorker.h/.cpp`、`DandoriGame.h/.cpp` |
-| 功能範圍 | 每隊初始 10 隻；stable ID；動態 vector；互斥 FOLLOWING；平方根欄數與八方向列隊；FOLLOWING 直接座標綁定；世界邊界；`--set workers=N`、`p1pos=x,y`、`p2pos=x,y` |
-| 未實作 | D4搬運、爭奪、D5計分、D6種子、D7刷新、正式美術 |
+| 狀態 | 待獨立計畫審查通過後實作，先 D2-R，再等待實機核准；不得連續進 D3-R |
+| 修改檔案 | `DandoriCaptain.h/.cpp`、`DandoriCarryItem.h/.cpp`、`DandoriGame.h/.cpp`、刪除 `DandoriWorker.h/.cpp` |
+| 資料 | 每隊 availableWorkers=10、storedWorkers=0；物品 assignedWorkers[2]={0,0}；初始不得沿用已提交分支中的 workers=80 測試預設 |
+| 顯示 | 隊長頭上 available、基地 stored、物品數字與鎖定提示；場上不渲染精靈實體 |
+| 驗收 | initial 10、0/10/30/50/80/100、守恆、隊長無精靈重疊、重新開始及暫停 |
+| 不做 | D3-R派遣、D4搬運、正式美術、站位或精靈移動 |
 
-驗證：
-
-- [x] 完整專案編譯與連結成功。
-- [x] 兩隊初始各 10 隻精靈。
-- [x] `workers=86` 顯示兩隊各 86 隻。
-- [x] `workers=200` 顯示動態容器可超過 86，未設定遊戲精靈硬上限。
-- [x] ESC 暫停由既有 `MiniGame` 控制，不更新精靈。
-- [ ] Windows/MSYS2 實機畫面與操作仍需組員驗收。
-
-跟隨修正根因：
-
-- 原本精靈使用獨立 312 px/s追蹤隊形目標，隊長使用 240 px/s；方向或停止變化時精靈會持續追趕、轉向或追過站位，造成卡頓與抖動感。
-- 原本隊形有 P2 專用的固定垂直補償（`team == 2 ? -70 : 70`），即使隊形計算本可共用，P2 相對位置因此不一致。
-- 原本隊長沒有保存 normalized facing；轉向後精靈不能立即依移動方向排於隊長後方。
-- 框架本身每個 timer tick 只 update 一次、左右視口只 render；沒有發現 update 重複或 render 修改實體座標。
-- 修正後隊長保存最後有效 facing；`FOLLOWING` 精靈直接設定為隊長座標加 forward/right 偏移，不再有追蹤速度、lerp、overshoot 或震動。
-- 隊形欄數依 `ceil(sqrt(followingCount))` 計算，最小 3；每排置中，最後一排置中，邊界整體平移。
-### D2 独立程式審查
+#### D3-R 計畫
 
 | 欄位 | 內容 |
 |---|---|
-| 審查者 |獨立只讀程式審查|
+| 狀態 | 在 D2-R 實機核准後才實作 |
+| 修改檔案 | `DandoriCarryItem.h/.cpp`、`DandoriGame.h/.cpp`、DandoriGame輸入與draw |
+| 功能 | 最近物品鎖定、F/逗號派遣、G/句點召回、單方容量2W、物品雙方assignedWorkers數字 |
+| 驗收 | 每次派遣立即available--/assigned++；每次召回全部己方assigned轉回available；無負數、不召回其他物品或對方、守恆 |
+| 不做 | D4搬運、基地結算、物品移動、刷新、正式美術 |
+
+### Count-based 独立計畫審查
+
+D2-R 独立只讀程式審查已通過；狀態為等待組員實機驗收。此取代先前個別精靈架構的 D2/D3 實作紀錄與審查結論。
+
+### D2-R 独立程式審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | 独立只讀程式審查 |
 | 日期 | 2026-12-14 |
-| 判定 | 通過；無紅色阻塞，仍等待組員實機驗收 |
+| 判定 | 通過；無紅色問題 |
 
-- 動態容器使用 `std::vector<DandoriWorker>`，無保存裸 pointer 或跨 container 的迭代器。
-- stable ID 使用 `std::uint32_t`，重建時重新分配且不依賴 vector index。
-- 精靈沒有硬碰撞、Boids、平滑追蹤或物理推力。
-- 精靈與隊形目標都被世界邊界限制。
-- 平方根欄數、Following count、少量置中、整隊邊界／隊長避讓及 P1/P2 共用 forward/right 隊形已通過重新審查。
-- 10、30、50、80、100 人的預期欄排分別為 4×3、6×5、8×7、9×9、10×10；最後一排仍置中。
-- 隊長繪製在精靈上層，避免精靈覆蓋隊長。
-- 黃色風險：若極端邊界與隊形尺寸四方向都找不到安全候選，需保留明確回退；Windows/MSYS2 實機畫面／操作尚未驗證。
+- 不存在 `DandoriWorker.h/.cpp`；無精靈實體、座標、隊形、state、站位、派遣／召回移動。
+- 隊長初始 available=10、stored=0；基地顯示 stored；隊長頭上顯示 available。
+- `DandoriCarryItem` 只保留 assignedWorkers[2]介面，D2-R未呼叫派遣／召回。
+- 守恆在 D2-R 範圍為 available+stored；重開由新場景重建，暫停不改數量。
+- 完整編譯與0/10/30/50/80/100截圖已產生；Windows/MSYS2實機仍待組員驗收。
 
-### D3 階段紀錄
-
-| 欄位 | 內容 |
-|---|---|
-| 狀態 | 實作中，完成編譯、容量／無目標／長按截圖後等待獨立程式審查與組員實機驗收 |
-| 新增檔案 | `src/games/dandori/DandoriCarryItem.h/.cpp` |
-| 修改檔案 | `DandoriConfig.h`、`DandoriGame.h/.cpp`、`DandoriWorker.h/.cpp` |
-| 功能範圍 | 三個臨時幾何物品、最近目標鎖定、F/逗號派遣、G/句點召回、Approaching/Attached/Returning、單方2W預留上限、穩定站位索引 |
-| 未實作 | 物品移動、搬運力、爭奪、基地計分、物品刷新、正式美術 |
-
-驗證：
-
-- [x] 完整專案編譯成功，Dandori新增檔案0 warning語法檢查。
-- [x] P1 F／P2逗號使用wasPressed，單次派一隻；按下held不連發。
-- [x] Eraser W1實際顯示每隊`R0 A2`，連續派遣不超過2W。
-- [x] Noodles W5與Textbook W10可鎖定並派遣；實際精靈數不足時上限由可用精靈數限制。
-- [x] 召回時Reserved/Attached站位釋放，worker進Returning並回到隊長後轉Following。
-- [x] 無目標或鎖定為0時派遣無效。
-- [ ] Windows/MSYS2實機操作與長時間station/recall流程待組員驗收。
-
-### D3 独立程式審查
-
-| 欄位 | 內容 |
-|---|---|
-| 審查者 |獨立只讀程式審查|
-| 日期 |2026-12-14|
-| 判定 |通過；無紅色阻塞，等待組員實機驗收 |
-
-- 三個臨時物品與穩定ID已核對；物品未實作移動、刷新或計分。
-- F/,使用wasPressed；G/.只召回鎖定物品己方Approaching/Attached。
-- 單方預留＋附著上限為2W，雙方站位獨立。
-- APPROACHING抵達轉Attached；召回釋放預留/附著並轉Returning；回到隊長後轉Following並清target/站位。
-- 未發現pointer、迭代器失效或D4搬運邏輯；黃色項僅為Windows/MSYS2實機與長時間回歸未完成。

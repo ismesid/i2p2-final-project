@@ -6,9 +6,9 @@
 
 - 故事模式第三關改為 180 秒雙人搬運競賽；自由模式提供同一場對戰。
 - 2400×1800 世界、無阻擋障礙。P1 出生於左上區，P2 出生於右下區，基地、隊長、物品與站位保持左右近似對稱。
-- 每方初始 10 隻精靈；精靈總數無硬上限，使用動態容器與整數 stable ID。
-- 不實作物品效果、戰鬥、合作、障礙、尋路、Boids 或精靈硬碰撞。
-- 僅進行物品搬運、分數、精靈產生、刷新及特選物品雙倍分數。
+- 每方初始 10 隻精靈；精靈總數無硬上限，使用 `availableWorkers`、物品 `assignedWorkers[2]` 與 `storedWorkers` 三種數量資料，不建立精靈實體。
+- 不實作精靈隊形、個別座標、狩怪硬碰撞、精靈動畫、搬運站位、派遣／召回移動時間、物品效果、戰鬥、合作、障礙、尋路或 Boids。
+- 僅進行數量派遣、數量召回、物品搬運、分數、精靈產生、刷新及特選物品雙倍分數。
 
 ## 2. 操作
 
@@ -22,59 +22,62 @@
 - 移動方向正規化，斜向速度不得增加。
 - 派遣與召回只接受按鍵實際上升沿，不處理自動重複。
 - 最近物品鎖定半徑為 180；相同距離以物品 stable ID 排序，兩方可鎖定同一物品。
-- 已派滿時仍保留最近物品鎖定；召回只影響目前鎖定物品中的己方 APPROACHING/ATTACHED 精靈。
-- 召回先釋放站位與預留，再原子地將精靈轉為 RETURNING，清除物品目標與站位索引；不影響其他物品或基地精靈。
-- D3臨時物品為 Eraser W1、Noodles W5、Textbook W10；物品不移動、不計分、不刷新。
-- 單方對物品的預留＋已附著精靈不得超過2W；抵達站位後才轉為Attached並計入後續力量預留。
+- 已派滿時仍保留最近物品鎖定；召回只清除目前鎖定物品中的己方 assignedWorkers。
+- 召回立即將 assigned數量轉回 available，不影響其他物品或對方玩家。
+- D3-R 臨時物品為 Eraser W1、Noodles W5、Textbook W10；物品不移動、不計分、不刷新。
+- 單方對物品的 assignedWorkers不得超過2W。
 
-## 3. 精靈狀態
+## 3. Count-based 精靈資料
 
-精靈在同一時間只屬於一個互斥狀態：
+```cpp
+struct DandoriTeamWorkers {
+    int availableWorkers;
+    int storedWorkers;
+};
 
-- `FOLLOWING`：跟隨隊長，可派遣。
-- `APPROACHING`：前往物品預留站位，未計入搬運力量。
-- `ATTACHED`：已抵達站位，計入搬運力量。
-- `RETURNING`：回到隊長，抵達後才可重新派遣。
-- `AT_BASE`：等待領取；隊長進入基地領取區後轉為 `FOLLOWING`。
+struct DandoriCarryItem {
+    std::uint32_t id;
+    Vec2 position;
+    int weight;
+    int assignedWorkers[2];
+};
+```
 
 守恆不變量：
 
 ```text
-FOLLOWING + APPROACHING + ATTACHED + RETURNING + AT_BASE
-= 初始精靈數 + 實際領取的種子獎勵精靈數
+availableWorkers
++ 所有物品上的己方 assignedWorkers 總和
++ storedWorkers
+= 初始精靈數 + 種子獎勵精靈數
 ```
 
-除了種子獎勵，任何清理或結算不得改變精靈總數。
+隊長頭上顯示 availableWorkers；基地顯示 storedWorkers；物品顯示 assignedWorkers。場上不再繪製精靈實體或精靈圖示。
 
-## 4. 站位、預留與搬運
+## 4. Count-based 派遣、召回與搬運
 
-- 單方對同一物品的預留與已抵達精靈合計不得超過 `2W`。
+- 單方對單一物品的 assignedWorkers 不得超過 `2W`。
 - 雙方合計最多 `4W`。
-- 每次派遣只取一隻 `FOLLOWING` 精靈，並立即預留站位。
-- 精靈無硬碰撞；採固定方向列隊，不實作 Boids。
-- `FOLLOWING` 精靈每次邏輯更新直接設定為隊長位置加隊形偏移量，不使用獨立移動速度或追蹤算法。
-- 欄數使用 `max(3, ceil(sqrt(followingCount)))`；每排置中，最後一排依剩餘精靈數置中。
-- 預期：10→4×3、30→6×5、50→8×7、80→9×9、100→10×10。
-- 隊形以隊長的正規化 facing 為 forward、右向量為 right：後方偏移使用 `forward`，橫向偏移使用 `right`。
-- 支援八方向；停止時保留最後有效 facing。P1/P2 共用相同計算，不存在隊伍特殊座標補償。
-- 只有兩方實際抵達站位的精靈參與力量判定。
+- 派遣時一次只減 available 一、加 assigned 一；無移動時間、無抵達時間。
+- 召回時將目標物品己方 assigned 全部加回 available，assigned歸零；不得影響其他物品或對方。
+- 物品所有 assigned 精靈立即參與力量判定。
 - `max(N1,N2) < W` 或 `N1 == N2` 時物品停止。
 - 否則物品朝人數較多的一方基地移動，速度為：
   `v = min(216, 108 * abs(N1-N2)/W)`。
-- 弱方不因暫時落後脫離站位；只有實際結算才轉為失敗方返回。
+- 弱方不因暫時落後脫離。只有實際結算才轉移精靈數量。
 
 ## 5. 結算與清理
 
-結算原子化流程：
+結算原子化流程（後續 D5）：
 
 1. 設定物品已結算，阻止重複處理。
 2. 記分或產生種子獎勵精靈。
-3. 勝方已附著精靈轉為 `AT_BASE`。
-4. 敗方及尚未抵達精靈轉為 `RETURNING`。
-5. 勝方尚未抵達精靈暫定轉為 `RETURNING`，避免瞬移。
-6. 清除物品 ID、所有相關預留/搬運站位與目標。
-7. 釋放生成點。
-8. 安全移除物品並驗證精靈守恆及無效目標不存在。
+3. 勝方 assignedWorkers 全部轉入勝方 storedWorkers。
+4. 敗方 assignedWorkers 全部轉回敗方 availableWorkers。
+5. 移除物品並釋放生成點。
+6. 驗證精靈守恆及不存在重複計分。
+
+隊長進入基地領取範圍時，storedWorkers 全部轉入 availableWorkers；種子獎勵新精靈加入 storedWorkers。
 
 物品中心進入實際搬運權方的基地計分半徑才結算。基地附近仍可搶奪；移動使用限步或 swept 移動避免跨過計分區而漏判。
 
@@ -117,7 +120,8 @@ FOLLOWING + APPROACHING + ATTACHED + RETURNING + AT_BASE
 - P2 分數固定在整體畫面右上角。
 - 剩餘時間固定在整體畫面中央上方。
 - 特選物品及刷新倒數維持在時間下方。
-- 精靈資訊維持各自畫面下方：Team、Working、Base、Total。
+- 隊長頭上顯示 availableWorkers，基地顯示 storedWorkers，不渲染精靈實體。
+- 物品顯示 `N1 : N2 / W`；單方或無精靈時按相同規則省略另一方數字或顯示 `0/W`。
 - 小地圖維持各自視口角落位置。
 - 分數與各資訊面板使用小型半透明背景，不建立大型橫幅或占滿畫面的資訊欄。
 - 錯開左右世界分割線時仍不得互相重疊；需在多種解析度與縮放尺寸下檢查。
@@ -129,7 +133,7 @@ FOLLOWING + APPROACHING + ATTACHED + RETURNING + AT_BASE
 - 故事結局：勝方入住設備完善宿舍，敗方入住殘破宿舍，平手雙方入住普通宿舍。
 - 結算顯示分數、搬運物品數與增加精靈數。
 - 本地排行榜暫定記錄單場最高分。
-- 重開完整清除精靈、物品、站位、計時與刷新狀態。
+- 重開完整清除物品assignedWorkers、隊長available/stored、計時與刷新狀態，不保留精靈實體或站位。
 
 ## 10. 正式計畫與驗收依賴
 

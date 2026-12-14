@@ -15,9 +15,18 @@ public:
 
     Vec2 facingDirection() const;
 
+    int availableWorkers() const;
+    int storedWorkers() const;
+    void setAvailableWorkers(int count);
+    void setStoredWorkers(int count);
+    void addAvailableWorkers(int count);
+    void addStoredWorkers(int count);
+
 private:
     int playerIndex;
     InputManager& input;
     ALLEGRO_FONT* labelFont;
-    Vec2 facing{0, 1};
+    Vec2 facing;
+    int availableWorkerCount = 10;
+    int storedWorkerCount = 0;
 };

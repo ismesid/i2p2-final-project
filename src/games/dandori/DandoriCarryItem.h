@@ -4,7 +4,6 @@
 
 #include <cstdint>
 #include <string>
-#include <vector>
 
 class DandoriCarryItem {
 public:
@@ -15,16 +14,12 @@ public:
     const std::string& name() const;
     int requiredWorkers() const;
     Vec2 position() const;
-    void setPosition(const Vec2& position);
 
-    bool reserve(int team, int& stationIndex);
-    void markAttached(int team, int stationIndex);
-    void release(int team, int stationIndex);
-    bool canReserve(int team) const;
-    int reservedCount(int team) const;
-    int attachedCount(int team) const;
+    int assignedWorkers(int team) const;
+    bool canAssign(int team) const;
+    void assignOne(int team);
+    void recall(int team);
 
-    Vec2 stationPosition(int team, int stationIndex) const;
     void draw() const;
 
 private:
@@ -32,6 +27,5 @@ private:
     std::string itemName;
     int required;
     Vec2 pos;
-    std::vector<int> reservedStations[2];
-    std::vector<int> attachedStations[2];
+    int assigned[2] = {0, 0};
 };
