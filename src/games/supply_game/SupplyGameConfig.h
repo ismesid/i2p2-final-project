@@ -3,7 +3,7 @@
 #include <array>
 #include <cstddef>
 
-struct DandoriConfig {
+struct SupplyGameConfig {
     static constexpr double WORLD_W = 2880;
     static constexpr double WORLD_H = 2160;
     static constexpr double CAPTAIN_SPEED = 216.0;

@@ -1,8 +1,8 @@
-#include "games/dandori/DandoriGame.h"
+#include "games/supply_game/SupplyGame.h"
 
 #include "core/AssetPaths.h"
 #include "core/Game.h"
-#include "games/dandori/DandoriConfig.h"
+#include "games/supply_game/SupplyGameConfig.h"
 #include "scenes/ResultScene.h"
 #include "ui/UiDraw.h"
 
@@ -42,9 +42,9 @@ float debugPanelTop(std::size_t itemCount) {
 }
 
 double nextBoundary(double elapsed) {
-    if (elapsed < DandoriConfig::FIRST_REFRESH_TIME) return DandoriConfig::FIRST_REFRESH_TIME;
-    if (elapsed < DandoriConfig::SECOND_REFRESH_TIME) return DandoriConfig::SECOND_REFRESH_TIME;
-    return DandoriConfig::MATCH_END_TIME;
+    if (elapsed < SupplyGameConfig::FIRST_REFRESH_TIME) return SupplyGameConfig::FIRST_REFRESH_TIME;
+    if (elapsed < SupplyGameConfig::SECOND_REFRESH_TIME) return SupplyGameConfig::SECOND_REFRESH_TIME;
+    return SupplyGameConfig::MATCH_END_TIME;
 }
 
 int secondsLeft(double end, double elapsed) {
@@ -62,25 +62,25 @@ void drawCrown(const Vec2& pos) {
 }
 
 const Vec2 BASE_POSITIONS[] = {
-    {DandoriConfig::P1_BASE_X, DandoriConfig::P1_BASE_Y},
-    {DandoriConfig::P2_BASE_X, DandoriConfig::P2_BASE_Y}
+    {SupplyGameConfig::P1_BASE_X, SupplyGameConfig::P1_BASE_Y},
+    {SupplyGameConfig::P2_BASE_X, SupplyGameConfig::P2_BASE_Y}
 };
 }
 
-DandoriGame::DandoriGame(Game& game)
+SupplyGame::SupplyGame(Game& game)
     : MiniGame(game, GameId::Dandori),
-      world(0, 0, DandoriConfig::WORLD_W, DandoriConfig::WORLD_H),
-      captains{DandoriCaptain(1, game.input(),
+      world(0, 0, SupplyGameConfig::WORLD_W, SupplyGameConfig::WORLD_H),
+      captains{SupplyCaptain(1, game.input(),
                               game.resources().font(AssetPaths::FONT_NUMBER, 20),
-                              Vec2(DandoriConfig::P1_SPAWN_X, DandoriConfig::P1_SPAWN_Y)),
-               DandoriCaptain(2, game.input(),
+                              Vec2(SupplyGameConfig::P1_SPAWN_X, SupplyGameConfig::P1_SPAWN_Y)),
+               SupplyCaptain(2, game.input(),
                               game.resources().font(AssetPaths::FONT_NUMBER, 20),
-                              Vec2(DandoriConfig::P2_SPAWN_X, DandoriConfig::P2_SPAWN_Y))},
-      cameras{DandoriCamera(Rect(0, 0, Game::SCREEN_W / 2.0, Game::SCREEN_H)),
-              DandoriCamera(Rect(Game::SCREEN_W / 2.0, 0, Game::SCREEN_W / 2.0, Game::SCREEN_H))} {
+                              Vec2(SupplyGameConfig::P2_SPAWN_X, SupplyGameConfig::P2_SPAWN_Y))},
+      cameras{SupplyCamera(Rect(0, 0, Game::SCREEN_W / 2.0, Game::SCREEN_H)),
+              SupplyCamera(Rect(Game::SCREEN_W / 2.0, 0, Game::SCREEN_W / 2.0, Game::SCREEN_H))} {
     const Scene* previous = game.scenes().current();
     const GameResult& lastResult = game.session().lastResult;
-    if (const auto* match = dynamic_cast<const DandoriGame*>(previous)) {
+    if (const auto* match = dynamic_cast<const SupplyGame*>(previous)) {
         matchSeed = match->matchSeed;
     } else if (dynamic_cast<const ResultScene*>(previous) &&
                lastResult.game == GameId::Dandori && lastResult.restartSeed) {
@@ -89,13 +89,13 @@ DandoriGame::DandoriGame(Game& game)
         matchSeed = game.random().range(0, 0x7fffffff);
     }
     featuredRandom.seed(matchSeed);
-    items.reserve(DandoriConfig::SPAWN_COUNT);
+    items.reserve(SupplyGameConfig::SPAWN_COUNT);
     spawner.selectLayout(matchSeed, items);
     spawner.replenish(items);
     selectFeatured();
 }
 
-void DandoriGame::onEnter() {
+void SupplyGame::onEnter() {
     game.audio().playBgm(AssetPaths::BGM_LOBBY);
 }
 
@@ -108,7 +108,7 @@ static int parseWorkerCount(const std::string& value) {
     return static_cast<int>(count);
 }
 
-void DandoriGame::applyDebugOption(const std::string& key, const std::string& value) {
+void SupplyGame::applyDebugOption(const std::string& key, const std::string& value) {
     if (isPaused()) return;
 
     if (key == "dandoriseed") {
@@ -126,12 +126,12 @@ void DandoriGame::applyDebugOption(const std::string& key, const std::string& va
         double seconds = 0;
         std::istringstream input(value);
         if ((input >> seconds) && input.eof() && std::isfinite(seconds) &&
-            seconds > elapsed && seconds <= DandoriConfig::MATCH_END_TIME) {
+            seconds > elapsed && seconds <= SupplyGameConfig::MATCH_END_TIME) {
             advanceWorld(seconds - elapsed, false);
         }
         return;
     }
-    if (elapsed >= DandoriConfig::MATCH_END_TIME) return;
+    if (elapsed >= SupplyGameConfig::MATCH_END_TIME) return;
 
     if (key == "p1dispatch" || key == "p2dispatch" || key == "p1recall" || key == "p2recall") {
         updateLocks();
@@ -146,7 +146,7 @@ void DandoriGame::applyDebugOption(const std::string& key, const std::string& va
         const int count = parseWorkerCount(value);
         if (count < 0) return;
         const int team = key[1] == '1' ? 1 : 2;
-        DandoriCaptain& captain = captains[team - 1];
+        SupplyCaptain& captain = captains[team - 1];
         const bool stored = key == "p1stored" || key == "p2stored";
         const int oldCount = stored ? captain.storedWorkers() : captain.availableWorkers();
         if (count > std::numeric_limits<int>::max() - (conservationTotal(team) - oldCount)) return;
@@ -163,42 +163,42 @@ void DandoriGame::applyDebugOption(const std::string& key, const std::string& va
     std::istringstream input(value);
     if (!(input >> x >> comma >> y) || comma != ',' || !input.eof()) return;
 
-    DandoriCaptain& captain = key == "p1pos" ? captains[0] : captains[1];
-    x = std::clamp(x, DandoriConfig::CAPTAIN_RADIUS,
-                   DandoriConfig::WORLD_W - DandoriConfig::CAPTAIN_RADIUS);
-    y = std::clamp(y, DandoriConfig::CAPTAIN_RADIUS,
-                   DandoriConfig::WORLD_H - DandoriConfig::CAPTAIN_RADIUS);
+    SupplyCaptain& captain = key == "p1pos" ? captains[0] : captains[1];
+    x = std::clamp(x, SupplyGameConfig::CAPTAIN_RADIUS,
+                   SupplyGameConfig::WORLD_W - SupplyGameConfig::CAPTAIN_RADIUS);
+    y = std::clamp(y, SupplyGameConfig::CAPTAIN_RADIUS,
+                   SupplyGameConfig::WORLD_H - SupplyGameConfig::CAPTAIN_RADIUS);
     captain.setPosition(Vec2(x, y));
 }
 
-int DandoriGame::conservationTotal(int team) const {
+int SupplyGame::conservationTotal(int team) const {
     if (team < 1 || team > 2) return 0;
 
-    const DandoriCaptain& captain = captains[team - 1];
+    const SupplyCaptain& captain = captains[team - 1];
     int assignedTotal = 0;
-    for (const DandoriCarryItem& item : items) {
+    for (const SupplyCarryItem& item : items) {
         assignedTotal += item.assignedWorkers(team);
     }
     return captain.availableWorkers() + captain.storedWorkers() + assignedTotal;
 }
 
-DandoriCarryItem* DandoriGame::findItem(std::uint32_t itemId) {
-    for (DandoriCarryItem& item : items) {
+SupplyCarryItem* SupplyGame::findItem(std::uint32_t itemId) {
+    for (SupplyCarryItem& item : items) {
         if (item.id() == itemId) return &item;
     }
     return nullptr;
 }
 
-DandoriCarryItem* DandoriGame::findNearestItem(int team) {
-    DandoriCarryItem* nearest = nullptr;
-    double nearestDistance = DandoriConfig::ITEM_LOCK_RADIUS;
+SupplyCarryItem* SupplyGame::findNearestItem(int team) {
+    SupplyCarryItem* nearest = nullptr;
+    double nearestDistance = SupplyGameConfig::ITEM_LOCK_RADIUS;
     const Vec2 position = captains[team - 1].position();
 
-    for (DandoriCarryItem& item : items) {
+    for (SupplyCarryItem& item : items) {
         const double dx = item.position().x - position.x;
         const double dy = item.position().y - position.y;
         const double distance = std::sqrt(dx * dx + dy * dy);
-        if (distance > DandoriConfig::ITEM_LOCK_RADIUS) continue;
+        if (distance > SupplyGameConfig::ITEM_LOCK_RADIUS) continue;
 
         if (!nearest || distance < nearestDistance - 0.0001
             || (std::abs(distance - nearestDistance) <= 0.0001 && item.id() < nearest->id())) {
@@ -209,18 +209,18 @@ DandoriCarryItem* DandoriGame::findNearestItem(int team) {
     return nearest;
 }
 
-void DandoriGame::updateLocks() {
+void SupplyGame::updateLocks() {
     for (int team = 1; team <= 2; ++team) {
-        DandoriCarryItem* nearest = findNearestItem(team);
+        SupplyCarryItem* nearest = findNearestItem(team);
         lockedItemIds[team] = nearest ? nearest->id() : 0;
     }
 }
 
-void DandoriGame::dispatch(int team) {
-    DandoriCarryItem* item = findItem(lockedItemIds[team]);
+void SupplyGame::dispatch(int team) {
+    SupplyCarryItem* item = findItem(lockedItemIds[team]);
     if (!item) return;
 
-    DandoriCaptain& captain = captains[team - 1];
+    SupplyCaptain& captain = captains[team - 1];
     if (captain.availableWorkers() <= 0) return;
     if (!item->canAssign(team)) return;
 
@@ -230,22 +230,22 @@ void DandoriGame::dispatch(int team) {
     if (game.isDebugDraw()) writeDebugEvent("dispatch", elapsed, before, item, item->carryingTeam(), false, false, nullptr, false, team);
 }
 
-void DandoriGame::recall(int team) {
+void SupplyGame::recall(int team) {
     lastRecallTeam = team;
-    DandoriCarryItem* item = findItem(lockedItemIds[team]);
+    SupplyCarryItem* item = findItem(lockedItemIds[team]);
     if (!item) return;
 
     const int recalled = item->assignedWorkers(team);
     if (recalled <= 0) return;
 
-    DandoriCaptain& captain = captains[team - 1];
+    SupplyCaptain& captain = captains[team - 1];
     const auto before = game.isDebugDraw() ? snapshot() : MatchSnapshot{};
     captain.setAvailableWorkers(captain.availableWorkers() + recalled);
     item->recall(team);
     if (game.isDebugDraw()) writeDebugEvent("recall", elapsed, before, item, item->carryingTeam(), false, false, nullptr, false, team);
 }
 
-bool DandoriGame::fitsSeedReward(int team, int reward, int reserved) const {
+bool SupplyGame::fitsSeedReward(int team, int reward, int reserved) const {
     if (reward == 0) return true;
     if (reward < 0) return false;
 
@@ -255,12 +255,12 @@ bool DandoriGame::fitsSeedReward(int team, int reward, int reserved) const {
            needed <= maxCount - seedWorkersEarned[team - 1];
 }
 
-const char* DandoriGame::settleDelivery(const DandoriCarryItem& item, int team) {
+const char* SupplyGame::settleDelivery(const SupplyCarryItem& item, int team) {
     if (team < 1 || team > 2 || item.carryingTeam() != team) return "carry_owner_changed";
 
     const Vec2 offset = item.position() - BASE_POSITIONS[team - 1];
-    constexpr double radius = DandoriConfig::BASE_SCORE_RADIUS;
-    constexpr double rounding = DandoriConfig::SCORE_RADIUS_ROUNDING_TOLERANCE;
+    constexpr double radius = SupplyGameConfig::BASE_SCORE_RADIUS;
+    constexpr double rounding = SupplyGameConfig::SCORE_RADIUS_ROUNDING_TOLERANCE;
     if (std::hypot(offset.x, offset.y) > radius + rounding) return "outside_score_radius";
 
     const int winner = team - 1;
@@ -290,7 +290,7 @@ const char* DandoriGame::settleDelivery(const DandoriCarryItem& item, int team) 
     return nullptr;
 }
 
-bool DandoriGame::deliverAndErase(ItemIterator& item, int team, double time) {
+bool SupplyGame::deliverAndErase(ItemIterator& item, int team, double time) {
     const bool debug = game.isDebugDraw();
     const auto before = debug ? snapshot() : MatchSnapshot{};
     const bool repairedCache = debug && spawner.owns(*item) && !spawner.cacheMatches(*item);
@@ -301,7 +301,7 @@ bool DandoriGame::deliverAndErase(ItemIterator& item, int team, double time) {
     }
 
     if (game.isDebugDraw()) {
-        const DandoriCarryItem delivered = *item;
+        const SupplyCarryItem delivered = *item;
         item = items.erase(item);
         logDelivery(delivered, team, time, "completed", true, true, nullptr, repairedCache, &before);
     } else {
@@ -310,7 +310,7 @@ bool DandoriGame::deliverAndErase(ItemIterator& item, int team, double time) {
     return true;
 }
 
-DandoriGame::MatchSnapshot DandoriGame::snapshot() const {
+SupplyGame::MatchSnapshot SupplyGame::snapshot() const {
     MatchSnapshot state{};
     for (std::size_t i = 0; i < state.size(); ++i) {
         state[i] = {scores[i], captains[i].availableWorkers(), captains[i].storedWorkers(),
@@ -319,12 +319,12 @@ DandoriGame::MatchSnapshot DandoriGame::snapshot() const {
     return state;
 }
 
-void DandoriGame::writeDebugEvent(const char* event, double time, const MatchSnapshot& before,
-                                 const DandoriCarryItem* item, int team, bool eligible,
+void SupplyGame::writeDebugEvent(const char* event, double time, const MatchSnapshot& before,
+                                 const SupplyCarryItem* item, int team, bool eligible,
                                  bool completed, const char* reason, bool repairedCache, int actingTeam) const {
     std::ostringstream json;
     const char* matchState = isPaused() ? "paused"
-        : (time >= DandoriConfig::MATCH_END_TIME ? "finished" : "playing");
+        : (time >= SupplyGameConfig::MATCH_END_TIME ? "finished" : "playing");
     json << std::boolalpha << std::setprecision(15) << "{\"event\":" << std::quoted(event)
          << ",\"time\":" << time << ",\"match_state\":" << std::quoted(matchState)
          << ",\"featured\":" << std::quoted(featuredName) << ",\"team\":" << team;
@@ -346,8 +346,8 @@ void DandoriGame::writeDebugEvent(const char* event, double time, const MatchSna
              << ",\"max_workers_per_player\":" << item->maxWorkersPerPlayer()
              << ",\"carry_speed_multiplier\":" << item->carrySpeedMultiplier()
              << ",\"base_points\":" << item->points()
-             << ",\"score_radius\":" << DandoriConfig::BASE_SCORE_RADIUS
-             << ",\"pickup_radius\":" << DandoriConfig::BASE_PICKUP_RADIUS
+             << ",\"score_radius\":" << SupplyGameConfig::BASE_SCORE_RADIUS
+             << ",\"pickup_radius\":" << SupplyGameConfig::BASE_PICKUP_RADIUS
              << ",\"assigned_workers\":[" << item->assignedWorkers(1) << ',' << item->assignedWorkers(2)
              << "],\"carry_owner\":" << item->carryingTeam() << ",\"carry_speed\":" << item->carryingSpeed()
              << ",\"is_moving\":" << item->movedLastUpdate() << ",\"settlement_eligible\":" << eligible
@@ -384,7 +384,7 @@ void DandoriGame::writeDebugEvent(const char* event, double time, const MatchSna
     std::fprintf(stderr, "%s\n", json.str().c_str());
 }
 
-void DandoriGame::logDelivery(const DandoriCarryItem& item, int team, double time, const char* event,
+void SupplyGame::logDelivery(const SupplyCarryItem& item, int team, double time, const char* event,
                              bool eligible, bool completed, const char* reason, bool repairedCache,
                              const MatchSnapshot* before) {
     if (!game.isDebugDraw()) return;
@@ -399,10 +399,10 @@ void DandoriGame::logDelivery(const DandoriCarryItem& item, int team, double tim
     if (completed) lastDeliveryEvents.erase(item.id());
 }
 
-void DandoriGame::logApproach(const DandoriCarryItem& item, double time) {
+void SupplyGame::logApproach(const SupplyCarryItem& item, double time) {
     if (!game.isDebugDraw()) return;
 
-    constexpr double logDistance = DandoriConfig::BASE_SCORE_RADIUS + 32;
+    constexpr double logDistance = SupplyGameConfig::BASE_SCORE_RADIUS + 32;
     const int team = item.carryingTeam();
     if (team != 0) {
         const Vec2 offset = item.position() - BASE_POSITIONS[team - 1];
@@ -418,14 +418,14 @@ void DandoriGame::logApproach(const DandoriCarryItem& item, double time) {
     lastDeliveryEvents.erase(item.id());
 }
 
-void DandoriGame::collectStoredWorkers(double time) {
+void SupplyGame::collectStoredWorkers(double time) {
     for (int i = 0; i < 2; ++i) {
-        DandoriCaptain& captain = captains[i];
+        SupplyCaptain& captain = captains[i];
         const int stored = captain.storedWorkers();
         if (stored == 0) continue;
 
         const Vec2 offset = captain.position() - BASE_POSITIONS[i];
-        constexpr double radius = DandoriConfig::BASE_PICKUP_RADIUS;
+        constexpr double radius = SupplyGameConfig::BASE_PICKUP_RADIUS;
         if (offset.x * offset.x + offset.y * offset.y > radius * radius) continue;
 
         const auto before = game.isDebugDraw() ? snapshot() : MatchSnapshot{};
@@ -435,11 +435,11 @@ void DandoriGame::collectStoredWorkers(double time) {
     }
 }
 
-bool DandoriGame::isFeatured(const DandoriCarryItem& item) const {
+bool SupplyGame::isFeatured(const SupplyCarryItem& item) const {
     return item.points() > 0 && item.workerReward() == 0 && item.name() == featuredName;
 }
 
-void DandoriGame::selectFeatured() {
+void SupplyGame::selectFeatured() {
     auto candidates = spawner.scoringTypes();
     candidates.erase(std::remove_if(candidates.begin(), candidates.end(), [this](const std::string& name) {
         return std::find(featuredHistory.begin(), featuredHistory.end(), name) != featuredHistory.end();
@@ -451,7 +451,7 @@ void DandoriGame::selectFeatured() {
     featuredHistory.push_back(featuredName);
 }
 
-void DandoriGame::advanceItems(double dt, bool atBoundary, bool atDeadline) {
+void SupplyGame::advanceItems(double dt, bool atBoundary, bool atDeadline) {
     struct Delivery {
         std::uint32_t id;
         int team;
@@ -463,7 +463,7 @@ void DandoriGame::advanceItems(double dt, bool atBoundary, bool atDeadline) {
 
     for (auto item = items.begin(); item != items.end();) {
         const auto step = item->planCarry(dt, BASE_POSITIONS[0], BASE_POSITIONS[1],
-                                         DandoriConfig::BASE_SCORE_RADIUS, tolerance);
+                                         SupplyGameConfig::BASE_SCORE_RADIUS, tolerance);
         if (step.arrivingTeam == 0) {
             item->applyPosition(step.position);
             logApproach(*item, elapsed + dt);
@@ -502,7 +502,7 @@ void DandoriGame::advanceItems(double dt, bool atBoundary, bool atDeadline) {
         }
         if (reason) {
             if (item && game.isDebugDraw()) {
-                DandoriCarryItem atContact = *item;
+                SupplyCarryItem atContact = *item;
                 atContact.applyPosition(delivery->contactPosition);
                 logDelivery(atContact, team, elapsed + dt, "rejected", true, false, reason);
             }
@@ -522,7 +522,7 @@ void DandoriGame::advanceItems(double dt, bool atBoundary, bool atDeadline) {
 
     // These deliveries still occupy their spawn points during the refresh.
     for (const Delivery& delivery : boundaryDeliveries) {
-        auto item = std::find_if(items.begin(), items.end(), [&delivery](const DandoriCarryItem& candidate) {
+        auto item = std::find_if(items.begin(), items.end(), [&delivery](const SupplyCarryItem& candidate) {
             return candidate.id() == delivery.id;
         });
         if (item == items.end()) continue;
@@ -532,7 +532,7 @@ void DandoriGame::advanceItems(double dt, bool atBoundary, bool atDeadline) {
     }
 }
 
-void DandoriGame::handleCarryInput() {
+void SupplyGame::handleCarryInput() {
     updateLocks();
     if (game.input().wasPressed(1, Action::Action1)) dispatch(1);
     if (game.input().wasPressed(2, Action::Action1)) dispatch(2);
@@ -542,18 +542,18 @@ void DandoriGame::handleCarryInput() {
         || game.input().wasKeyPressed(ALLEGRO_KEY_FULLSTOP)) recall(2);
 }
 
-void DandoriGame::updateGame(double dt) {
-    const int before = secondsLeft(DandoriConfig::MATCH_END_TIME, elapsed);
+void SupplyGame::updateGame(double dt) {
+    const int before = secondsLeft(SupplyGameConfig::MATCH_END_TIME, elapsed);
     advanceWorld(dt, true);
-    if (elapsed >= DandoriConfig::MATCH_END_TIME) return;
+    if (elapsed >= SupplyGameConfig::MATCH_END_TIME) return;
 
-    const int left = secondsLeft(DandoriConfig::MATCH_END_TIME, elapsed);
-    if (left > 0 && left < before && left <= DandoriConfig::COUNTDOWN_WARNING_SECONDS) {
+    const int left = secondsLeft(SupplyGameConfig::MATCH_END_TIME, elapsed);
+    if (left > 0 && left < before && left <= SupplyGameConfig::COUNTDOWN_WARNING_SECONDS) {
         game.audio().playSfx(AssetPaths::SFX_SELECT);
     }
 }
 
-void DandoriGame::finishMatch() {
+void SupplyGame::finishMatch() {
     GameResult result;
     result.game = gameId();
     if (scores[0] > scores[1]) result.outcome = Outcome::P1Win;
@@ -573,10 +573,10 @@ void DandoriGame::finishMatch() {
     finish(result);
 }
 
-void DandoriGame::advanceWorld(double dt, bool readCarryInput) {
-    if (dt <= 0 || elapsed >= DandoriConfig::MATCH_END_TIME) return;
+void SupplyGame::advanceWorld(double dt, bool readCarryInput) {
+    if (dt <= 0 || elapsed >= SupplyGameConfig::MATCH_END_TIME) return;
 
-    const double end = std::min(elapsed + dt, DandoriConfig::MATCH_END_TIME);
+    const double end = std::min(elapsed + dt, SupplyGameConfig::MATCH_END_TIME);
 #ifndef NDEBUG
     const std::array<int, 2> totalsBefore{conservationTotal(1), conservationTotal(2)};
     const auto rewardsBefore = seedWorkersEarned;
@@ -587,10 +587,10 @@ void DandoriGame::advanceWorld(double dt, bool readCarryInput) {
         const bool atBoundary = end + CLOCK_TOLERANCE >= boundary;
         const double segmentEnd = atBoundary ? boundary : end;
         const double step = segmentEnd - elapsed;
-        for (DandoriCaptain& captain : captains) captain.update(step);
+        for (SupplyCaptain& captain : captains) captain.update(step);
 
         if (readCarryInput && !atBoundary) handleCarryInput();
-        const bool atDeadline = segmentEnd == DandoriConfig::MATCH_END_TIME;
+        const bool atDeadline = segmentEnd == SupplyGameConfig::MATCH_END_TIME;
         advanceItems(step, atBoundary, atDeadline);
         collectStoredWorkers(segmentEnd);
 
@@ -607,10 +607,10 @@ void DandoriGame::advanceWorld(double dt, bool readCarryInput) {
     }
 #endif
 
-    if (elapsed >= DandoriConfig::MATCH_END_TIME) finishMatch();
+    if (elapsed >= SupplyGameConfig::MATCH_END_TIME) finishMatch();
 }
 
-void DandoriGame::drawWorld(int viewer) {
+void SupplyGame::drawWorld(int viewer) {
     al_draw_filled_rectangle(world.x, world.y, world.right(), world.bottom(),
                              al_map_rgb(84, 112, 86));
 
@@ -627,9 +627,9 @@ void DandoriGame::drawWorld(int viewer) {
         ALLEGRO_COLOR fill = i == 0 ? al_map_rgba(70, 150, 255, 100)
                                     : al_map_rgba(255, 100, 100, 100);
         const Vec2& center = BASE_POSITIONS[i];
-        al_draw_filled_circle(center.x, center.y, DandoriConfig::BASE_SCORE_RADIUS, fill);
-        al_draw_circle(center.x, center.y, DandoriConfig::BASE_SCORE_RADIUS, al_map_rgb(255, 255, 255), 3);
-        al_draw_circle(center.x, center.y, DandoriConfig::BASE_PICKUP_RADIUS, fill, 2);
+        al_draw_filled_circle(center.x, center.y, SupplyGameConfig::BASE_SCORE_RADIUS, fill);
+        al_draw_circle(center.x, center.y, SupplyGameConfig::BASE_SCORE_RADIUS, al_map_rgb(255, 255, 255), 3);
+        al_draw_circle(center.x, center.y, SupplyGameConfig::BASE_PICKUP_RADIUS, fill, 2);
     }
 
     ALLEGRO_FONT* font = game.resources().font(AssetPaths::FONT_NUMBER, 22);
@@ -637,13 +637,13 @@ void DandoriGame::drawWorld(int viewer) {
     char p2BaseText[32];
     std::snprintf(p1BaseText, sizeof(p1BaseText), "P1 Base  %d", captains[0].storedWorkers());
     std::snprintf(p2BaseText, sizeof(p2BaseText), "P2 Base  %d", captains[1].storedWorkers());
-    al_draw_text(font, al_map_rgb(255, 255, 255), DandoriConfig::P1_BASE_X,
-                 DandoriConfig::P1_BASE_Y - 12, ALLEGRO_ALIGN_CENTRE, p1BaseText);
-    al_draw_text(font, al_map_rgb(255, 255, 255), DandoriConfig::P2_BASE_X,
-                 DandoriConfig::P2_BASE_Y - 12, ALLEGRO_ALIGN_CENTRE, p2BaseText);
+    al_draw_text(font, al_map_rgb(255, 255, 255), SupplyGameConfig::P1_BASE_X,
+                 SupplyGameConfig::P1_BASE_Y - 12, ALLEGRO_ALIGN_CENTRE, p1BaseText);
+    al_draw_text(font, al_map_rgb(255, 255, 255), SupplyGameConfig::P2_BASE_X,
+                 SupplyGameConfig::P2_BASE_Y - 12, ALLEGRO_ALIGN_CENTRE, p2BaseText);
 
     ALLEGRO_FONT* itemFont = game.resources().font(AssetPaths::FONT_NUMBER, 16);
-    for (const DandoriCarryItem& item : items) {
+    for (const SupplyCarryItem& item : items) {
         item.draw();
         if (isFeatured(item)) drawCrown(item.position());
         const Vec2 position = item.position();
@@ -706,18 +706,18 @@ void DandoriGame::drawWorld(int viewer) {
     if (game.isDebugDraw()) {
         al_draw_rectangle(world.x, world.y, world.right(), world.bottom(),
                           al_map_rgb(255, 240, 120), 3);
-        for (const DandoriCaptain& captain : captains) {
+        for (const SupplyCaptain& captain : captains) {
             const Vec2 pos = captain.position();
-            al_draw_rectangle(pos.x - DandoriConfig::CAPTAIN_RADIUS,
-                              pos.y - DandoriConfig::CAPTAIN_RADIUS,
-                              pos.x + DandoriConfig::CAPTAIN_RADIUS,
-                              pos.y + DandoriConfig::CAPTAIN_RADIUS,
+            al_draw_rectangle(pos.x - SupplyGameConfig::CAPTAIN_RADIUS,
+                              pos.y - SupplyGameConfig::CAPTAIN_RADIUS,
+                              pos.x + SupplyGameConfig::CAPTAIN_RADIUS,
+                              pos.y + SupplyGameConfig::CAPTAIN_RADIUS,
                               al_map_rgb(255, 255, 255), 2);
         }
     }
 }
 
-void DandoriGame::drawAvailableCounts(ALLEGRO_FONT* font, int viewer) const {
+void SupplyGame::drawAvailableCounts(ALLEGRO_FONT* font, int viewer) const {
     int clipX, clipY, clipW, clipH;
     al_get_clipping_rectangle(&clipX, &clipY, &clipW, &clipH);
     ALLEGRO_TRANSFORM inverse = *al_get_current_transform();
@@ -753,7 +753,7 @@ void DandoriGame::drawAvailableCounts(ALLEGRO_FONT* font, int viewer) const {
     const double height = al_get_font_line_height(font) + 6;
     if (bottom - height < safeTop) return;
     const Rect view(left, top, right - left, bottom - top);
-    constexpr double captainRadius = DandoriConfig::CAPTAIN_RADIUS;
+    constexpr double captainRadius = SupplyGameConfig::CAPTAIN_RADIUS;
     for (std::size_t i = 0; i < captains.size(); ++i) {
         const Vec2 pos = captains[i].position();
         if (!view.inflated(captainRadius).contains(pos.x, pos.y)) continue;
@@ -786,7 +786,7 @@ void DandoriGame::drawAvailableCounts(ALLEGRO_FONT* font, int viewer) const {
     }
 }
 
-void DandoriGame::drawCarryDebug(ALLEGRO_FONT* font) const {
+void SupplyGame::drawCarryDebug(ALLEGRO_FONT* font) const {
     constexpr float margin = DEBUG_MARGIN;
     float y = debugPanelTop(items.size());
     const ALLEGRO_COLOR color = al_map_rgb(255, 255, 255);
@@ -806,9 +806,9 @@ void DandoriGame::drawCarryDebug(ALLEGRO_FONT* font) const {
                   conservationTotal(1), seedWorkersEarned[0], conservationTotal(2),
                   seedWorkersEarned[1], lastRecallTeam);
     y += DEBUG_SUMMARY_HEIGHT;
-    std::array<const DandoriCarryItem*, DEBUG_MAX_ITEMS> shown{};
+    std::array<const SupplyCarryItem*, DEBUG_MAX_ITEMS> shown{};
     std::size_t count = 0;
-    auto include = [&](const DandoriCarryItem& item) {
+    auto include = [&](const SupplyCarryItem& item) {
         if (count < shown.size() && std::find(shown.begin(), shown.end(), &item) == shown.end()) {
             shown[count++] = &item;
         }
@@ -822,7 +822,7 @@ void DandoriGame::drawCarryDebug(ALLEGRO_FONT* font) const {
     for (const auto& item : items) include(item);
 
     for (std::size_t i = 0; i < count; ++i) {
-        const DandoriCarryItem& item = *shown[i];
+        const SupplyCarryItem& item = *shown[i];
         const int team = item.carryingTeam();
         const char* owner = team == 0 ? "-" : (team == 1 ? "P1" : "P2");
         const Vec2 pos = item.position();
@@ -842,14 +842,14 @@ void DandoriGame::drawCarryDebug(ALLEGRO_FONT* font) const {
                       "Carry Owner %s  Carry Speed %.1f/s  Item Position (%.1f, %.1f)"
                       "  Target Base %s  Is Moving %s",
                       owner, item.carryingSpeed(), pos.x, pos.y, target,
-                      elapsed < DandoriConfig::MATCH_END_TIME && !isPaused() &&
+                      elapsed < SupplyGameConfig::MATCH_END_TIME && !isPaused() &&
                           item.movedLastUpdate() ? "Yes" : "No");
         al_draw_text(font, color, margin + 8, y + 20, 0, line);
         y += DEBUG_ROW_HEIGHT;
     }
 }
 
-void DandoriGame::drawHud() const {
+void SupplyGame::drawHud() const {
     const ALLEGRO_COLOR panel = al_premul_rgba(16, 22, 28, 218);
     const ALLEGRO_COLOR white = al_map_rgb(245, 248, 250);
     const ALLEGRO_COLOR gold = al_map_rgb(255, 215, 90);
@@ -869,15 +869,15 @@ void DandoriGame::drawHud() const {
     }
 
     const float center = Game::SCREEN_W / 2.0f;
-    const int left = secondsLeft(DandoriConfig::MATCH_END_TIME, elapsed);
-    const bool finalSeconds = left <= DandoriConfig::COUNTDOWN_WARNING_SECONDS;
+    const int left = secondsLeft(SupplyGameConfig::MATCH_END_TIME, elapsed);
+    const bool finalSeconds = left <= SupplyGameConfig::COUNTDOWN_WARNING_SECONDS;
     const ALLEGRO_COLOR clockColor = finalSeconds ? al_map_rgb(255, 154, 99) : white;
     constexpr float clockWidth = 350;
     UiDraw::panel(center - clockWidth / 2, HUD_INSET, clockWidth, HUD_HEIGHT, panel, clockColor);
     al_draw_textf(scoreFont, clockColor, center, 21, ALLEGRO_ALIGN_CENTRE,
                   "%02d:%02d", left / 60, left % 60);
 
-    if (elapsed < DandoriConfig::SECOND_REFRESH_TIME) {
+    if (elapsed < SupplyGameConfig::SECOND_REFRESH_TIME) {
         const int next = secondsLeft(nextBoundary(elapsed), elapsed);
         if (featuredName.empty()) {
             al_draw_textf(detailFont, gold, center, 50, ALLEGRO_ALIGN_CENTRE,
@@ -892,7 +892,7 @@ void DandoriGame::drawHud() const {
     }
 }
 
-Rect DandoriGame::minimapBounds(int viewer) const {
+Rect SupplyGame::minimapBounds(int viewer) const {
     const double width = MINIMAP_WIDTH + 2 * MINIMAP_PADDING;
     const double height = MINIMAP_WIDTH * world.h / world.w + 2 * MINIMAP_PADDING;
     const double bottom = game.isDebugDraw() ? debugPanelTop(DEBUG_MAX_ITEMS) : Game::SCREEN_H;
@@ -900,7 +900,7 @@ Rect DandoriGame::minimapBounds(int viewer) const {
     return {x, bottom - HUD_INSET - height, width, height};
 }
 
-void DandoriGame::drawMinimap(int viewer) const {
+void SupplyGame::drawMinimap(int viewer) const {
     const Rect panel = minimapBounds(viewer);
     const double scale = MINIMAP_WIDTH / world.w;
     const Rect map(panel.x + MINIMAP_PADDING, panel.y + MINIMAP_PADDING,
@@ -915,7 +915,7 @@ void DandoriGame::drawMinimap(int viewer) const {
     al_draw_filled_rectangle(map.x, map.y, map.right(), map.bottom(), al_map_rgb(43, 65, 53));
 
     const Rect visible = cameras[viewer].worldView(captains[viewer].position(), world,
-                                                  DandoriConfig::CAMERA_ZOOM);
+                                                  SupplyGameConfig::CAMERA_ZOOM);
     const Vec2 viewStart = project({visible.x, visible.y});
     const Vec2 viewEnd = project({visible.right(), visible.bottom()});
     al_draw_rectangle(viewStart.x, viewStart.y, viewEnd.x, viewEnd.y,
@@ -923,14 +923,14 @@ void DandoriGame::drawMinimap(int viewer) const {
 
     for (int i = 0; i < 2; ++i) {
         const Vec2 base = project(BASE_POSITIONS[i]);
-        const double radius = DandoriConfig::BASE_SCORE_RADIUS * scale;
+        const double radius = SupplyGameConfig::BASE_SCORE_RADIUS * scale;
         al_draw_rectangle(base.x - radius, base.y - radius, base.x + radius, base.y + radius,
                           minimapTeamColor(i), 1.5);
     }
 
     for (const auto& item : items) {
         const Vec2 marker = project(item.position());
-        const bool giant = item.requiredWorkers() == DandoriConfig::GIANT.requiredWorkers;
+        const bool giant = item.requiredWorkers() == SupplyGameConfig::GIANT.requiredWorkers;
         const ALLEGRO_COLOR fill = item.workerReward() > 0 ? al_map_rgb(172, 232, 138) :
                                    giant ? al_map_rgb(224, 187, 247) : al_map_rgb(240, 232, 200);
         al_draw_filled_circle(marker.x, marker.y, giant ? 3.5 : 2.5, fill);
@@ -965,7 +965,7 @@ void DandoriGame::drawMinimap(int viewer) const {
     }
 }
 
-void DandoriGame::drawGame() {
+void SupplyGame::drawGame() {
     al_clear_to_color(al_map_rgb(20, 24, 28));
 
     const ALLEGRO_TRANSFORM screenTransform = *al_get_current_transform();
@@ -973,7 +973,7 @@ void DandoriGame::drawGame() {
     al_get_clipping_rectangle(&clipX, &clipY, &clipW, &clipH);
 
     for (int i = 0; i < 2; ++i) {
-        cameras[i].apply(captains[i].position(), world, DandoriConfig::CAMERA_ZOOM);
+        cameras[i].apply(captains[i].position(), world, SupplyGameConfig::CAMERA_ZOOM);
         drawWorld(i + 1);
     }
 

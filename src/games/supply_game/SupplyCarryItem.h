@@ -1,14 +1,14 @@
 #pragma once
 
-#include "games/dandori/DandoriConfig.h"
+#include "games/supply_game/SupplyGameConfig.h"
 #include "utils/Vec2.h"
 
 #include <cstdint>
 #include <string>
 
-class DandoriCarryItem {
+class SupplyCarryItem {
 public:
-    DandoriCarryItem(std::uint32_t id, const DandoriConfig::Supply& supply, const Vec2& position);
+    SupplyCarryItem(std::uint32_t id, const SupplyGameConfig::Supply& supply, const Vec2& position);
 
     std::uint32_t id() const;
     int spawnId() const;
@@ -41,11 +41,11 @@ public:
     void draw() const;
 
 private:
-    friend class DandoriSpawner;
+    friend class SupplySpawner;
     int spawnPointIndex = -1;
     std::uint32_t itemId;
     std::string itemName;
-    DandoriConfig::CarryRules rules;
+    SupplyGameConfig::CarryRules rules;
     int pointValue;
     int rewardWorkers;
     Vec2 pos;

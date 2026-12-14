@@ -1,15 +1,15 @@
 #pragma once
 
 #include "entities/GameObject.h"
-#include "games/dandori/DandoriConfig.h"
+#include "games/supply_game/SupplyGameConfig.h"
 #include "utils/Rect.h"
 
 class InputManager;
 struct ALLEGRO_FONT;
 
-class DandoriCaptain : public GameObject {
+class SupplyCaptain : public GameObject {
 public:
-    DandoriCaptain(int playerIndex, InputManager& input, ALLEGRO_FONT* labelFont, const Vec2& spawn);
+    SupplyCaptain(int playerIndex, InputManager& input, ALLEGRO_FONT* labelFont, const Vec2& spawn);
 
     void update(double dt) override;
     void draw() override;
@@ -28,6 +28,6 @@ private:
     InputManager& input;
     ALLEGRO_FONT* labelFont;
     Vec2 facing;
-    int availableWorkerCount = DandoriConfig::STARTING_WORKERS;
+    int availableWorkerCount = SupplyGameConfig::STARTING_WORKERS;
     int storedWorkerCount = 0;
 };

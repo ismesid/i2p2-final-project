@@ -1,16 +1,16 @@
-#include "games/dandori/DandoriSpawner.h"
+#include "games/supply_game/SupplySpawner.h"
 
-#include "games/dandori/DandoriConfig.h"
+#include "games/supply_game/SupplyGameConfig.h"
 
 #include <algorithm>
 #include <random>
 
 namespace {
-using Config = DandoriConfig;
+using Config = SupplyGameConfig;
 constexpr double CLEARANCE = Config::SPAWN_CLEARANCE;
 constexpr double ITEM_DRAW_WIDTH = 2 * Config::ITEM_HALF_SIZE + Config::ITEM_OUTLINE_WIDTH;
 static_assert(CLEARANCE * CLEARANCE >= 2 * ITEM_DRAW_WIDTH * ITEM_DRAW_WIDTH,
-              "Dandori spawn clearance must cover the full item outline");
+              "Supply game spawn clearance must cover the full item outline");
 constexpr double OFFSET = Config::SPAWN_OFFSET;
 constexpr double WORLD_MARGIN = Config::SPAWN_WORLD_MARGIN;
 // Half the separation distance encloses any item, including its outline.
@@ -69,28 +69,28 @@ constexpr bool validSpawnLayout() {
     return true;
 }
 
-static_assert(validSpawnLayout(), "Dandori spawn layout violates placement or supply constraints");
+static_assert(validSpawnLayout(), "Supply game spawn layout violates placement or supply constraints");
 
-bool canSpawn(const Vec2& pos, const std::vector<DandoriCarryItem>& items) {
+bool canSpawn(const Vec2& pos, const std::vector<SupplyCarryItem>& items) {
     if (pos.x < WORLD_MARGIN || pos.x > Config::WORLD_W - WORLD_MARGIN ||
         pos.y < WORLD_MARGIN || pos.y > Config::WORLD_H - WORLD_MARGIN ||
         !clearsBases(pos.x, pos.y)) return false;
 
-    return std::none_of(items.begin(), items.end(), [&pos](const DandoriCarryItem& item) {
+    return std::none_of(items.begin(), items.end(), [&pos](const SupplyCarryItem& item) {
         const Vec2 offset = item.position() - pos;
         return offset.x * offset.x + offset.y * offset.y < CLEARANCE * CLEARANCE;
     });
 }
 }
 
-DandoriSpawner::DandoriSpawner() {
+SupplySpawner::SupplySpawner() {
     for (std::size_t i = 0; i < points.size(); ++i) {
         const auto& spawn = SPAWN_LAYOUT[i];
         points[i] = {spawn.supply, {spawn.x, spawn.y}};
     }
 }
 
-void DandoriSpawner::selectLayout(unsigned matchSeed, std::vector<DandoriCarryItem>& items) {
+void SupplySpawner::selectLayout(unsigned matchSeed, std::vector<SupplyCarryItem>& items) {
     // Keep the giant's original draw and leave the featured generator untouched.
     std::mt19937 layoutRandom(matchSeed);
     points.back().supply = (layoutRandom() & 1u) != 0 ? Config::SUITCASE : Config::MATTRESS;
@@ -109,7 +109,7 @@ void DandoriSpawner::selectLayout(unsigned matchSeed, std::vector<DandoriCarryIt
     }
 }
 
-std::vector<std::string> DandoriSpawner::scoringTypes() const {
+std::vector<std::string> SupplySpawner::scoringTypes() const {
     std::vector<std::string> names;
     for (const auto& point : points) {
         const auto& supply = point.supply;
@@ -120,7 +120,7 @@ std::vector<std::string> DandoriSpawner::scoringTypes() const {
     return names;
 }
 
-void DandoriSpawner::replenish(std::vector<DandoriCarryItem>& items) {
+void SupplySpawner::replenish(std::vector<SupplyCarryItem>& items) {
     for (std::size_t index = 0; index < points.size(); ++index) {
         SpawnPoint& point = points[index];
         const auto active = std::find_if(items.begin(), items.end(), [this, index](const auto& item) {
@@ -140,16 +140,16 @@ void DandoriSpawner::replenish(std::vector<DandoriCarryItem>& items) {
     }
 }
 
-bool DandoriSpawner::owns(const DandoriCarryItem& item) const {
+bool SupplySpawner::owns(const SupplyCarryItem& item) const {
     return item.id() != 0 && item.id() < nextItemId && item.spawnPointIndex >= 0 &&
            static_cast<std::size_t>(item.spawnPointIndex) < points.size();
 }
 
-bool DandoriSpawner::cacheMatches(const DandoriCarryItem& item) const {
+bool SupplySpawner::cacheMatches(const SupplyCarryItem& item) const {
     return owns(item) && points[item.spawnPointIndex].activeItemId == item.id();
 }
 
-bool DandoriSpawner::release(const DandoriCarryItem& item) {
+bool SupplySpawner::release(const SupplyCarryItem& item) {
     if (!owns(item)) return false;
 
     // The live item's source is authoritative. A stale refresh cache must not block delivery.

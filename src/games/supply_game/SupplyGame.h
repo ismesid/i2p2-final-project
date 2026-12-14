@@ -1,11 +1,11 @@
 #pragma once
 
 #include "core/MiniGame.h"
-#include "games/dandori/DandoriCamera.h"
-#include "games/dandori/DandoriCaptain.h"
-#include "games/dandori/DandoriCarryItem.h"
-#include "games/dandori/DandoriConfig.h"
-#include "games/dandori/DandoriSpawner.h"
+#include "games/supply_game/SupplyCamera.h"
+#include "games/supply_game/SupplyCaptain.h"
+#include "games/supply_game/SupplyCarryItem.h"
+#include "games/supply_game/SupplyGameConfig.h"
+#include "games/supply_game/SupplySpawner.h"
 #include "utils/Random.h"
 #include "utils/Rect.h"
 
@@ -15,9 +15,9 @@
 #include <unordered_map>
 #include <vector>
 
-class DandoriGame : public MiniGame {
+class SupplyGame : public MiniGame {
 public:
-    explicit DandoriGame(Game& game);
+    explicit SupplyGame(Game& game);
 
     void onEnter() override;
     void applyDebugOption(const std::string& key, const std::string& value) override;
@@ -36,13 +36,13 @@ private:
     void drawCarryDebug(ALLEGRO_FONT* font) const;
     int conservationTotal(int team) const;
     void updateLocks();
-    DandoriCarryItem* findNearestItem(int team);
-    DandoriCarryItem* findItem(std::uint32_t itemId);
+    SupplyCarryItem* findNearestItem(int team);
+    SupplyCarryItem* findItem(std::uint32_t itemId);
     void dispatch(int team);
     void recall(int team);
     bool fitsSeedReward(int team, int reward, int reserved = 0) const;
-    using ItemIterator = std::vector<DandoriCarryItem>::iterator;
-    const char* settleDelivery(const DandoriCarryItem& item, int team);
+    using ItemIterator = std::vector<SupplyCarryItem>::iterator;
+    const char* settleDelivery(const SupplyCarryItem& item, int team);
     bool deliverAndErase(ItemIterator& item, int team, double time);
     struct TeamSnapshot {
         int score;
@@ -60,26 +60,26 @@ private:
 
     MatchSnapshot snapshot() const;
     void writeDebugEvent(const char* event, double time, const MatchSnapshot& before,
-                         const DandoriCarryItem* item = nullptr, int team = 0, bool eligible = false,
+                         const SupplyCarryItem* item = nullptr, int team = 0, bool eligible = false,
                          bool completed = false, const char* reason = nullptr, bool repairedCache = false,
                          int actingTeam = 0) const;
-    void logDelivery(const DandoriCarryItem& item, int team, double time, const char* event,
+    void logDelivery(const SupplyCarryItem& item, int team, double time, const char* event,
                      bool eligible, bool completed, const char* reason = nullptr, bool repairedCache = false,
                      const MatchSnapshot* before = nullptr);
-    void logApproach(const DandoriCarryItem& item, double time);
+    void logApproach(const SupplyCarryItem& item, double time);
     void collectStoredWorkers(double time);
     void handleCarryInput();
     void advanceWorld(double dt, bool readCarryInput);
     void advanceItems(double dt, bool atBoundary, bool atDeadline);
     void selectFeatured();
-    bool isFeatured(const DandoriCarryItem& item) const;
+    bool isFeatured(const SupplyCarryItem& item) const;
 
     Rect world;
-    std::array<DandoriCaptain, 2> captains;
-    std::array<DandoriCamera, 2> cameras;
-    std::vector<DandoriCarryItem> items;
+    std::array<SupplyCaptain, 2> captains;
+    std::array<SupplyCamera, 2> cameras;
+    std::vector<SupplyCarryItem> items;
     std::unordered_map<std::uint32_t, DeliveryLogState> lastDeliveryEvents;
-    DandoriSpawner spawner;
+    SupplySpawner spawner;
     unsigned matchSeed = 0;
     Random featuredRandom;
     std::string featuredName;

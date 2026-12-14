@@ -34,7 +34,7 @@
 ## 技術架構（摘要）
 - 類別架構見 `docs/proposal/proposal.md` §10；實作細節以 `docs/plans/` 為準。
 - 對打與搶蝸牛殼共用 `Character` 基底（HP、暈眩、狀態效果、技能冷卻）；移動方式分 `PlatformCharacter` / `TopDownCharacter`。
-- 第三關為獨立的物資搬運系統：重用既有 `Scene`、`MiniGame`、輸入、角色素材、資源、鏡頭與結算框架；精靈改為完全 count-based，不保留精靈實體、隊形、站位或移動任務；實作集中於 `src/games/dandori/`。
+- 第三關為獨立的物資搬運系統：重用既有 `Scene`、`MiniGame`、輸入、角色素材、資源、鏡頭與結算框架；精靈改為完全 count-based，不保留精靈實體、隊形、站位或移動任務；實作集中於 `src/games/supply_game/`。
 - 建置：MSYS2 UCRT64 + Makefile（計畫 001 建立）。
 
 ## 分工
