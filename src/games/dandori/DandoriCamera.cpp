@@ -17,13 +17,19 @@ double cameraCenter(double target, double start, double size, double halfVisible
 
 DandoriCamera::DandoriCamera(const Rect& view) : view(view) {}
 
+Rect DandoriCamera::worldView(const Vec2& target, const Rect& world, double zoom) const {
+    const double halfWidth = view.w / (2 * zoom);
+    const double halfHeight = view.h / (2 * zoom);
+    const double x = cameraCenter(target.x, world.x, world.w, halfWidth);
+    const double y = cameraCenter(target.y, world.y, world.h, halfHeight);
+    return {x - halfWidth, y - halfHeight, 2 * halfWidth, 2 * halfHeight};
+}
+
 void DandoriCamera::apply(const Vec2& target, const Rect& world, double zoom) const {
-    const double x = cameraCenter(target.x, world.x, world.w, view.w / (2 * zoom));
-    const double y = cameraCenter(target.y, world.y, world.h, view.h / (2 * zoom));
-    const Vec2 center = view.center();
+    const Rect visible = worldView(target, world, zoom);
 
     ALLEGRO_TRANSFORM transform;
-    al_build_transform(&transform, center.x - x * zoom, center.y - y * zoom, zoom, zoom, 0);
+    al_build_transform(&transform, view.x - visible.x * zoom, view.y - visible.y * zoom, zoom, zoom, 0);
     al_set_clipping_rectangle(view.x, view.y, view.w, view.h);
     al_use_transform(&transform);
 }

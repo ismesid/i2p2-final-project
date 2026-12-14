@@ -2,6 +2,7 @@
 
 #include "entities/CharacterInfo.h"
 
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -25,6 +26,7 @@ struct GameResult {
     int score = 0;               // 排行榜：小遊戲分數
     // 結算畫面顯示用的「標籤, 數值」，例如 {"P1 持有秒數", "30.0"}
     std::vector<std::pair<std::string, std::string>> stats;
+    std::optional<unsigned> restartSeed; // Keeps a seeded match reproducible from its result screen.
 };
 
 // 跨場景共用的資料（模式、選了哪個角色、故事進度、最近一場結果）

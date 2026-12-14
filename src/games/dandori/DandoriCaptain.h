@@ -1,6 +1,7 @@
 #pragma once
 
 #include "entities/GameObject.h"
+#include "games/dandori/DandoriConfig.h"
 #include "utils/Rect.h"
 
 class InputManager;
@@ -27,6 +28,6 @@ private:
     InputManager& input;
     ALLEGRO_FONT* labelFont;
     Vec2 facing;
-    int availableWorkerCount = 10;
+    int availableWorkerCount = DandoriConfig::STARTING_WORKERS;
     int storedWorkerCount = 0;
 };

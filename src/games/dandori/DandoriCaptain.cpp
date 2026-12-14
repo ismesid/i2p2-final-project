@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 
 DandoriCaptain::DandoriCaptain(int index, InputManager& inputManager, ALLEGRO_FONT* font, const Vec2& spawn)
     : playerIndex(index), input(inputManager), labelFont(font) {
@@ -55,11 +54,6 @@ void DandoriCaptain::draw() {
     al_draw_text(labelFont, al_map_rgb(255, 255, 255), pos.x, pos.y - 8,
                  ALLEGRO_ALIGN_CENTRE, label);
 
-    char workerText[16];
-    std::snprintf(workerText, sizeof(workerText), "%d", availableWorkerCount);
-    al_draw_text(labelFont, al_map_rgb(255, 255, 255), pos.x,
-                 pos.y - DandoriConfig::CAPTAIN_RADIUS - 18,
-                 ALLEGRO_ALIGN_CENTRE, workerText);
 }
 
 int DandoriCaptain::availableWorkers() const { return availableWorkerCount; }
