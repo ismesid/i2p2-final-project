@@ -35,11 +35,11 @@ struct DandoriConfig {
 
     static constexpr double ITEM_LOCK_RADIUS = 180;
     static constexpr int STARTING_WORKERS = 10;
-    static constexpr double SPAWN_TARGET_SPACING = 450;
-    static constexpr double SPAWN_MIN_SPACING = 340;
-    static constexpr double GIANT_ITEM_MIN_SPACING = 450;
+    static constexpr double SPAWN_TARGET_SPACING = 550;
+    static constexpr double SPAWN_MIN_SPACING = 400;
+    static constexpr double GIANT_ITEM_MIN_SPACING = 500;
     static constexpr double SPAWN_EDGE_MARGIN = 140;
-    static constexpr double SPAWN_BASE_CLEARANCE = 320;
+    static constexpr double SPAWN_BASE_CLEARANCE = 450;
     static constexpr double ITEM_HALF_SIZE = 18;
     static constexpr double ITEM_OUTLINE_WIDTH = 3;
     // This clears the diagonal of two outlined item squares.
@@ -70,9 +70,9 @@ struct DandoriConfig {
     static constexpr Supply HANGER{"Hanger", SMALL, 10, 0};
     static constexpr Supply NOODLES{"Instant Noodles", MEDIUM, 30, 0};
     static constexpr Supply MUG{"Mug", MEDIUM, 30, 0};
-    static constexpr Supply HAIR_DRYER{"Hair Dryer", MEDIUM, 30, 0};
+    static constexpr Supply HAIR_DRYER{"Hair Dryer", MUG.carry, MUG.points, MUG.workerReward};
     static constexpr Supply TEXTBOOK{"Textbook", LARGE, 60, 0};
-    static constexpr Supply BACKPACK{"Backpack", LARGE, 60, 0};
+    static constexpr Supply BACKPACK{"Backpack", TEXTBOOK.carry, TEXTBOOK.points, TEXTBOOK.workerReward};
     static constexpr Supply MATTRESS{"Mattress", GIANT, 150, 0};
     static constexpr Supply SUITCASE{"Suitcase", MATTRESS.carry, MATTRESS.points, MATTRESS.workerReward};
     static constexpr Supply SMALL_SEED{"Small Seed", SMALL, 0, 2};
@@ -82,15 +82,17 @@ struct DandoriConfig {
         Supply supply;
         double x;
         double y;
+        const Supply* alternate;
     };
 
     // These sites lie above the top-right to bottom-left diagonal.
     // Their counterparts are at (WORLD_W - x, WORLD_H - y).
-    static constexpr std::array<SpawnPair, 11> SPAWN_PAIRS{{
-        {ERASER, 575, 300}, {KEY, 270, 840}, {HANGER, 1380, 195},
-        {NOODLES, 1110, 695}, {MUG, 290, 1575}, {HAIR_DRYER, 2260, 145},
-        {TEXTBOOK, 2175, 495}, {BACKPACK, 975, 1160},
-        {SMALL_SEED, 920, 390}, {SMALL_SEED, 635, 995}, {MEDIUM_SEED, 1615, 540}
+    static constexpr std::array<SpawnPair, 9> SPAWN_PAIRS{{
+        {ERASER, 950, 190, nullptr}, {KEY, 260, 1030, nullptr}, {HANGER, 1430, 210, nullptr},
+        {NOODLES, 920, 1050, nullptr}, {MUG, 340, 1450, &HAIR_DRYER},
+        {TEXTBOOK, 2320, 320, &BACKPACK},
+        {SMALL_SEED, 650, 490, nullptr}, {MEDIUM_SEED, 1950, 150, nullptr},
+        {SMALL_SEED, 1760, 620, nullptr}
     }};
     static constexpr std::size_t SPAWN_COUNT = SPAWN_PAIRS.size() * 2 + 1;
 };

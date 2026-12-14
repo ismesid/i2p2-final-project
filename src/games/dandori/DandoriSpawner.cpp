@@ -13,6 +13,17 @@ static_assert(CLEARANCE * CLEARANCE >= 2 * ITEM_DRAW_WIDTH * ITEM_DRAW_WIDTH,
               "Dandori spawn clearance must cover the full item outline");
 constexpr double OFFSET = Config::SPAWN_OFFSET;
 constexpr double WORLD_MARGIN = Config::SPAWN_WORLD_MARGIN;
+// Half the separation distance encloses any item, including its outline.
+constexpr double BASE_CLEARANCE = Config::SPAWN_BASE_CLEARANCE + CLEARANCE / 2;
+
+constexpr bool clearsBases(double x, double y) {
+    const double dx1 = x - Config::P1_BASE_X;
+    const double dy1 = y - Config::P1_BASE_Y;
+    const double dx2 = x - Config::P2_BASE_X;
+    const double dy2 = y - Config::P2_BASE_Y;
+    return dx1 * dx1 + dy1 * dy1 >= BASE_CLEARANCE * BASE_CLEARANCE &&
+           dx2 * dx2 + dy2 * dy2 >= BASE_CLEARANCE * BASE_CLEARANCE;
+}
 
 const Vec2 offsets[] = {
     {0, 0}, {OFFSET, 0}, {-OFFSET, 0}, {0, OFFSET}, {0, -OFFSET},
@@ -24,9 +35,9 @@ constexpr auto SPAWN_LAYOUT = [] {
     std::size_t index = 0;
     for (const auto& pair : Config::SPAWN_PAIRS) {
         layout[index++] = pair;
-        layout[index++] = {pair.supply, Config::WORLD_W - pair.x, Config::WORLD_H - pair.y};
+        layout[index++] = {pair.supply, Config::WORLD_W - pair.x, Config::WORLD_H - pair.y, pair.alternate};
     }
-    layout.back() = {Config::MATTRESS, Config::WORLD_W / 2, Config::WORLD_H / 2};
+    layout.back() = {Config::MATTRESS, Config::WORLD_W / 2, Config::WORLD_H / 2, nullptr};
     return layout;
 }();
 
@@ -45,12 +56,7 @@ constexpr bool validSpawnLayout() {
             point.y < Config::SPAWN_EDGE_MARGIN || point.y > Config::WORLD_H - Config::SPAWN_EDGE_MARGIN) {
             return false;
         }
-        const double baseDx[] = {point.x - Config::P1_BASE_X, point.x - Config::P2_BASE_X};
-        const double baseDy[] = {point.y - Config::P1_BASE_Y, point.y - Config::P2_BASE_Y};
-        for (int team = 0; team < 2; ++team) {
-            if (baseDx[team] * baseDx[team] + baseDy[team] * baseDy[team] <
-                Config::SPAWN_BASE_CLEARANCE * Config::SPAWN_BASE_CLEARANCE) return false;
-        }
+        if (!clearsBases(point.x, point.y)) return false;
 
         const double spacing = i == SPAWN_LAYOUT.size() - 1 ?
                                Config::GIANT_ITEM_MIN_SPACING : Config::SPAWN_MIN_SPACING;
@@ -67,7 +73,8 @@ static_assert(validSpawnLayout(), "Dandori spawn layout violates placement or su
 
 bool canSpawn(const Vec2& pos, const std::vector<DandoriCarryItem>& items) {
     if (pos.x < WORLD_MARGIN || pos.x > Config::WORLD_W - WORLD_MARGIN ||
-        pos.y < WORLD_MARGIN || pos.y > Config::WORLD_H - WORLD_MARGIN) return false;
+        pos.y < WORLD_MARGIN || pos.y > Config::WORLD_H - WORLD_MARGIN ||
+        !clearsBases(pos.x, pos.y)) return false;
 
     return std::none_of(items.begin(), items.end(), [&pos](const DandoriCarryItem& item) {
         const Vec2 offset = item.position() - pos;
@@ -83,15 +90,34 @@ DandoriSpawner::DandoriSpawner() {
     }
 }
 
-void DandoriSpawner::selectGiant(unsigned matchSeed, std::vector<DandoriCarryItem>& items) {
-    // Use a separate generator, so choosing the layout never advances the featured sequence.
+void DandoriSpawner::selectLayout(unsigned matchSeed, std::vector<DandoriCarryItem>& items) {
+    // Keep the giant's original draw and leave the featured generator untouched.
     std::mt19937 layoutRandom(matchSeed);
-    const auto giantIndex = static_cast<int>(points.size() - 1);
-    auto& supply = points.back().supply;
-    supply = (layoutRandom() & 1u) != 0 ? Config::SUITCASE : Config::MATTRESS;
-    for (auto& item : items) {
-        if (item.spawnPointIndex == giantIndex) item.itemName = supply.name;
+    points.back().supply = (layoutRandom() & 1u) != 0 ? Config::SUITCASE : Config::MATTRESS;
+    for (std::size_t pairIndex = 0; pairIndex < Config::SPAWN_PAIRS.size(); ++pairIndex) {
+        const auto& pair = Config::SPAWN_PAIRS[pairIndex];
+        const auto& selected = pair.alternate && (layoutRandom() & 1u) != 0
+            ? *pair.alternate : pair.supply;
+        points[2 * pairIndex].supply = selected;
+        points[2 * pairIndex + 1].supply = selected;
     }
+
+    // The debug seed can change before the first update. Variants share the same stats.
+    for (auto& item : items) {
+        if (!owns(item)) continue;
+        item.itemName = points[item.spawnPointIndex].supply.name;
+    }
+}
+
+std::vector<std::string> DandoriSpawner::scoringTypes() const {
+    std::vector<std::string> names;
+    for (const auto& point : points) {
+        const auto& supply = point.supply;
+        if (supply.points > 0 && std::find(names.begin(), names.end(), supply.name) == names.end()) {
+            names.emplace_back(supply.name);
+        }
+    }
+    return names;
 }
 
 void DandoriSpawner::replenish(std::vector<DandoriCarryItem>& items) {

@@ -5,12 +5,14 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 class DandoriSpawner {
 public:
     DandoriSpawner();
-    void selectGiant(unsigned matchSeed, std::vector<DandoriCarryItem>& items);
+    void selectLayout(unsigned matchSeed, std::vector<DandoriCarryItem>& items);
+    std::vector<std::string> scoringTypes() const;
     void replenish(std::vector<DandoriCarryItem>& items);
     bool owns(const DandoriCarryItem& item) const;
     bool cacheMatches(const DandoriCarryItem& item) const;

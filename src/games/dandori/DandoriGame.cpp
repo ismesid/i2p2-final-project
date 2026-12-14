@@ -90,7 +90,7 @@ DandoriGame::DandoriGame(Game& game)
     }
     featuredRandom.seed(matchSeed);
     items.reserve(DandoriConfig::SPAWN_COUNT);
-    spawner.selectGiant(matchSeed, items);
+    spawner.selectLayout(matchSeed, items);
     spawner.replenish(items);
     selectFeatured();
 }
@@ -116,7 +116,7 @@ void DandoriGame::applyDebugOption(const std::string& key, const std::string& va
         if (seed >= 0 && elapsed == 0) {
             matchSeed = static_cast<unsigned>(seed);
             featuredRandom.seed(matchSeed);
-            spawner.selectGiant(matchSeed, items);
+            spawner.selectLayout(matchSeed, items);
             featuredHistory.clear();
             selectFeatured();
         }
@@ -440,27 +440,13 @@ bool DandoriGame::isFeatured(const DandoriCarryItem& item) const {
 }
 
 void DandoriGame::selectFeatured() {
-    std::vector<std::string> present;
-    std::vector<std::string> unused;
-    for (const auto& item : items) {
-        if (item.points() <= 0 || item.workerReward() != 0) continue;
-        const auto& name = item.name();
-        if (std::find(present.begin(), present.end(), name) != present.end()) continue;
+    auto candidates = spawner.scoringTypes();
+    candidates.erase(std::remove_if(candidates.begin(), candidates.end(), [this](const std::string& name) {
+        return std::find(featuredHistory.begin(), featuredHistory.end(), name) != featuredHistory.end();
+    }), candidates.end());
 
-        present.push_back(name);
-        if (std::find(featuredHistory.begin(), featuredHistory.end(), name) == featuredHistory.end()) {
-            unused.push_back(name);
-        }
-    }
-
-    // If all available types have already appeared, change type whenever possible.
-    if (unused.empty() && present.size() > 1) {
-        present.erase(std::remove(present.begin(), present.end(), featuredName), present.end());
-    }
-    const auto& candidates = unused.empty() ? present : unused;
     featuredName.clear();
     if (candidates.empty()) return;
-
     featuredName = candidates[featuredRandom.range(0, static_cast<int>(candidates.size()) - 1)];
     featuredHistory.push_back(featuredName);
 }
