@@ -808,8 +808,9 @@ void DandoriGame::drawCarryDebug(ALLEGRO_FONT* font) const {
                              Game::SCREEN_H - margin, al_map_rgba(10, 14, 18, 225));
 
     const char* caption = isPaused() ? "Carry Debug | Paused" : "Carry Debug | Last world update";
-    al_draw_textf(font, color, margin + 8, y, 0, "%s | Time %.2f | Seed %u | Items %zu/%zu",
-                  caption, elapsed, matchSeed, std::min(items.size(), DEBUG_MAX_ITEMS), items.size());
+    al_draw_textf(font, color, margin + 8, y, 0, "%s | Time %.2f | Seed %u | Items %d/%d",
+                  caption, elapsed, matchSeed, static_cast<int>(std::min(items.size(), DEBUG_MAX_ITEMS)),
+                  static_cast<int>(items.size()));
     al_draw_textf(font, color, margin + 8, y + 20, 0,
                   "FPS %.0f  dt %.4f | P1 %.0f,%.0f Lock %u | P2 %.0f,%.0f Lock %u",
                   Game::FPS, lastUpdateDt, captains[0].position().x, captains[0].position().y, lockedItemIds[1],
