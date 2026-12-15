@@ -27,7 +27,7 @@
 ### 美術重畫（進行中，背景工作）
 - 組員 A 回饋：新圖必須和**原作者 `walk_*` 圖**一致（不是 GPT 舊圖）；Roachy 格擋手臂太長、Bob 格擋看不出握什麼且沒有弓、Bob `fight_ult_0` 筆太靠近眼睛。Student 原圖就是只有左腳穿鞋。
 - Astra 審查 36 格，列 17 格必須重畫（四角色 `fight_ult_0..2`、Student／Roachy／Bob `fight_guard_0`、Mystery `fight_light_1`、`fight_skill_0`），回覆：`scratchpad .../art2/astra_art_reply.txt`（含 prompt 與驗收清單）。
-- ChatGPT 5 小時額度用完；**背景工作會在 15:53 自動重送 5 條 strip**（`scratchpad/075992197781/scratchpad/art2/gen_<student|roachy|bob|mystery_a|mystery_b>/`，輸出 `*_strip.png`）。組員 A 決定**不使用**一次性重置（12/26 到期，留給 12/20–21）。
+- 組員 A 已按下 ChatGPT 一次性重置；12:50 已立刻送出 5 條 strip 生圖（`scratchpad/075992197781/scratchpad/art2/gen_<student|roachy|bob|mystery_a|mystery_b>/`，輸出 `*_strip.png`、紀錄 `log.txt`）。新 session 先檢查有沒有產出，沒有就看 log 重送。
 - 生成後：用 `scratchpad/.../cutin/wind_proc.py` 的流程（切格→以第 1 格校準縮放→鎖原色盤→去背→畫布對齊，頭頂超出就加高畫布）處理；**請 Astra 依原作者圖與退件條件驗收**，合格才給組員 A 看，再取代 assets 裡的檔案。scratchpad 可能被清掉：若不見了，重新照 `astra_art_reply.txt` 流程做（Astra 的 prompt 也可以重新請它寫）。
 
 ---
