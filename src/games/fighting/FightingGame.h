@@ -4,10 +4,10 @@
 #include "games/fighting/FightingHud.h"
 #include "games/fighting/FightingMap.h"
 #include "games/fighting/HitSpark.h"
-#include "games/fighting/UltimateCutIn.h"
 #include "games/fighting/PlatformCharacter.h"
 #include "games/fighting/Projectile.h"
 #include "games/fighting/ProjectileSpawner.h"
+#include "games/fighting/UltimateCutIn.h"
 
 #include <memory>
 #include <string>

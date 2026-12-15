@@ -116,6 +116,7 @@ void FightingGame::startRound() {
     effects.clear();
     cutIn.reset();
     pendingUltimate = -1;
+    ultimatePierce[0] = ultimatePierce[1] = false;   // 每回合乾淨開始
 
     // 每回合重新建立角色：HP、能量、技能冷卻自然回到初始值，不用另外寫重置函式
     const GameSession& s = game.session();
@@ -318,8 +319,12 @@ void FightingGame::drawWindupLayer() {
     PlatformCharacter& d = *players[1 - cutInPlayer];
     cutIn->drawWindupBackdrop(a.position());   // 遮罩（連 HUD 一起壓暗）＋腳下光圈
     a.draw();                                  // 發動者畫在遮罩上面，維持原色
-    // 對手凍結前就在格擋 → 防守部位亮冰藍色，告訴玩家「這招擋得住」
-    if (!ultimatePierce[cutInPlayer]) d.drawGuardGlint(al_map_rgb(150, 220, 255), 4);
+    // 對手凍結前就在格擋、而且面向發動者 → 防守部位亮冰藍色，告訴玩家「這招擋得住」
+    // （背對時格擋無效，所以不亮）
+    int towardAttacker = (a.position().x > d.position().x) ? 1 : -1;
+    if (!ultimatePierce[cutInPlayer] && d.facingSign() == towardAttacker) {
+        d.drawGuardGlint(al_map_rgb(150, 220, 255), 4);
+    }
     cutIn->drawWindupEffects(a.position(), a.facingSign());
 }
 
