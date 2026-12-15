@@ -175,7 +175,7 @@ void ControlsGuide::drawReadyBadge(ResourceManager& resources, int playerIndex, 
                          y + 20 - al_get_font_line_height(font) / 2.0f, ALLEGRO_ALIGN_LEFT, text);
 }
 
-float ControlsGuide::drawKeys(ResourceManager& resources, const ControlRow& row, int player, float x, float cy) {
+void ControlsGuide::drawKeys(ResourceManager& resources, const ControlRow& row, int player, float x, float cy) {
     const float capY = cy - KEY / 2 - 2;   // 鍵帽底下有 4 px 陰影，往上挪一點看起來才置中
 
     if (row.style == ControlRow::Style::Pad && row.keys.size() == 4) {
@@ -184,7 +184,7 @@ float ControlsGuide::drawKeys(ResourceManager& resources, const ControlRow& row,
         for (int i = 1; i < 4; ++i) {
             drawKeyCap(resources, InputManager::keyLabel(player, row.keys[i]), x + (i - 1) * (KEY + 4), cy + 2);
         }
-        return 3 * KEY + 8;
+        return;
     }
 
     float cursor = x;
@@ -198,7 +198,6 @@ float ControlsGuide::drawKeys(ResourceManager& resources, const ControlRow& row,
         drawKeyCap(resources, InputManager::keyLabel(player, row.keys[i]), cursor, capY);
         cursor += KEY + KEY_GAP;
     }
-    return cursor - KEY_GAP - x;
 }
 
 void ControlsGuide::drawKeyCap(ResourceManager& resources, const std::string& label, float x, float y) {

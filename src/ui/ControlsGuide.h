@@ -51,8 +51,7 @@ private:
 
     void drawColumn(ResourceManager& resources, int playerIndex, float x, float y, float w) const;
     void drawReadyBadge(ResourceManager& resources, int playerIndex, float cx, float y) const;
-    // 回傳這一列按鍵區畫了多寬
-    static float drawKeys(ResourceManager& resources, const ControlRow& row, int player, float x, float cy);
+    static void drawKeys(ResourceManager& resources, const ControlRow& row, int player, float x, float cy);
     static void drawKeyCap(ResourceManager& resources, const std::string& label, float x, float y);
 
     ControlsSheet sheet;

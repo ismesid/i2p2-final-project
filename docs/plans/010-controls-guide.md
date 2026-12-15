@@ -82,7 +82,7 @@
 |---|---|---|---|
 | Move | A／D | ←／→ | 左右移動 |
 | Jump | W | ↑ | 跳躍，空中再按一次二段跳 |
-| Guard | 按住 S | 按住 ↓ | 擋下正面攻擊，只受一點傷害 |
+| Guard | 按住 S | 按住 ↓ | 按住：擋下正面攻擊 |
 | Drop | S＋W | ↓＋↑ | 從平台往下跳 |
 | Light | F | , | 角色專屬（見下表） |
 | Heavy | G | . | 角色專屬（見下表） |
@@ -100,7 +100,7 @@
 ### 3.4 新增／修改的檔案
 | 檔案 | 類別 | 職責 | 備註 |
 |---|---|---|---|
-| `src/ui/ControlsGuide.h/.cpp` | `ControlsGuide`（新）＋ `ControlEntry`、`ControlsSheet` 資料結構 | 彈出視窗的狀態（Ready／查看模式）、輸入、繪圖（鍵帽、兩欄、頭像） | ★ 新共用 UI（兩款遊戲使用 → 放 `src/ui/`） |
+| `src/ui/ControlsGuide.h/.cpp` | `ControlsGuide`（新）＋ `ControlRow`、`ControlsSheet` 資料結構 | 彈出視窗的狀態（Ready／查看模式）、輸入、繪圖（鍵帽、兩欄、頭像） | ★ 新共用 UI（兩款遊戲使用 → 放 `src/ui/`） |
 | `src/core/InputManager.h/.cpp` | `InputManager` | 新增 `static std::string keyLabel(int player, Action action)`：回傳鍵帽上要印的字（"W"、","、"↑"…），和 `keyFor()` 放在一起，之後改鍵說明不會不同步 | ★ 共用介面（只新增函式） |
 | `src/core/MiniGame.h/.cpp` | `MiniGame` | 新增 `virtual ControlsSheet controlsSheet() const`（預設回傳空 → 不顯示）；建構子讀出並清除 skip 旗標（見 3.6）；第一次 `update()` 時取 `controlsSheet()`：有內容就 `pauseMenu.setHasControls(true)`，且沒被要求跳過就打開說明；說明開著時不呼叫 `updateGame()`；暫停選單選 `Controls` 時開查看模式；新增 protected `forceControlsGuide()` 給子類別的除錯選項用。說明狀態與 `paused` 分開存，`isPaused()` 行為不變 | ★ 共用介面；宿舍物資爭奪戰沒覆寫 → 行為完全不變 |
 | `src/core/GameSession.h` | `GameSession` | 新增 `bool skipNextControlsGuide = false;`（兩種 Restart 設成 true；`MiniGame` 建構子讀出後**無條件**設回 false） | ★ 共用介面 |
@@ -133,6 +133,7 @@
 - Ready 模式中按 ESC：照常打開暫停選單（可以直接回大廳）；關掉暫停後回到說明。
 - `MiniGame::update()` 的處理順序：① 說明在**查看模式**時，先交給 `ControlsGuide` 處理（ESC 或確認鍵 → 關閉說明、回暫停選單）然後 `return`，不走下面的 ESC 暫停切換；② ESC 切換暫停；③ 暫停中跑 `PauseMenu`，選到 `Controls` 的那一幀**只打開說明就 `return`**（避免同一幀的確認鍵立刻把說明關掉）；④ 說明在 Ready 模式 → 更新說明、`return`；⑤ 否則 `updateGame()`。
 - 查看模式也接受滑鼠左鍵點擊關閉（暫停選單本身支援滑鼠）。
+- 開場說明（Ready）開著時按 ESC 再選 `Controls`：直接回到開場說明（不另開查看模式），保留兩人已按的 READY（刻意設計）。
 - **初始化時機**：`SceneManager` 淡入的 0.3 秒內只呼叫 `draw()`、不呼叫 `update()`。為了不讓玩家先看到沒有說明的畫面，把「取 `controlsSheet()`、設定 `PauseMenu`、決定要不要打開說明」包成私有的 `initGuideOnce()`（`guideInitialized` 旗標防重複），在 `update()` 與 `draw()` 開頭都呼叫（此時子類別已建好，呼叫虛擬函式安全）。
 - `MiniGame::draw()` 疊放順序：`drawGame()` → 說明在 Ready 模式時畫說明 → `paused` 且不在查看模式時畫 `PauseMenu` → 查看模式時只畫說明（不畫 PauseMenu）。所以 Ready 說明上按 ESC，暫停選單會蓋在說明上面。
 - 兩種 Restart 都要在 `changeScene(SceneFactory::createMiniGame(...))` **之前**設 skip 旗標（新場景的建構子在 `createMiniGame` 裡就執行）。
@@ -255,3 +256,26 @@
    - **回覆**：已寫入 §3.6。
 6. 🟢 確認 Ready 鍵不會漏到遊戲與選地圖。
    - **回覆**：無需修改。
+
+### 程式審查 第 1 輪
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理 |
+| 日期 | 2026-12-15 |
+| 判定 | 通過 |
+
+- 範圍：`git diff main...HEAD -- src`，14 檔 +532／−28；`-Wall -Wextra` 0 warning。
+- 逐項確認：Ready 說明不漏鍵、0.4 秒鎖定、ESC 暫停疊放、Controls 查看模式（開啟那一幀不被關、ESC 回暫停選單）、兩種 Restart 的 skip 旗標時機、截圖模式與 `guide=1`、`PauseMenu` vector 索引／滑鼠／音量皆正確；`DandoriGame` 不受影響。
+
+#### 意見
+1. 🟡 Ready 說明 → ESC → Controls 會直接回到 Ready 說明，計畫沒寫。
+   - **回覆**：已補在 §3.6（刻意保留 READY 狀態）。
+2. 🟢 宿舍暫停面板高度 460→450。
+   - **回覆**：已修，去掉 `-10`，5 項時面板高度維持 460。
+3. 🟢 `drawKeys()` 回傳值沒用到。
+   - **回覆**：已改成 `void`。
+4. 🟢 計畫寫 `ControlEntry`，程式叫 `ControlRow`。
+   - **回覆**：計畫已改。
+5. 🟢 Guard 文字計畫與程式不一致。
+   - **回覆**：計畫同步為程式的「按住：擋下正面攻擊」。

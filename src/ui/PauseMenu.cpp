@@ -34,7 +34,7 @@ void PauseMenu::setHasControls(bool hasControls) {
 
 int PauseMenu::itemCount() const { return static_cast<int>(items.size()); }
 
-float PauseMenu::panelHeight() const { return FIRST_ROW_OFFSET + itemCount() * ROW_H + BOTTOM_PADDING - 10; }
+float PauseMenu::panelHeight() const { return FIRST_ROW_OFFSET + itemCount() * ROW_H + BOTTOM_PADDING; }
 float PauseMenu::panelY() const { return (Game::SCREEN_H - panelHeight()) / 2; }
 
 Rect PauseMenu::itemRect(int index) const {
