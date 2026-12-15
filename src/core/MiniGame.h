@@ -41,6 +41,7 @@ private:
     bool paused = false;
     bool finished = false;
     ControlsGuide guide;
+    ControlsSheet guideSheet;   // 存起來給暫停選單的 Controls 再打開
     bool guideInitialized = false;
     bool skipGuide = false;   // Restart 或截圖模式：不顯示開場說明
 };
