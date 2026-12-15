@@ -70,19 +70,12 @@ void MysteryCutIn::drawScene(double t) {
         const char* const* shape = (t < 0.45) ? HALF_WAY : EXCLAIM;
         drawPixelShape(shape, shapeLeft, 140, cell, yellow(), inkBlack());
     }
-    // 5. 標題：畫在插畫「上面」，底下墊一條深色橫幅 → 不會被頭或拳頭擋住
-    //    先在 0.08 秒淡入小字，0.47 秒整句放大砸下來
-    if (t > 0.08) {
-        float a = static_cast<float>(progress(t, 0.08, 0.12));
-        bool slam = t > 0.47;
-        float bandH = slam ? 110.0f : 70.0f;
-        fillRect(0, 24, Game::SCREEN_W, 24 + bandH, fade(inkBlack(), 0.75f * a));
-        if (!slam) {
-            drawTitle("這題會考嗎……", 640, 36, 40, al_map_rgb(240, 230, 200), inkBlack(), a, ALLEGRO_ALIGN_CENTRE);
-        } else {
-            float s = static_cast<float>(1 + 0.8 * (1 - easeOut(progress(t, 0.47, 0.52))));
-            drawTitle("這題會考嗎？", 640, 34, 76, yellow(), inkBlack(), static_cast<float>(progress(t, 0.47, 0.49)),
-                      ALLEGRO_ALIGN_CENTRE, s);
-        }
+    // 5. 標題：問號變成驚嘆號時，整句「這題會考嗎？」放大砸下來
+    //    畫在插畫「上面」、底下墊一條深色橫幅 → 不會被頭或拳頭擋住
+    if (t > 0.47) {
+        float a = static_cast<float>(progress(t, 0.47, 0.49));
+        float s = static_cast<float>(1 + 0.8 * (1 - easeOut(progress(t, 0.47, 0.52))));
+        fillRect(0, 24, Game::SCREEN_W, 134, fade(inkBlack(), 0.75f * a));
+        drawTitle("這題會考嗎？", 640, 34, 76, yellow(), inkBlack(), a, ALLEGRO_ALIGN_CENTRE, s);
     }
 }

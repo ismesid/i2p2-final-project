@@ -20,7 +20,7 @@
 | `images/effects/fighting/hit_spark_*.png` | 本組自製（Python 程式繪製像素火花） | 自製 | 對打命中火花 |
 | `images/effects/fighting/ultimate_*.png` | 本組以 GPT 圖像模型生成（美術構想與 prompt 由 GPT 6.3 Astra 協助），角色參考吳是悅原圖（原作者同意），品質參考對打背景與封面圖；後處理去背、縮放 | 同吳是悅授權 | 對打大招滿版插畫（計畫 011） |
 | `images/effects/fighting/fx_*.png` | 本組以 GPT 圖像模型生成（設計與 prompt 由 GPT 6.3 Astra 協助、Astra 驗收），畫風參考吳是悅原圖（原作者同意）；後處理切格、去背 | 同吳是悅授權 | 角色專屬攻擊刀光、大招範圍預告、Bob 瞄準線（計畫 011） |
-| `audio/sfx/fight_ultimate_oh.wav` | [OpenGameArt「OoOoOoOoOoOoOo」](https://opengameart.org/node/147407)，配音員 AuraVoice 錄製；本組截短、降低音調、淡出、音量標準化 | CC0 | 大招發動音效（計畫 011） |
+| `audio/sfx/fight_ultimate_oh.wav` | [OpenGameArt「OoOoOoOoOoOoOo」](https://opengameart.org/node/147407)，配音員 AuraVoice 錄製；本組降低音調、壓縮放大音量、淡出 | CC0 | 大招發動音效（計畫 011） |
 | `audio/bgm/fighting.ogg` | "8-bit Battle Loop"，Wolfgang_（https://opengameart.org/content/8-bit-battle-loop） | CC0 | 對打 BGM，原檔轉存 |
 | `audio/sfx/fight_hit_light.wav`、`fight_guard.wav` | "Punch"，qubodup（https://opengameart.org/content/punch） | CC0 | 由 `qubodupPunch01/02` 剪輯；格擋音另做升調與高通濾波 |
 | `audio/sfx/fight_hit_heavy.wav`、`fight_ko.wav` | "37 hits/punches"，Independent.nu（https://opengameart.org/content/37-hitspunches） | CC0 | 由 `hit08`、`hit05` 剪輯；KO 音另做降調與回音 |
