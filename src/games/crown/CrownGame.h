@@ -93,6 +93,8 @@ private:
     // 某位玩家造成的東西（漂浮文字、光效）要不要對 viewer 隱藏：Bob 隱形中且 viewer 是對手
     bool isHiddenFrom(int ownerIndex, int viewer) const;
     void drawHud();
+    // 這個鏡頭裡有沒有角色被 viewer 那側的 HUD 面板擋住（要在 camera.apply() 之後呼叫）
+    bool isUnderHudPanel(int viewer) const;
 
     CrownMap campusMap;
     std::array<CrownPlayer, 2> players;
@@ -107,6 +109,7 @@ private:
     std::array<CrownCamera, 2> cameras;
     CrownCamera overviewCamera;
     CrownHud hud;
+    std::array<bool, 2> hudSeeThrough = {false, false};   // 哪一側的 HUD 面板底下有角色（變半透明）
     bool showOverview = false;
     double zoom;
 

@@ -1,6 +1,9 @@
 #pragma once
 
 #include "ui/CooldownIcon.h"
+#include "utils/Rect.h"
+
+#include <allegro5/allegro.h>
 
 #include <array>
 #include <vector>
@@ -17,13 +20,20 @@ class ResourceManager;
 class CrownHud {
 public:
     explicit CrownHud(ResourceManager& resources);
+    ~CrownHud();
+    CrownHud(const CrownHud&) = delete;
+    CrownHud& operator=(const CrownHud&) = delete;
+
+    // 某位玩家的面板＋技能圖示佔的螢幕範圍（playerIndex 1 = 左上、2 = 右上）：角色走到這裡面時面板要變透明
+    static Rect panelArea(int playerIndex);
 
     void update(double dt);   // 短暫圖示倒數
     // 在某位玩家的狀態列短暫顯示一個圖示 1.5 秒（+5 秒、瞬移）；playerIndex 為 1 或 2
     void flashIcon(int playerIndex, const char* iconPath);
 
     // 不是 const：要透過 Character::skill() 讀技能冷卻
-    void drawPlayerPanels(std::array<CrownPlayer, 2>& players, double elapsed);
+    // see[0]／see[1] = true：P1／P2 那一側有角色躲在面板底下 → 那側的面板變半透明，看得到角色
+    void drawPlayerPanels(std::array<CrownPlayer, 2>& players, double elapsed, const std::array<bool, 2>& see);
     void drawClock(double elapsed);
     void drawCountdown(double remaining);   // 顯示 3、2、1
     void drawGoText();                       // 顯示「開始！」
@@ -38,6 +48,9 @@ private:
     void drawCenterText(const char* text, int fontSize, bool chinese);
 
     ResourceManager& resources;
+    // 面板先畫在這張透明圖上，再整張以不同透明度貼到畫面（左右兩側分開）；
+    // 這樣面板裡的文字、頭像、技能圖示不用每個都各自處理透明度
+    ALLEGRO_BITMAP* layer = nullptr;
     CooldownIcon skillIcon;
 
     // 短暫圖示：哪張圖、還剩幾秒
