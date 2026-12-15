@@ -27,6 +27,11 @@ inline constexpr const char* TILE_GONDOLA = "assets/images/maps/fighting/tile_go
 
 // ── 特效（本組自製）：檔名＝前綴＋編號＋.png ──
 inline constexpr const char* SPARK_HIT = "assets/images/effects/fighting/hit_spark_";
-inline constexpr const char* SPARK_GUARD = "assets/images/effects/fighting/guard_spark_";
+
+// ── 大招插畫（GPT 生成，以原作者角色圖為身分參考、對打背景為品質參考；計畫 011）──
+inline constexpr const char* ULT_STUDENT = "assets/images/effects/fighting/ultimate_student.png";
+inline constexpr const char* ULT_ROACHY = "assets/images/effects/fighting/ultimate_roachy.png";
+inline constexpr const char* ULT_BOB = "assets/images/effects/fighting/ultimate_bob.png";
+inline constexpr const char* ULT_MYSTERY = "assets/images/effects/fighting/ultimate_mystery.png";
 
 }  // namespace FightingAssets

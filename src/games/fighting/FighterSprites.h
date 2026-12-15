@@ -9,7 +9,8 @@
 class ResourceManager;
 
 // 對打角色的動作
-enum class FighterAction { Idle, Walk, Jump, Fall, Light, Heavy, Hit, Guard, Skill, Ko, Count };
+// Ultimate = 大招凍結時的戰場內起手影格（計畫 011）
+enum class FighterAction { Idle, Walk, Jump, Fall, Light, Heavy, Hit, Guard, Skill, Ko, Ultimate, Count };
 
 // 一個角色在對打中所有動作的影格（只畫朝右，朝左時翻轉）
 // 檔名：assets/images/characters/<角色>/fight_<動作>_<n>.png；走路沿用 walk_right_0..3

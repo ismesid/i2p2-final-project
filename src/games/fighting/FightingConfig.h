@@ -149,6 +149,35 @@ constexpr double GUARD_PUSHBACK = 25;       // 攻擊被擋下時，攻擊方被
 constexpr double GUARD_PUSHBACK_TIME = 0.1; // 推開用 0.1 秒滑過去，不是瞬移
 constexpr double GUARD_HITSTOP = 0.05;      // 格擋成功也有一點停頓
 
+// 格擋錨點：防守部位（書、交叉前腳、筆、舉起的手）相對腳底中心的位置（朝右；朝左時 x 取負）
+// 給格擋高光與擋下特效定位（計畫 011，由格擋影格的像素位置量出來）
+struct GuardAnchor {
+    double dx;
+    double dy;
+};
+inline GuardAnchor guardAnchorFor(CharacterId id) {
+    switch (id) {
+    case CharacterId::Student: return {26, -36};
+    case CharacterId::Roachy: return {13, -38};
+    case CharacterId::Bob: return {19, -39};
+    case CharacterId::Mystery:
+    default: return {16, -70};
+    }
+}
+constexpr double GUARD_GLINT_PERIOD = 0.4;   // 按住格擋時，高光每 0.4 秒閃一下
+constexpr double BLOCK_RECOIL_TIME = 0.1;    // 擋下時防守方畫面往後縮（只是繪製偏移）
+constexpr double BLOCK_RECOIL_PX = 3;
+
+// ── 大招演出（計畫 011）：凍結全場 → ①戰場內起手 → ②滿版插畫 → 恢復；試玩後再調 ──
+constexpr double ULT_WINDUP_STUDENT = 0.40;
+constexpr double ULT_WINDUP_ROACHY = 0.35;
+constexpr double ULT_WINDUP_BOB = 0.45;
+constexpr double ULT_WINDUP_MYSTERY = 0.50;
+constexpr double ULT_SCENE_STUDENT = 0.70;
+constexpr double ULT_SCENE_ROACHY = 0.65;
+constexpr double ULT_SCENE_BOB = 0.75;
+constexpr double ULT_SCENE_MYSTERY = 0.70;
+
 // ── 打擊感（§9）──
 constexpr double SHAKE_TIME = 0.15;       // 畫面震動（重攻擊命中、KO）
 constexpr double SHAKE_AMOUNT = 6;

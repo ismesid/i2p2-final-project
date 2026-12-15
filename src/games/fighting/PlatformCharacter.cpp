@@ -50,6 +50,7 @@ void PlatformCharacter::setControlEnabled(bool enabled) { controlEnabled = enabl
 void PlatformCharacter::updateControl(double dt) {
     jumpEvent = false;   // 事件只維持一幀
     swingEvent = false;
+    ultimateEvent = false;
     recordInput();
     // 命中停頓中（dt = 0）：只記錄按鍵緩衝，位置與計時器都不動
     if (dt <= 0) return;
@@ -102,6 +103,7 @@ void PlatformCharacter::updateTimers(double dt) {
     dropTimer -= dt;
     flashTimer -= dt;
     skillAnimTimer -= dt;
+    blockRecoilTimer -= dt;
     animTime += dt;
 }
 
@@ -345,10 +347,12 @@ void PlatformCharacter::tryStartAttack() {
     if (isActing() || !controlEnabled || guarding) return;
 
     if (heavyBufferTimer > 0 && heavyCooldown <= 0 && energy() >= HEAVY_COST) {
-        // 重攻擊：能量集滿才能用，發動時能量歸零並開始冷卻
+        // 重攻擊＝大招：能量集滿才能用，發動時能量歸零並開始冷卻
+        // 同時發出「大招事件」→ FightingGame 在這一幀結尾凍結全場、播放大招演出（計畫 011）
         spendEnergy(HEAVY_COST);
         heavyCooldown = HEAVY_COOLDOWN;
         startAttack(moves.heavy);
+        ultimateEvent = true;
     } else if (attackBufferTimer > 0 && !lightBlockedByPen()) {
         startAttack(moves.light);
     } else if (skillBufferTimer > 0 && mySkill) {
@@ -416,16 +420,20 @@ const Platform* PlatformCharacter::platformBelow() const { return onGround ? sta
 
 // ───────────────────────── 受擊 ─────────────────────────
 
-bool PlatformCharacter::receiveHit(const AttackData& hit, int direction) {
+bool PlatformCharacter::receiveHit(const AttackData& hit, int direction, bool canBlock) {
     // 正面格擋：正在格擋，而且面向攻擊者（攻擊者在 -direction 那一側）
-    if (guarding && facingSign() == -direction) {
+    if (canBlock && guarding && facingSign() == -direction) {
         blockingThisHit = true;
         takeDamage(hit.damage);   // 會經過覆寫的 modifyIncomingDamage → 只剩 20%
         blockingThisHit = false;
         guardStunTimer = hit.guardStun;
         guarding = true;
+        blockRecoilTimer = BLOCK_RECOIL_TIME;
         return true;              // 不被擊退、不閃白
     }
+
+    // 沒擋下（含「凍結前沒在格擋」的大招）：格擋硬直歸零，不然下一幀 updateGuard 又會把 guarding 設回 true
+    guardStunTimer = 0;
 
     takeDamage(hit.damage);
     stun(hit.hitstun);           // 會呼叫 onStunned → 中斷技能位移
@@ -459,6 +467,11 @@ void PlatformCharacter::setSprites(const FighterSprites* s) { sprites = s; }
 FighterAction PlatformCharacter::currentAction(int& index) const {
     // 依優先順序決定現在演哪個動作、第幾格
     index = 0;
+    // 大招凍結中：演起手影格（依演出進度選格，凍結時角色不更新，所以進度由 FightingGame 給）
+    if (ultimatePose >= 0) {
+        index = static_cast<int>(ultimatePose * sprites->frameCount(FighterAction::Ultimate));
+        return FighterAction::Ultimate;
+    }
     if (isDead()) return FighterAction::Ko;
     if (isStunned()) return FighterAction::Hit;
     if (skillAnimTimer > 0) {
@@ -512,30 +525,59 @@ void PlatformCharacter::draw() {
         }
     }
 
+    // 剛擋下攻擊：畫面往後縮幾 px（只是繪製偏移，碰撞框不動）
+    double drawX = pos.x;
+    if (blockRecoilTimer > 0) drawX -= facingSign() * BLOCK_RECOIL_PX * (blockRecoilTimer / BLOCK_RECOIL_TIME);
+
     // 本體：受擊硬直中稍微變暗
     ALLEGRO_COLOR tint = isStunned() ? al_map_rgb(200, 200, 200) : al_map_rgb(255, 255, 255);
-    drawSprite(bmp, pos.x, tint);
+    drawSprite(bmp, drawX, tint);
 
     // 受擊閃白：用「相加」混色再畫一次 → 顏色往白色加亮，畫完立刻恢復預設混色
     if (flashTimer > 0) {
         int op, src, dst;
         al_get_blender(&op, &src, &dst);
         al_set_blender(ALLEGRO_ADD, ALLEGRO_ONE, ALLEGRO_ONE);
-        drawSprite(bmp, pos.x, al_map_rgb(255, 255, 255));
+        drawSprite(bmp, drawX, al_map_rgb(255, 255, 255));
         al_set_blender(op, src, dst);
     }
 
     drawAttack();
 
-    // 格擋：身體前方一面半透明護盾；剛擋下攻擊時比較亮
-    if (guarding) {
-        Rect b = bodyRect();
-        double shieldX = pos.x + facingSign() * (BODY_W / 2 + 8);
-        float alpha = (guardStunTimer > 0) ? 0.8f : 0.45f;
-        al_draw_filled_rounded_rectangle(shieldX - 5, b.y + 4, shieldX + 5, b.bottom() - 4, 4, 4,
-                                         al_map_rgba_f(0.55f * alpha, 0.85f * alpha, 1.0f * alpha, alpha));
+    // 格擋：不畫護盾（計畫 011：拿掉「塑膠牆」），格擋姿勢圖本身就是防守；
+    // 只在防守部位（書、交叉前腳、筆、舉起的手）每 0.4 秒閃一下小高光
+    if (guarding && ultimatePose < 0) {
+        double phaseInCycle = std::fmod(animTime, GUARD_GLINT_PERIOD) / GUARD_GLINT_PERIOD;
+        if (phaseInCycle < 0.3) drawGuardGlint(al_map_rgb(255, 245, 215), 3);
     }
 }
+
+Vec2 PlatformCharacter::guardAnchor() const {
+    GuardAnchor a = guardAnchorFor(characterId());
+    return Vec2(pos.x + facingSign() * a.dx, pos.y + a.dy);
+}
+
+void PlatformCharacter::drawGuardGlint(ALLEGRO_COLOR color, float size) const {
+    // 小小的十字星光：一個方塊＋上下左右四個點（像素風，不用圖片）
+    Vec2 c = guardAnchor();
+    float x = static_cast<float>(c.x);
+    float y = static_cast<float>(c.y);
+    al_draw_filled_rectangle(x - size / 2, y - size / 2, x + size / 2, y + size / 2, color);
+    al_draw_filled_rectangle(x - size / 2, y - size * 2, x + size / 2, y - size, color);
+    al_draw_filled_rectangle(x - size / 2, y + size, x + size / 2, y + size * 2, color);
+    al_draw_filled_rectangle(x - size * 2, y - size / 2, x - size, y + size / 2, color);
+    al_draw_filled_rectangle(x + size, y - size / 2, x + size * 2, y + size / 2, color);
+}
+
+bool PlatformCharacter::ultimateStartedThisFrame() const { return ultimateEvent; }
+
+bool PlatformCharacter::isUsingHeavy() const {
+    return phase != AttackPhase::None && move == &moves.heavy && dashTimer <= 0;
+}
+
+bool PlatformCharacter::isInHeavyStartup() const { return phase == AttackPhase::Startup && move == &moves.heavy; }
+
+void PlatformCharacter::setUltimatePose(double progress) { ultimatePose = progress; }
 
 void PlatformCharacter::drawAttack() const {
     // 圖片已經畫出出拳、揮書、拉弓；這裡只補「圖片畫不出來的判定範圍」：Roachy 拉人的長前腳（220 px）

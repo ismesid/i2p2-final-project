@@ -56,10 +56,21 @@ public:
     // 這一幀發生的動作事件（給 FightingGame 播音效；角色本身不碰音效）
     bool jumpedThisFrame() const;
     bool swungThisFrame() const;              // 近戰／拉人出判定、或衝刺開始
+    bool ultimateStartedThisFrame() const;    // 這一幀發動了大招（重攻擊，計畫 011）
+
+    // ── 大招（計畫 011）──
+    bool isUsingHeavy() const;                // 正在出重攻擊（不含 Mystery 衝刺）
+    bool isInHeavyStartup() const;            // 重攻擊前搖中（大招演出要在這時才播）
+    // 凍結演出時的起手影格：progress 0～1；傳負數＝不用起手影格
+    void setUltimatePose(double progress);
+    // 格擋高光（按住格擋時的小閃光；凍結時用冰藍色提示「擋得住」）
+    void drawGuardGlint(ALLEGRO_COLOR color, float size) const;
+    Vec2 guardAnchor() const;                 // 防守部位在畫面上的位置（擋下特效從這裡爆開）
 
     // 被打中：扣血、硬直、擊退、閃白。direction = 被打飛的水平方向（+1 / -1）
     // 回傳 true = 被正面格擋（只受少量傷害、不被擊退）
-    bool receiveHit(const AttackData& attack, int direction);
+    // canBlock = false：這一擊不能格擋（對手凍結前沒在擋的大招，計畫 011）
+    bool receiveHit(const AttackData& attack, int direction, bool canBlock = true);
 
     void applyKnockback(const Vec2& impulse) override;
 
@@ -147,6 +158,9 @@ private:
     double flashTimer = 0;
     bool jumpEvent = false;
     bool swingEvent = false;
+    bool ultimateEvent = false;
+    double ultimatePose = -1;                 // 凍結演出的起手影格進度（負數＝沒有）
+    double blockRecoilTimer = 0;              // 剛擋下：畫面往後縮一點（只影響繪製）
 
     // 動畫
     const FighterSprites* sprites = nullptr;

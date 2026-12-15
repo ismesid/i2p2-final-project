@@ -9,7 +9,8 @@
 namespace {
 // 每個動作對應的檔名（不含編號）
 const char* const ACTION_NAMES[] = {"fight_idle", "walk_right", "fight_jump", "fight_fall", "fight_light",
-                                    "fight_heavy", "fight_hit", "fight_guard", "fight_skill", "fight_ko"};
+                                    "fight_heavy", "fight_hit", "fight_guard", "fight_skill", "fight_ko",
+                                    "fight_ult"};
 const int MAX_FRAMES = 8;
 }  // namespace
 
@@ -29,6 +30,10 @@ FighterSprites::FighterSprites(ResourceManager& res, CharacterId id) {
     ALLEGRO_BITMAP* fallback = frames[static_cast<int>(FighterAction::Walk)].empty()
                                    ? nullptr
                                    : frames[static_cast<int>(FighterAction::Walk)][0];
+    // 大招起手缺圖：退回重攻擊第 0 格（比走路圖像「準備出招」）；連重攻擊也缺圖時，交給下面的迴圈退回走路第 0 格
+    auto& ult = frames[static_cast<int>(FighterAction::Ultimate)];
+    const auto& heavy = frames[static_cast<int>(FighterAction::Heavy)];
+    if (ult.empty() && !heavy.empty()) ult.push_back(heavy[0]);
     for (auto& list : frames) {
         if (list.empty() && fallback) list.push_back(fallback);
     }

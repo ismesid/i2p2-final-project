@@ -68,3 +68,6 @@ void Projectile::draw() {
         break;
     }
 }
+
+void Projectile::setPierceGuard(bool pierce) { pierceGuard = pierce; }
+bool Projectile::piercesGuard() const { return pierceGuard; }
