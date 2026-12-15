@@ -31,6 +31,8 @@ constexpr float SKILL_ICON_Y = PANEL_Y + PANEL_H + 8;
 constexpr float STATUS_ICON_SIZE = 36;
 constexpr float STATUS_ICON_GAP = 6;
 constexpr float STATUS_ICON_Y = SKILL_ICON_Y + SKILL_ICON_SIZE + 10;
+constexpr float LAYER_H = 260;                // 面板、技能、狀態圖示都在畫面最上面 260 px 內
+constexpr float SEE_THROUGH_ALPHA = 0.35f;     // 角色在面板底下時，面板只剩 35% 不透明
 constexpr float COUNTDOWN_Y_RATIO = 0.3f;     // 倒數大字放在畫面上方約 1/3，不蓋住開局中央的殼
 
 ALLEGRO_COLOR playerColor(int playerIndex) {
@@ -39,6 +41,15 @@ ALLEGRO_COLOR playerColor(int playerIndex) {
 }  // namespace
 
 CrownHud::CrownHud(ResourceManager& resources) : resources(resources), skillIcon(SKILL_ICON_SIZE) {}
+
+CrownHud::~CrownHud() {
+    if (layer) al_destroy_bitmap(layer);
+}
+
+Rect CrownHud::panelArea(int playerIndex) {
+    const float x = (playerIndex == 1) ? PANEL_MARGIN : Game::SCREEN_W - PANEL_MARGIN - PANEL_W;
+    return Rect(x, 0, PANEL_W, SKILL_ICON_Y + SKILL_ICON_SIZE);
+}
 
 void CrownHud::update(double dt) {
     for (std::vector<Flash>& list : flashes) {
@@ -52,7 +63,15 @@ void CrownHud::flashIcon(int playerIndex, const char* iconPath) {
     flashes[playerIndex - 1].push_back(Flash{iconPath, CrownConfig::HUD_FLASH_SECONDS});
 }
 
-void CrownHud::drawPlayerPanels(std::array<CrownPlayer, 2>& players, double elapsed) {
+void CrownHud::drawPlayerPanels(std::array<CrownPlayer, 2>& players, double elapsed, const std::array<bool, 2>& see) {
+    // 1. 先畫到透明的 layer 上（換畫布前記下原本的畫布，畫完換回去；每張畫布有自己的 transform，不會互相影響）
+    if (!layer) layer = al_create_bitmap(Game::SCREEN_W, static_cast<int>(LAYER_H));
+    ALLEGRO_BITMAP* screen = al_get_target_bitmap();
+    if (layer) {
+        al_set_target_bitmap(layer);
+        al_clear_to_color(al_map_rgba(0, 0, 0, 0));
+    }
+
     const float p1X = PANEL_MARGIN;
     const float p2X = Game::SCREEN_W - PANEL_MARGIN - PANEL_W;
     drawPanel(players[0], p1X, elapsed);
@@ -63,6 +82,15 @@ void CrownHud::drawPlayerPanels(std::array<CrownPlayer, 2>& players, double elap
     // 狀態圖示列在技能圖示下面：P1 從左往右排、P2 從右往左排
     drawStatusIcons(players[0], p1X, true);
     drawStatusIcons(players[1], p2X + PANEL_W - STATUS_ICON_SIZE, false);
+
+    // 2. 左右兩半各自用自己的透明度貼回畫面
+    if (!layer) return;   // 建立失敗：上面已經直接畫在畫面上了
+    al_set_target_bitmap(screen);
+    const float half = Game::SCREEN_W / 2.0f;
+    for (int side = 0; side < 2; ++side) {
+        const float a = see[side] ? SEE_THROUGH_ALPHA : 1.0f;
+        al_draw_tinted_bitmap_region(layer, al_map_rgba_f(a, a, a, a), side * half, 0, half, LAYER_H, side * half, 0, 0);
+    }
 }
 
 void CrownHud::drawStatusIcons(const CrownPlayer& player, float x, bool growRight) {

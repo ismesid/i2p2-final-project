@@ -6,12 +6,13 @@
 
 #include <algorithm>
 
-EffectSprite::EffectSprite(const Vec2& ground, ALLEGRO_COLOR color, int ownerIndex)
-    : color(color), owner(ownerIndex) {
+EffectSprite::EffectSprite(const Vec2& ground, ALLEGRO_COLOR color, int ownerIndex, bool secret)
+    : color(color), owner(ownerIndex), secret(secret) {
     pos = ground;
 }
 
 int EffectSprite::ownerIndex() const { return owner; }
+bool EffectSprite::isSecret() const { return secret; }
 
 void EffectSprite::update(double dt) {
     age += dt;
