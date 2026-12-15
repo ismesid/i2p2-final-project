@@ -33,6 +33,7 @@ public:
 protected:
     void updateGame(double dt) override;
     void drawGame() override;
+    ControlsSheet controlsSheet() const override;   // 開場按鍵說明（計畫 010）
 
 private:
     // MapSelect：自由模式進場先選地圖（只畫卡片，角色還沒建立）

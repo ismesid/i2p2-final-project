@@ -44,6 +44,10 @@ public:
     // false = 忽略真實鍵盤滑鼠事件（截圖模式）
     void setRealInputEnabled(bool enabled);
 
+    // 鍵帽上要印的字（按鍵說明用），例：(1, Action1) → "F"、(2, Up) → "↑"
+    // 方向鍵回傳 "↑" "↓" "←" "→"：字型不一定有這幾個字，ControlsGuide 看到它們會改畫三角形
+    static std::string keyLabel(int player, Action action);
+
     // 把除錯用名稱（P1_UP、P2_A1、ESC、ENTER、1…）轉成 Allegro 按鍵代碼，找不到回傳 -1
     static int debugKeyCode(const std::string& name);
 

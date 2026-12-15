@@ -110,6 +110,32 @@ bool InputManager::mouseClicked() const { return mouseClickedFlag; }
 void InputManager::injectKey(int keycode, bool down) { setKey(keycode, down); }
 void InputManager::setRealInputEnabled(bool enabled) { realInputEnabled = enabled; }
 
+std::string InputManager::keyLabel(int player, Action action) {
+    // 和 keyFor() 是同一份對照（proposal §9），改鍵時兩邊要一起改
+    if (player == 1) {
+        switch (action) {
+        case Action::Up: return "W";
+        case Action::Down: return "S";
+        case Action::Left: return "A";
+        case Action::Right: return "D";
+        case Action::Action1: return "F";
+        case Action::Action2: return "G";
+        case Action::Action3: return "H";
+        }
+    } else {
+        switch (action) {
+        case Action::Up: return "↑";
+        case Action::Down: return "↓";
+        case Action::Left: return "←";
+        case Action::Right: return "→";
+        case Action::Action1: return ",";
+        case Action::Action2: return ".";
+        case Action::Action3: return "/";
+        }
+    }
+    return "?";
+}
+
 int InputManager::debugKeyCode(const std::string& name) {
     if (name == "ESC") return ALLEGRO_KEY_ESCAPE;
     if (name == "ENTER") return ALLEGRO_KEY_ENTER;

@@ -9,10 +9,40 @@
 #include <memory>
 
 MiniGame::MiniGame(Game& game, GameId id)
-    : Scene(game), id(id), pauseMenu(game.session().mode == GameMode::Story ? "Main Menu" : "Back to Lobby") {}
+    : Scene(game), id(id), pauseMenu(game.session().mode == GameMode::Story ? "Main Menu" : "Back to Lobby") {
+    // 旗標只用一次：讀出來後不論這款遊戲有沒有說明都清掉，才不會漏到下一場
+    skipGuide = game.session().skipNextControlsGuide || game.isScreenshotMode();
+    game.session().skipNextControlsGuide = false;
+}
+
+ControlsSheet MiniGame::controlsSheet() const { return ControlsSheet(); }
+
+void MiniGame::initGuideOnce() {
+    if (guideInitialized) return;
+    guideInitialized = true;
+    guideSheet = controlsSheet();
+    if (guideSheet.empty()) return;            // 這款遊戲沒有說明（例：宿舍物資爭奪戰）→ 什麼都不變
+    pauseMenu.setHasControls(true);            // 暫停選單多一項 Controls
+    if (skipGuide) return;
+    guide.open(guideSheet, game.session().p1Char, game.session().p2Char, ControlsGuide::Mode::Ready);
+}
+
+void MiniGame::forceControlsGuide() {
+    skipGuide = false;
+    guideInitialized = false;
+    initGuideOnce();
+}
 
 void MiniGame::update(double dt) {
     if (finished) return;
+    initGuideOnce();
+
+    // 從暫停選單打開的說明（查看模式）：ESC／確認都交給說明處理（關閉 → 回到暫停選單），
+    // 不能讓下面的 ESC 把暫停也一起關掉
+    if (guide.isOpen() && guide.mode() == ControlsGuide::Mode::View) {
+        guide.update(game.input(), dt);
+        return;
+    }
 
     // ESC：開關暫停選單（選單開著時按 ESC = 繼續）
     if (game.input().backPressed()) {
@@ -22,6 +52,12 @@ void MiniGame::update(double dt) {
     }
 
     if (!paused) {
+        // 開場說明開著時遊戲不更新（倒數不會跑、角色不能動）；
+        // 說明關閉的那一幀也直接 return，按 F 準備不會同時觸發加速／輕攻擊
+        if (guide.isOpen()) {
+            guide.update(game.input(), dt);
+            return;
+        }
         updateGame(dt);
         return;
     }
@@ -29,14 +65,27 @@ void MiniGame::update(double dt) {
     switch (pauseMenu.update(game.input(), game.audio())) {
     case PauseMenu::Result::Resume: paused = false; break;
     case PauseMenu::Result::Restart: restart(); break;
+    case PauseMenu::Result::Controls:
+        if (guide.isOpen()) {
+            paused = false;   // 開場說明（Ready）本來就開著 → 直接回到它，不要蓋掉兩人的準備狀態
+        } else {
+            // 只打開就結束這一幀：同一下確認鍵不會立刻把說明關掉
+            guide.open(guideSheet, game.session().p1Char, game.session().p2Char, ControlsGuide::Mode::View);
+        }
+        break;
     case PauseMenu::Result::Exit: exitToMenu(); break;
     case PauseMenu::Result::None: break;
     }
 }
 
 void MiniGame::draw() {
+    initGuideOnce();   // 淡入期間只會呼叫 draw()，這裡也要初始化，說明才不會晚出現
     drawGame();
-    if (paused) pauseMenu.draw(game.resources(), game.audio());
+    // 疊放順序：遊戲 →（開場說明）→ 暫停選單；從暫停選單打開的說明（查看模式）畫在最上層、不畫暫停選單
+    bool viewing = guide.isOpen() && guide.mode() == ControlsGuide::Mode::View;
+    if (guide.isOpen() && !viewing) guide.draw(game.resources());
+    if (paused && !viewing) pauseMenu.draw(game.resources(), game.audio());
+    if (viewing) guide.draw(game.resources());
 }
 
 void MiniGame::finish(const GameResult& result) {
@@ -51,6 +100,8 @@ bool MiniGame::isPaused() const { return paused; }
 
 void MiniGame::restart() {
     finished = true;
+    // 已經看過說明 → 重來不再顯示；要在建立新場景「之前」設（新場景的建構子會讀它）
+    game.session().skipNextControlsGuide = true;
     game.scenes().changeScene(SceneFactory::createMiniGame(id, game));
 }
 

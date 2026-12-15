@@ -91,6 +91,7 @@ void ResultScene::update(double dt) {
     leaving = true;
 
     if (chosen == RESTART) {
+        game.session().skipNextControlsGuide = true;   // 重來不再顯示開場按鍵說明（要在建立新場景之前設）
         game.scenes().changeScene(SceneFactory::createMiniGame(result.game, game));
     } else if (chosen == NEXT) {
         if (game.session().mode == GameMode::Story) {
