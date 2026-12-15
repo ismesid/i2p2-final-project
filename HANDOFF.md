@@ -29,7 +29,7 @@
 - Astra 審查 36 格，列 17 格必須重畫（四角色 `fight_ult_0..2`、Student／Roachy／Bob `fight_guard_0`、Mystery `fight_light_1`、`fight_skill_0`），回覆：`scratchpad .../art2/astra_art_reply.txt`（含 prompt 與驗收清單）。
 - 5 條 strip 已生成並後處理（已備份到 `reference/011-art/regen/`，gitignored：strip、`art_proc.py` 細顆粒版、`art_proc2.py` 對齊原作者像素格版、`montage.py`、`compare.png`、`out/`、Astra 驗收 `qa_reply.txt`）。
 - Astra 驗收（對 art_proc v1）：動作與組員回饋大多改善（Roachy 手臂長度 OK、Bob 有弓有筆、筆離眼睛較遠、Student 單鞋正確），但 17 格都 FAIL，主因**像素顆粒太碎**：原作者每個邏輯像素約 Student/Roachy 4.75 px、Bob 4 px、Mystery 5 px。另有造型問題：Mystery 頭變小（約 -10~17%，建議直接貼回原頭）、Mystery skill_0 後腳碰地、Roachy ult 頭變小/觸角細/翅膀碎、Bob guard 握筆不明、Bob ult_0 筆再下移 2P。
-- 已做 art_proc2（每邏輯格取多數色再按格距放大）：顆粒與原圖一致，但細部（Roachy 交叉手臂、觸角、翅膀）變糊。**下一步**：給組員 A 看 compare.png（每兩列一組：上=新、下=舊），決定 v1/v2 或混用；Mystery 貼原頭；造型 FAIL 的格請 Astra 寫重畫 prompt 再生；再驗收一次後替換 assets。
+- 組員 A 決定：Student/Bob/Mystery 用 art_proc2（對齊像素格）、Roachy 用 art_proc（細顆粒），Mystery 頭貼回原作者原圖（ult_2 旋轉 -12°）。**17 格已替換進 assets 並 commit**（成品備份 `reference/011-art/regen/final/`）。尚未處理的 Astra 意見（可給組員 A 試玩後再決定要不要再生）：Bob guard 握筆不明、Bob ult_0 筆再下移 2P、Mystery skill_0 後腳碰地、Roachy ult 頭略小/觸角細、Mystery ult_2 旋轉的問號鋸齒。
 - 生成後：用 `scratchpad/.../cutin/wind_proc.py` 的流程（切格→以第 1 格校準縮放→鎖原色盤→去背→畫布對齊，頭頂超出就加高畫布）處理；**請 Astra 依原作者圖與退件條件驗收**，合格才給組員 A 看，再取代 assets 裡的檔案。scratchpad 可能被清掉：若不見了，重新照 `astra_art_reply.txt` 流程做（Astra 的 prompt 也可以重新請它寫）。
 
 ---

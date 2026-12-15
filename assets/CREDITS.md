@@ -14,7 +14,7 @@
 | `audio/sfx/click_scifi.wav`、`punch.wav`、`dog_bark.wav`、`select.wav`、`taunt.wav` | Mixkit（mixkit.co）：依序為 sci-fi click 900、soft quick punch 2151、happy puppy barks 741、modern technology select 3124、cartoon voice laugh 343（與舊作原檔 md5 相同） | Mixkit Free License | `click_scifi.wav`、`punch.wav` 2026-12-08 由 24-bit 轉成 16-bit PCM（Allegro 才能載入），內容不變 |
 | `audio/sfx/click.wav`、`footstep.wav`、`skill_boost.wav` | 舊作 `sfx_click`、`sfx_footstep`、`sfx_skill_boost`（來源待確認） | 待確認 | `skill_boost.wav` 2026-12-08 由 24-bit 轉成 16-bit PCM，內容不變 |
 | `audio/bgm/*.ogg`（`fighting.ogg` 除外） | 待確認 | 待確認 | 由舊作 mp3 轉檔 |
-| `images/characters/*/fight_*.png` | 本組以 GPT 圖像模型生成，參考吳是悅原圖（原作者同意），再後處理（鎖原圖色盤、去背、對齊） | 同吳是悅授權 | 對打動作影格；`fight_ult_*` 為大招起手影格（計畫 011） |
+| `images/characters/*/fight_*.png` | 本組以 GPT 圖像模型生成，參考吳是悅原圖（原作者同意），再後處理（鎖原圖色盤、去背、對齊） | 同吳是悅授權 | 對打動作影格；`fight_ult_*` 為大招起手影格（計畫 011）；011 依組員回饋重畫 guard/ult 與 Mystery light_1、skill_0，並對齊原作者像素格，Mystery 頭部直接沿用吳是悅原圖 |
 | `images/maps/fighting/lakeside_bg.png`、`rooftop_bg.png` | 本組以 GPT 圖像模型生成，風格參考封面圖 | 本專題使用 | 對打背景 |
 | `images/maps/fighting/tile_*.png` | 本組自製（Python 程式繪製像素圖塊） | 自製 | 對打地面、浮台、屋頂、吊籃 |
 | `images/effects/fighting/hit_spark_*.png` | 本組自製（Python 程式繪製像素火花） | 自製 | 對打命中火花 |
