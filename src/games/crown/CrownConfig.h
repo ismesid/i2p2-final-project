@@ -110,7 +110,7 @@ struct CrownConfig {
     static constexpr double DOG_FEET_W = 70;             // 狗的腳底框 70×30
     static constexpr double DOG_FEET_H = 30;
     static constexpr int DOG_STUCK_LIMIT = 4;            // 連續卡住 4 次 → 在邊緣重生
-    static constexpr double TOP_HEAD_ROOM = 60;          // 玩家頭頂到地圖上緣至少留 60 px（P1／P2 標記才看得到）
+    static constexpr double TOP_HEAD_ROOM = 0;           // 玩家頭頂可以走到地圖上緣（原 60 px 留給 P1／P2 標記，試玩覺得離上緣太遠）
     static constexpr double EDGE_INSET = 80;             // 邊緣隨機點：世界外框向內 80 px
     static constexpr int EDGE_TRIES = 20;                // 邊緣點被擋就重試，最多 20 次
 
