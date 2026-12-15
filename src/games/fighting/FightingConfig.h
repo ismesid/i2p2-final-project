@@ -107,6 +107,10 @@ inline constexpr AttackData DASH_STRIKE = {0, 0.25, 0, 15, 500, 0.40, 0.10, 30, 
 constexpr double PEN_SPEED = 900;
 constexpr double ARROW_SPEED = 1100;
 constexpr double BOOK_SPEED = 700;
+// 飛行道具射程上限（試玩回饋 2026-12-16：飛整個畫面太難躲）：飛超過這個距離就消失
+constexpr double PEN_RANGE = 450;     // Bob 筆：約 3 個身位
+constexpr double ARROW_RANGE = 650;   // Bob 重筆箭（大招）：遠一點，但不是全場
+constexpr double BOOK_RANGE = 500;    // Student 丟書
 constexpr int PEN_LIMIT = 1;              // Bob 的筆：場上同時最多 1 支
 
 constexpr double FLUTTER_SPEED = 450;     // Roachy 拍翅：往上 450 px/s

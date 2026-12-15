@@ -31,7 +31,9 @@ public:
     bool piercesGuard() const;
 
 private:
+    double maxRange() const;   // 依種類回傳射程上限
     bool pierceGuard = false;
+    double traveled = 0;       // 已經飛了多遠（px）
     Character& shooter;
     const AttackData& data;
     int dir;

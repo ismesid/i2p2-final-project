@@ -14,6 +14,13 @@ Projectile::Projectile(Character& owner, const AttackData& attack, const Vec2& c
 
 void Projectile::update(double dt) {
     pos.x += dir * speed * dt;
+    traveled += speed * dt;
+
+    // 飛超過射程 → 消失（每種飛行道具射程不同，見 FightingConfig）
+    if (traveled >= maxRange()) {
+        kill();
+        return;
+    }
 
     // 飛出畫面 → 消失
     if (pos.x < -60 || pos.x > Game::SCREEN_W + 60) {
@@ -26,6 +33,15 @@ void Projectile::update(double dt) {
             kill();
             return;
         }
+    }
+}
+
+double Projectile::maxRange() const {
+    switch (look) {
+    case ProjectileType::Pen: return FightingConfig::PEN_RANGE;
+    case ProjectileType::HeavyArrow: return FightingConfig::ARROW_RANGE;
+    case ProjectileType::Book:
+    default: return FightingConfig::BOOK_RANGE;
     }
 }
 
