@@ -72,6 +72,7 @@ private:
     void startCutIn(int playerIndex);
     void updateCutIn(double dt);     // 演出中只跑這個：其他東西全部凍結
     void drawWindupLayer();          // 起手段：遮罩 → 發動者 → 對手格擋提示 → 起手特效
+    void drawHeavyTelegraph(const PlatformCharacter& p);   // 大招前搖的攻擊範圍預告
 
     // 跨場次記憶（Restart 會重新建立 FightingGame，所以用 static）
     static int lastMapChoice;   // 自由模式上次選的地圖：選地圖游標預設停在這裡

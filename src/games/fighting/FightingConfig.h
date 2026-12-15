@@ -86,7 +86,7 @@ inline constexpr AttackData LIGHT_ATTACK = {0.08, 0.10, 0.15, 5, 150, 0.20, 0.05
 
 // ── 角色專屬招式（計畫 006，fighting.md §3）──
 // Student 重攻擊：橫揮原文書，判定比較寬
-inline constexpr AttackData STUDENT_HEAVY = {0.20, 0.15, 0.35, 12, 450, 0.40, 0.12, 70, 40, 0, 0.15, true};
+inline constexpr AttackData STUDENT_HEAVY = {0.20, 0.15, 0.35, 12, 450, 0.40, 0.12, 140, 60, 0, 0.15, true};
 // Roachy 輕攻擊：前腳快速連拍（前搖短、傷害低）
 inline constexpr AttackData ROACHY_LIGHT = {0.06, 0.10, 0.15, 4, 150, 0.20, 0.05, 45, 30, 20, 0.10};
 // Roachy 重攻擊：拉人，判定寬 220
@@ -96,7 +96,7 @@ inline constexpr AttackData BOB_PEN = {0.08, 0.05, 0.20, 4, 100, 0.20, 0.05, 28,
 // Bob 重攻擊：拉弓 0.20 s 後射重筆箭（大小 44×10）
 inline constexpr AttackData BOB_ARROW = {0.20, 0.05, 0.35, 12, 480, 0.40, 0.12, 44, 10, 0, 0.15, true};
 // Mystery 重攻擊：蓄力重拳（前搖較長、傷害較高）
-inline constexpr AttackData MYSTERY_HEAVY = {0.28, 0.15, 0.35, 14, 500, 0.40, 0.12, 60, 40, 0, 0.15, true};
+inline constexpr AttackData MYSTERY_HEAVY = {0.28, 0.15, 0.35, 14, 500, 0.40, 0.12, 140, 60, 0, 0.15, true};
 
 // ── 技能（§4）──
 // Student 技能：丟原文書（大小 30×24）；技能命中 +10 能量

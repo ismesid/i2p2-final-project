@@ -8,6 +8,7 @@
 #include "games/fighting/DashStrikeSkill.h"
 #include "games/fighting/FlutterSkill.h"
 #include "games/fighting/FightingAssets.h"
+#include "games/fighting/SwingArc.h"
 #include "ui/UiDraw.h"
 
 #include <allegro5/allegro_primitives.h>
@@ -249,7 +250,14 @@ void FightingGame::updateWorld(double worldDt) {
     // 角色這一幀的動作事件 → 播音效（音效集中在這裡播，角色類別不用知道音效）
     for (auto& p : players) {
         if (p->jumpedThisFrame()) game.audio().playSfx(FightingAssets::SFX_JUMP, 0.6);
-        if (p->swungThisFrame()) game.audio().playSfx(FightingAssets::SFX_WHOOSH, 0.7);
+        if (p->swungThisFrame()) {
+            game.audio().playSfx(FightingAssets::SFX_WHOOSH, 0.7);
+            // 近戰揮擊範圍特效：月牙大小＝判定框（衝刺有自己的殘影，不畫）
+            if (!p->isDashing()) {
+                effects.push_back(std::make_unique<SwingArc>(*p, p->isUsingHeavy(),
+                                                             PlatformCharacter::playerColor(p->playerIndex())));
+            }
+        }
     }
 }
 
@@ -320,19 +328,18 @@ void FightingGame::drawWindupLayer() {
     PlatformCharacter& d = *players[1 - cutInPlayer];
     cutIn->drawWindupBackdrop();   // 全螢幕幾乎壓黑（連 HUD 一起），其他東西都看不太到
 
-    // 鏡頭拉近：0.15 秒內把發動者從原本位置放大 ULT_WINDUP_ZOOM 倍、移到畫面中間偏下
-    // 做法：以發動者身體中心為原點 → 放大 → 移到螢幕上的目標點，再接上原本的轉換
+    // 鏡頭拉近：0.15 秒內以發動者身體中心為定點放大 ULT_WINDUP_ZOOM 倍
+    // 角色留在原地（不會被拉到畫面中間），只有鏡頭往他身上推近
+    // 做法：移到原點 → 放大 → 移回原位置，再接上原本的轉換
     double z = 1 - std::pow(1 - std::min(1.0, cutIn->windupElapsed() / 0.15), 3);   // 先快後慢
     Vec2 focus(a.position().x, a.position().y - 60);   // 身體中心（腳底往上 60 px）
-    Vec2 target(Game::SCREEN_W / 2.0, Game::SCREEN_H / 2.0 + 40);
     double zoom = 1 + (ULT_WINDUP_ZOOM - 1) * z;
     ALLEGRO_TRANSFORM old, cam;
     al_copy_transform(&old, al_get_current_transform());
     al_identity_transform(&cam);
     al_translate_transform(&cam, static_cast<float>(-focus.x), static_cast<float>(-focus.y));
     al_scale_transform(&cam, static_cast<float>(zoom), static_cast<float>(zoom));
-    al_translate_transform(&cam, static_cast<float>(focus.x + (target.x - focus.x) * z),
-                           static_cast<float>(focus.y + (target.y - focus.y) * z));
+    al_translate_transform(&cam, static_cast<float>(focus.x), static_cast<float>(focus.y));
     al_compose_transform(&cam, &old);
     al_use_transform(&cam);
 
@@ -348,6 +355,27 @@ void FightingGame::drawWindupLayer() {
     cutIn->drawWindupEffects(a.position(), a.facingSign());
 
     al_use_transform(&old);
+}
+
+void FightingGame::drawHeavyTelegraph(const PlatformCharacter& p) {
+    Rect r = p.attackHitbox();
+    ALLEGRO_COLOR c = PlatformCharacter::playerColor(p.playerIndex());
+    // 每 0.1 秒閃一次：半透明底色＋金色四角括號
+    float blink = (static_cast<int>(elapsed / 0.1) % 2 == 0) ? 1.0f : 0.55f;
+    float a = 0.28f * blink;
+    al_draw_filled_rectangle(r.x, r.y, r.right(), r.bottom(), al_map_rgba_f(c.r * a, c.g * a, c.b * a, a));
+    ALLEGRO_COLOR gold = al_map_rgba_f(blink, 0.85f * blink, 0.4f * blink, blink);
+    const float L = 12;   // 括號長度
+    float x1 = static_cast<float>(r.x), y1 = static_cast<float>(r.y);
+    float x2 = static_cast<float>(r.right()), y2 = static_cast<float>(r.bottom());
+    al_draw_line(x1, y1, x1 + L, y1, gold, 3);
+    al_draw_line(x1, y1, x1, y1 + L, gold, 3);
+    al_draw_line(x2, y1, x2 - L, y1, gold, 3);
+    al_draw_line(x2, y1, x2, y1 + L, gold, 3);
+    al_draw_line(x1, y2, x1 + L, y2, gold, 3);
+    al_draw_line(x1, y2, x1, y2 - L, gold, 3);
+    al_draw_line(x2, y2, x2 - L, y2, gold, 3);
+    al_draw_line(x2, y2, x2, y2 - L, gold, 3);
 }
 
 void FightingGame::separateBodies() {
@@ -585,6 +613,10 @@ void FightingGame::drawGame() {
     }
     for (auto& proj : projectiles) proj->draw();
     for (auto& e : effects) e->draw();
+    // 大招前搖：預告攻擊範圍（閃爍的框），讓雙方都知道這招打多遠
+    for (auto& p : players) {
+        if (p->isInHeavyStartup() && p->currentKind() != AttackKind::Shoot) drawHeavyTelegraph(*p);
+    }
 
     // 除錯繪製：受擊框（綠）、判定框（紅）、飛行道具（黃）
     if (game.isDebugDraw()) {
