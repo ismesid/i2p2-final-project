@@ -55,6 +55,8 @@ public:
     double skillCooldownRatio() const;        // 0 = 技能可用，1 = 剛用完
     // 這一幀發生的動作事件（給 FightingGame 播音效；角色本身不碰音效）
     bool jumpedThisFrame() const;
+    bool groundJumpedThisFrame() const;       // 這一幀從地面起跳（二段跳不算）→ 冒灰塵
+    bool landedThisFrame() const;             // 這一幀落地 → 冒灰塵
     bool swungThisFrame() const;              // 近戰／拉人出判定、或衝刺開始
     bool ultimateStartedThisFrame() const;    // 這一幀發動了大招（重攻擊，計畫 011）
 
@@ -157,6 +159,14 @@ private:
 
     double flashTimer = 0;
     bool jumpEvent = false;
+    bool groundJumpEvent = false;
+    bool landEvent = false;
+    bool heavyHitTaken = false;               // 這次硬直是被重攻擊／衝刺打的 → 演強受擊圖（fight_hit_1）
+    // 起跳／落地壓扁拉伸（只影響繪製，碰撞框不變）
+    enum class Squash { None, Jump, Land };
+    Squash squashKind = Squash::None;
+    double squashTimer = 0;
+    void squashScale(double& sx, double& sy) const;
     bool swingEvent = false;
     bool ultimateEvent = false;
     double ultimatePose = -1;                 // 凍結演出的起手影格進度（負數＝沒有）

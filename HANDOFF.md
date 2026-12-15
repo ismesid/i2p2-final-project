@@ -5,32 +5,26 @@
 
 最後更新：2026-12-15 12:45（session 3，token 即將用完而交接）
 
-## 目前正在進行：計畫 011 對打演出升級（大招滿版動畫、格擋重做、細緻動畫）
-- 計畫：`docs/plans/011-fighting-ultimate-guard-anim.md`。**組員 A 已核准**；第 3 輪審查需修改 → 組員 A 同意開第 4 輪 → **第 4 輪通過**。
-- 分支 `plan/011-fighting-ultimate`（在主 repo 資料夾，不是 worktree），最新 commit `59a84fc` 已 push。**U1 程式大致完成、還沒做獨立程式審查、還沒給組員 A 試玩。**
-- 組員 A 的決定：①大招發動時先凍結全場，在戰場內演角色專屬起手動畫（Mystery 整理領帶等），再播滿版插畫；②**凍結前就在格擋才擋得住大招**，凍結後才按擋不住。
-- 美術構想由 GPT 6.3 Astra 發想（`codex.exe exec -m gpt-6.3-astra -s read-only --image=... -o reply.txt -`，見記憶 `art-generation-workflow`）。
+## 目前正在進行：計畫 011 對打演出升級（U1 試玩回饋已全部處理、U2 程式完成、U2 美術等 GPT 額度）
+最後更新：2026-12-16（session 3 尾聲）
+- 分支 `plan/011-fighting-ultimate`（主 repo 資料夾），全部已 push。**PR 尚未開**。
+- 計畫檔 `docs/plans/011-fighting-ultimate-guard-anim.md` 末尾有完整「U1 試玩回饋與調整」與「U2 進度」紀錄（每一輪回饋改了什麼）。
+- U1 程式審查：獨立子代理第 1 輪通過（0 🔴），之後又依試玩回饋改了很多 → **開 PR 前要再做一次獨立程式審查**。
 
-### U1 已完成（截圖自測通過）
-- `UltimateCutIn`（抽象）＋ `StudentCutIn`／`RoachyCutIn`／`BobCutIn`／`MysteryCutIn`：起手段＋滿版段一個計時器；工廠 `create()`。
-- `FightingGame`：`updateFighting` 結尾 `checkUltimateEvents()` → `startCutIn`；演出中 `updateGame` 開頭 return（全場凍結）；同幀發動排隊；`ultimatePierce[2]`；`effects` 統一容器（`HitSpark`／`BlockBurst`）；`drawWindupLayer()`。
-- `PlatformCharacter`：`ultimateEvent`、`isUsingHeavy`、`isInHeavyStartup`、`setUltimatePose`、`receiveHit(..., canBlock)`（打穿時 `guardStunTimer=0`）、拿掉藍條、格擋錨點高光 `drawGuardGlint`、擋下時繪製後縮。
-- `Projectile::setPierceGuard`（Bob 重筆箭帶旗標）；`HitSpark` 移除 guard；刪 `guard_spark_*.png`；`FighterSprites` 加 `Ultimate`（`fight_ult_*`，缺圖退回重攻擊第 0 格）。
-- 自測：四角色演出（含 P2 翻轉）、P2 凍結前格擋時冰藍高光、格擋規則 A–E（HP 條：凍結前擋＝只扣 2；凍結後才按＝扣 12，Student 與 Bob 都對）。截圖指令：`./build/game.exe --screenshot fighting 260 out.png --p1 bob --set p1energy=100 --set p1pos=560,600 --set p2pos=640,600 --input "120:P2_DOWN:down;130:P1_A2:tap" --shot-at 255`。
+### 這個 session 依組員 A 試玩回饋做的事（都已 commit）
+- 大招演出：起手時鏡頭以發動者「原地」為中心拉近 2.2 倍、四周壓黑（不要把角色拉到中間）；起手放慢 3 倍、滿版插畫放慢 1.5 倍並在標題後定格 1.2 秒（`ULT_WINDUP_SLOW / ULT_SCENE_SLOW / ULT_SCENE_HOLD / ULT_WINDUP_ZOOM`）。
+- 大招音效：OpenGameArt CC0「OoOoOo」（AuraVoice），凍結時單獨播放、已壓縮放大（組員 A 決定不用神魔之塔原音）。
+- 攻擊範圍：`SwingArc` 用角色專屬刀光圖（`assets/images/effects/fighting/fx_*`，Astra 設計、GPT 畫、Astra 驗收）；大招前搖畫 `_warn` 預告框；Bob 大招前搖畫答案卡瞄準線（長度＝射程 650）。
+- 數值：輕攻擊可邊走（×0.6）、Student／Mystery 大招判定 220×70、飛行道具射程（筆 450、重筆箭 650、書 500）、Bob 筆傷害 3。
+- 美術：17 格 guard/ult 重畫（對齊原作者像素格、Mystery 貼原頭）；Bob 一般攻擊改成用弓速射、格擋改為只持弓（`reference/011-art/bob2_old/` 有舊圖）。
+- Mystery 大圖標題改為插畫上方橫幅、只出現一次「這題會考嗎？」。
 
-### U1 下一步
-1. 截圖確認 `BlockBurst` 四角色的擋下特效、按住格擋的小高光（還沒看過）。
-2. 開**新的**獨立子代理做程式審查（依 `docs/templates/review_template.md`），結果附在 011 文末。
-3. 更新 `docs/design/fighting.md`（大招演出、凍結前格擋規則）、`Plan.md` 011 狀態。
-4. 回報組員 A：U1 試玩清單（怎麼啟動＋做什麼→看到什麼），停下等回饋，再做 U2。
-
-### 美術重畫（進行中，背景工作）
-- 組員 A 回饋：新圖必須和**原作者 `walk_*` 圖**一致（不是 GPT 舊圖）；Roachy 格擋手臂太長、Bob 格擋看不出握什麼且沒有弓、Bob `fight_ult_0` 筆太靠近眼睛。Student 原圖就是只有左腳穿鞋。
-- Astra 審查 36 格，列 17 格必須重畫（四角色 `fight_ult_0..2`、Student／Roachy／Bob `fight_guard_0`、Mystery `fight_light_1`、`fight_skill_0`），回覆：`scratchpad .../art2/astra_art_reply.txt`（含 prompt 與驗收清單）。
-- 5 條 strip 已生成並後處理（已備份到 `reference/011-art/regen/`，gitignored：strip、`art_proc.py` 細顆粒版、`art_proc2.py` 對齊原作者像素格版、`montage.py`、`compare.png`、`out/`、Astra 驗收 `qa_reply.txt`）。
-- Astra 驗收（對 art_proc v1）：動作與組員回饋大多改善（Roachy 手臂長度 OK、Bob 有弓有筆、筆離眼睛較遠、Student 單鞋正確），但 17 格都 FAIL，主因**像素顆粒太碎**：原作者每個邏輯像素約 Student/Roachy 4.75 px、Bob 4 px、Mystery 5 px。另有造型問題：Mystery 頭變小（約 -10~17%，建議直接貼回原頭）、Mystery skill_0 後腳碰地、Roachy ult 頭變小/觸角細/翅膀碎、Bob guard 握筆不明、Bob ult_0 筆再下移 2P。
-- 組員 A 決定：Student/Bob/Mystery 用 art_proc2（對齊像素格）、Roachy 用 art_proc（細顆粒），Mystery 頭貼回原作者原圖（ult_2 旋轉 -12°）。**17 格已替換進 assets 並 commit**（成品備份 `reference/011-art/regen/final/`）。尚未處理的 Astra 意見（可給組員 A 試玩後再決定要不要再生）：Bob guard 握筆不明、Bob ult_0 筆再下移 2P、Mystery skill_0 後腳碰地、Roachy ult 頭略小/觸角細、Mystery ult_2 旋轉的問號鋸齒。
-- 生成後：用 `scratchpad/.../cutin/wind_proc.py` 的流程（切格→以第 1 格校準縮放→鎖原色盤→去背→畫布對齊，頭頂超出就加高畫布）處理；**請 Astra 依原作者圖與退件條件驗收**，合格才給組員 A 看，再取代 assets 裡的檔案。scratchpad 可能被清掉：若不見了，重新照 `astra_art_reply.txt` 流程做（Astra 的 prompt 也可以重新請它寫）。
+### 下一步
+1. GPT 額度恢復後：U2 美術 16 格（見計畫檔 U2 進度）。流程：Astra 先寫 prompt（附原作者 walk 圖＋該角色現有 heavy_0..2、hit_0）→ GPT 生 strip（第 1 格 walk_right_0 校準）→ 後處理（參考 `reference/011-art/regen/art_proc2.py`、`reference/011-art/bob2/` 的處理方式）→ Astra 驗收 → 原圖改名 0→1、1→3、2→5，新圖放 0、2、4 → 截圖確認。
+2. 給組員 A U2 試玩清單（灰塵、壓扁拉伸、強受擊、6 格重攻擊、Bob 拖尾）。
+3. 獨立子代理程式審查（整個分支）→ 開 PR（Squash and merge，由組員 A 合併）。
+- 注意：等 codex 生圖時**不要**用「等 codex.exe 結束」判斷，VS Code 擴充套件常駐一個 codex.exe；直接檢查輸出檔或用 run_in_background。
+- 遊戲開著時 `mingw32-make` 會連結失敗（game.exe 被鎖），請組員關掉遊戲。
 
 ---
 

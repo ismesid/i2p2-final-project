@@ -9,6 +9,7 @@
 #include "games/fighting/BookThrowSkill.h"
 #include "games/fighting/DashStrikeSkill.h"
 #include "games/fighting/FlutterSkill.h"
+#include "games/fighting/DustPuff.h"
 #include "games/fighting/FightingAssets.h"
 #include "games/fighting/SwingArc.h"
 #include "ui/UiDraw.h"
@@ -252,6 +253,12 @@ void FightingGame::updateWorld(double worldDt) {
     // 角色這一幀的動作事件 → 播音效（音效集中在這裡播，角色類別不用知道音效）
     for (auto& p : players) {
         if (p->jumpedThisFrame()) game.audio().playSfx(FightingAssets::SFX_JUMP, 0.6);
+        // 地面起跳、落地：腳邊左右各一團灰塵（二段跳在空中，不冒灰塵）
+        if (p->groundJumpedThisFrame() || p->landedThisFrame()) {
+            bool big = p->landedThisFrame();
+            effects.push_back(std::make_unique<DustPuff>(p->position(), -1, big));
+            effects.push_back(std::make_unique<DustPuff>(p->position(), 1, big));
+        }
         if (p->swungThisFrame()) {
             game.audio().playSfx(FightingAssets::SFX_WHOOSH, 0.7);
             // 近戰揮擊範圍特效：月牙大小＝判定框（衝刺有自己的殘影，不畫）

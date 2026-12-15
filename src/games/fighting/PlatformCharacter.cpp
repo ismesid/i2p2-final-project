@@ -49,6 +49,8 @@ void PlatformCharacter::setControlEnabled(bool enabled) { controlEnabled = enabl
 
 void PlatformCharacter::updateControl(double dt) {
     jumpEvent = false;   // 事件只維持一幀
+    groundJumpEvent = false;
+    landEvent = false;
     swingEvent = false;
     ultimateEvent = false;
     recordInput();
@@ -104,6 +106,7 @@ void PlatformCharacter::updateTimers(double dt) {
     flashTimer -= dt;
     skillAnimTimer -= dt;
     blockRecoilTimer -= dt;
+    squashTimer -= dt;
     animTime += dt;
 }
 
@@ -209,6 +212,8 @@ void PlatformCharacter::jump() {
     coyoteTimer = 0;
     jumpCutAvailable = true;
     jumpEvent = true;
+    squashKind = Squash::Jump;   // 起跳：先壓扁再拉長
+    squashTimer = 0.10;
     guarding = false;   // 離地就不算格擋（同一幀的命中判定也不會被擋）
 }
 
@@ -238,6 +243,7 @@ void PlatformCharacter::updateJump() {
 
     if (coyoteTimer > 0) {
         jump();   // 地面跳（包含剛走出平台的土狼時間）
+        groundJumpEvent = true;
     } else if (airJumpsLeft > 0) {
         jump();   // 二段跳
         --airJumpsLeft;
@@ -302,6 +308,11 @@ void PlatformCharacter::moveAndCollide(double dt) {
             bool overlapX = pos.x + halfW > p.box.x && pos.x - halfW < p.box.right();
             if (overlapX && prevFeetY <= p.box.y + 0.01 && pos.y >= p.box.y) {
                 pos.y = p.box.y;
+                if (velocity.y > 200) {   // 真的從空中落下（不是站在平台上每幀的貼地）
+                    landEvent = true;
+                    squashKind = Squash::Land;
+                    squashTimer = 0.12;
+                }
                 velocity.y = 0;
                 onGround = true;
                 standingOn = &p;
@@ -438,6 +449,7 @@ bool PlatformCharacter::receiveHit(const AttackData& hit, int direction, bool ca
 
     takeDamage(hit.damage);
     stun(hit.hitstun);           // 會呼叫 onStunned → 中斷技能位移
+    heavyHitTaken = hit.shakeOnHit;   // 重攻擊、衝刺（會震畫面的招）→ 強受擊圖
     phase = AttackPhase::None;   // 被打會中斷自己的招式
     jumpCutAvailable = false;    // 被打飛的上升速度不能被「放開跳躍鍵」砍半
     flashTimer = HIT_FLASH_TIME;
@@ -474,7 +486,10 @@ FighterAction PlatformCharacter::currentAction(int& index) const {
         return FighterAction::Ultimate;
     }
     if (isDead()) return FighterAction::Ko;
-    if (isStunned()) return FighterAction::Hit;
+    if (isStunned()) {
+        index = heavyHitTaken ? 1 : 0;   // 強受擊用第 1 格；沒有 fight_hit_1 時 FighterSprites 會夾回第 0 格
+        return FighterAction::Hit;
+    }
     if (skillAnimTimer > 0) {
         if (forcedTimer > 0 && forcedSteerable) {
             index = static_cast<int>(animTime * 10) % 2;   // 拍翅：兩格交替
@@ -488,8 +503,19 @@ FighterAction PlatformCharacter::currentAction(int& index) const {
     if (phase != AttackPhase::None) {
         // 招式：前搖＝第 0 格、判定＝第 1 格（伸出去的那格）、後搖＝最後一格 → 判定和畫面一定同步
         FighterAction action = (move == &moves.heavy) ? FighterAction::Heavy : FighterAction::Light;
-        int last = sprites->frameCount(action) - 1;   // 超出範圍的編號由 FighterSprites::frame 夾住
-        index = (phase == AttackPhase::Startup) ? 0 : (phase == AttackPhase::Active) ? 1 : last;
+        int count = sprites->frameCount(action);
+        if (action == FighterAction::Heavy && count >= 6) {
+            // 重攻擊 6 格（計畫 011）：前搖依進度播 0→1→2、判定播 3、後搖依進度播 4→5
+            // 秒數不變，只是同一段時間塞更多格 → 動作更細緻、判定仍和畫面同步
+            double total = (phase == AttackPhase::Startup) ? move->data->startup : move->data->recovery;
+            double progress = (total > 0) ? std::clamp(1.0 - phaseTimer / total, 0.0, 0.999) : 0;
+            if (phase == AttackPhase::Startup) index = static_cast<int>(progress * 3);
+            else if (phase == AttackPhase::Active) index = 3;
+            else index = 4 + static_cast<int>(progress * 2);
+        } else {
+            // 3 格：前搖＝第 0 格、判定＝第 1 格（伸出去的那格）、後搖＝最後一格
+            index = (phase == AttackPhase::Startup) ? 0 : (phase == AttackPhase::Active) ? 1 : count - 1;
+        }
         return action;
     }
     if (guarding) return FighterAction::Guard;
@@ -504,11 +530,36 @@ FighterAction PlatformCharacter::currentAction(int& index) const {
 
 void PlatformCharacter::drawSprite(ALLEGRO_BITMAP* bmp, double centerX, ALLEGRO_COLOR tint) const {
     // 畫布中心對準 centerX、畫布底邊對準腳底；朝左時以中心水平翻轉，位置不會偏移
-    const float s = static_cast<float>(sprites->scale());
+    // 起跳／落地時寬高各乘上壓扁拉伸倍率（腳底位置不變）
+    double kx = 1, ky = 1;
+    squashScale(kx, ky);
+    const float sx = static_cast<float>(sprites->scale() * kx);
+    const float sy = static_cast<float>(sprites->scale() * ky);
     const float w = al_get_bitmap_width(bmp);
     const float h = al_get_bitmap_height(bmp);
     int flags = (facingSign() < 0) ? ALLEGRO_FLIP_HORIZONTAL : 0;
-    al_draw_tinted_scaled_bitmap(bmp, tint, 0, 0, w, h, centerX - w * s / 2, pos.y - h * s, w * s, h * s, flags);
+    al_draw_tinted_scaled_bitmap(bmp, tint, 0, 0, w, h, centerX - w * sx / 2, pos.y - h * sy, w * sx, h * sy, flags);
+}
+
+void PlatformCharacter::squashScale(double& sx, double& sy) const {
+    sx = sy = 1;
+    if (squashTimer <= 0) return;
+    if (squashKind == Squash::Jump) {
+        // 前 0.05 秒壓扁（寬 106%、高 94%），後 0.05 秒拉長（寬 96%、高 106%）
+        bool first = squashTimer > 0.05;
+        sx = first ? 1.06 : 0.96;
+        sy = first ? 0.94 : 1.06;
+    } else if (squashKind == Squash::Land) {
+        // 前 0.05 秒壓低（寬 108%、高 90%），後 0.07 秒慢慢回彈到原樣
+        if (squashTimer > 0.07) {
+            sx = 1.08;
+            sy = 0.90;
+        } else {
+            double k = squashTimer / 0.07;   // 1 → 0
+            sx = 1 + 0.08 * k;
+            sy = 1 - 0.10 * k;
+        }
+    }
 }
 
 void PlatformCharacter::draw() {
@@ -592,4 +643,6 @@ void PlatformCharacter::drawAttack() const {
 }
 
 bool PlatformCharacter::jumpedThisFrame() const { return jumpEvent; }
+bool PlatformCharacter::groundJumpedThisFrame() const { return groundJumpEvent; }
+bool PlatformCharacter::landedThisFrame() const { return landEvent; }
 bool PlatformCharacter::swungThisFrame() const { return swingEvent; }
