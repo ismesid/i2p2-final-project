@@ -20,6 +20,7 @@ public:
     explicit SupplyGame(Game& game);
 
     void onEnter() override;
+    void onExit() override;
     void applyDebugOption(const std::string& key, const std::string& value) override;
 
 protected:
@@ -31,7 +32,8 @@ private:
     void drawAvailableCounts(ALLEGRO_FONT* font, int viewer) const;
     void drawHud() const;
     Rect minimapBounds(int viewer) const;
-    void drawMinimap(int viewer) const;
+    int drawMinimap(int viewer) const;
+    void recordDebugFrame(const std::array<int, 2>& markers);
     void finishMatch();
     void drawCarryDebug(ALLEGRO_FONT* font) const;
     int conservationTotal(int team) const;
@@ -74,6 +76,8 @@ private:
     void selectFeatured(SupplySpawner::Stock stock = SupplySpawner::Stock::All);
     bool isFeatured(const SupplyCarryItem& item) const;
 
+    ALLEGRO_BITMAP* courtyardArt = nullptr;
+    ALLEGRO_BITMAP* supplyIcons = nullptr;
     Rect world;
     std::array<SupplyCaptain, 2> captains;
     std::array<SupplyCamera, 2> cameras;
@@ -91,4 +95,6 @@ private:
     std::uint32_t lockedItemIds[3] = {0, 0, 0};
     double lastUpdateDt = 0;
     int lastRecallTeam = 0;
+    std::array<bool, 5> loggedDebugFrames{};
+    std::string debugFramePrefix;
 };

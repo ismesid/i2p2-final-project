@@ -1,10 +1,10 @@
 #include "games/supply_game/SupplyGame.h"
+#include "ui/UiDraw.h"
 
 #include "core/AssetPaths.h"
 #include "core/Game.h"
 #include "games/supply_game/SupplyGameConfig.h"
 #include "scenes/ResultScene.h"
-#include "ui/UiDraw.h"
 
 #include <allegro5/allegro.h>
 #include <allegro5/allegro_font.h>
@@ -20,6 +20,13 @@
 #include <limits>
 #include <sstream>
 #include <string_view>
+
+#ifndef SUPPLY_BUILD_COMMIT
+#define SUPPLY_BUILD_COMMIT "unknown"
+#endif
+#ifndef SUPPLY_BUILD_DIRTY
+#define SUPPLY_BUILD_DIRTY 0
+#endif
 
 namespace {
 // Allow for accumulated error when adding 60 Hz steps to the elapsed clock.
@@ -51,14 +58,66 @@ int secondsLeft(double end, double elapsed) {
     return static_cast<int>(std::ceil(std::max(0.0, end - elapsed - CLOCK_TOLERANCE)));
 }
 
+constexpr const char* COURTYARD_ART = "assets/images/maps/supply_game/courtyard.png";
+constexpr const char* SUPPLY_ICONS = "assets/images/objects/supply_game/supplies.png";
+constexpr const char* COURTYARD_BGM = "assets/audio/bgm/supply_courtyard.wav";
+constexpr const char* DISPATCH_SOUND = "assets/audio/sfx/supply_dispatch.wav";
+constexpr const char* RECALL_SOUND = "assets/audio/sfx/supply_recall.wav";
+constexpr const char* DELIVERY_SOUND = "assets/audio/sfx/supply_delivery.wav";
+constexpr const char* SEED_SOUND = "assets/audio/sfx/supply_seed.wav";
+constexpr const char* REFRESH_SOUND = "assets/audio/sfx/supply_refresh.wav";
+
+void drawLabel(ALLEGRO_FONT* font, ALLEGRO_COLOR color, float x, float y, int align, const char* text) {
+    al_draw_text(font, al_map_rgb(24, 32, 34), x + 1, y + 2, align, text);
+    al_draw_text(font, color, x, y, align, text);
+}
+
+void drawSupplyPanel(const Rect& panel, ALLEGRO_COLOR accent) {
+    const auto dark = al_premul_rgba(24, 34, 34, 238);
+    al_draw_filled_rectangle(panel.x + 3, panel.y + 5, panel.right() + 3, panel.bottom() + 5,
+                             al_premul_rgba(12, 18, 21, 140));
+    al_draw_filled_rectangle(panel.x, panel.y, panel.right(), panel.bottom(), dark);
+    al_draw_rectangle(panel.x, panel.y, panel.right(), panel.bottom(), accent, 2);
+    al_draw_filled_rectangle(panel.x, panel.y, panel.x + 7, panel.y + 3, accent);
+    al_draw_filled_rectangle(panel.right() - 7, panel.bottom() - 3, panel.right(), panel.bottom(), accent);
+}
+
 void drawCrown(const Vec2& pos) {
     const float x = pos.x;
-    const float y = pos.y - 52;
-    const ALLEGRO_COLOR gold = al_map_rgb(255, 211, 62);
-    al_draw_filled_rectangle(x - 12, y - 8, x + 12, y, gold);
-    al_draw_filled_triangle(x - 12, y - 8, x - 14, y - 16, x - 4, y - 8, gold);
-    al_draw_filled_triangle(x - 6, y - 8, x, y - 19, x + 6, y - 8, gold);
-    al_draw_filled_triangle(x + 4, y - 8, x + 14, y - 16, x + 12, y - 8, gold);
+    const float y = pos.y - 68;
+    const auto dark = al_map_rgb(77, 50, 37);
+    const auto gold = al_map_rgb(255, 211, 73);
+    al_draw_filled_rectangle(x - 13, y + 3, x + 13, y + 14, dark);
+    al_draw_filled_rectangle(x - 10, y + 7, x + 10, y + 12, gold);
+    al_draw_filled_rectangle(x - 10, y + 3, x - 6, y + 8, gold);
+    al_draw_filled_rectangle(x - 2, y, x + 2, y + 8, gold);
+    al_draw_filled_rectangle(x + 6, y + 3, x + 10, y + 8, gold);
+    al_draw_filled_rectangle(x - 2, y + 8, x + 2, y + 11, al_map_rgb(172, 106, 57));
+}
+
+void drawSupplyIcon(const SupplyCarryItem& item, ALLEGRO_BITMAP* atlas) {
+    using Config = SupplyGameConfig;
+    static constexpr std::array<std::string_view, 12> atlasOrder{{
+        Config::ERASER.name, Config::KEY.name, Config::HANGER.name, Config::NOODLES.name,
+        Config::MUG.name, Config::HAIR_DRYER.name, Config::TEXTBOOK.name, Config::BACKPACK.name,
+        Config::MATTRESS.name, Config::SUITCASE.name, Config::SMALL_SEED.name, Config::MEDIUM_SEED.name
+    }};
+    const auto entry = std::find(atlasOrder.begin(), atlasOrder.end(), item.name());
+    if (!atlas || entry == atlasOrder.end()) {
+        item.draw();
+        return;
+    }
+
+    const int index = static_cast<int>(entry - atlasOrder.begin());
+    constexpr int cellSize = 24;
+    constexpr int columns = 6;
+    const float radius = item.workerReward() > 0 && item.requiredWorkers() == Config::SMALL.requiredWorkers
+        ? Config::SMALL_SEED_RADIUS : Config::ITEM_HALF_SIZE;
+    const auto center = item.position();
+    al_draw_filled_ellipse(center.x, center.y + radius * .78, radius * .86, radius * .27,
+                          al_premul_rgba(13, 23, 19, 145));
+    al_draw_scaled_bitmap(atlas, (index % columns) * cellSize, (index / columns) * cellSize,
+                         cellSize, cellSize, center.x - radius, center.y - radius, 2 * radius, 2 * radius, 0);
 }
 
 const Vec2 BASE_POSITIONS[] = {
@@ -88,6 +147,16 @@ SupplyGame::SupplyGame(Game& game)
     } else {
         matchSeed = game.random().range(0, 0x7fffffff);
     }
+    captains[0].loadCharacterArt(game.resources(), game.session().p1Char);
+    captains[1].loadCharacterArt(game.resources(), game.session().p2Char);
+    if (al_filename_exists(COURTYARD_ART)) courtyardArt = game.resources().bitmap(COURTYARD_ART);
+    if (courtyardArt && (al_get_bitmap_width(courtyardArt) != 720 || al_get_bitmap_height(courtyardArt) != 540)) {
+        courtyardArt = nullptr;
+    }
+    if (al_filename_exists(SUPPLY_ICONS)) supplyIcons = game.resources().bitmap(SUPPLY_ICONS);
+    if (supplyIcons && (al_get_bitmap_width(supplyIcons) != 144 || al_get_bitmap_height(supplyIcons) != 48)) {
+        supplyIcons = nullptr;
+    }
     featuredRandom.seed(matchSeed);
     items.reserve(SupplyGameConfig::SPAWN_COUNT);
     spawner.selectLayout(matchSeed, items);
@@ -96,7 +165,11 @@ SupplyGame::SupplyGame(Game& game)
 }
 
 void SupplyGame::onEnter() {
-    game.audio().playBgm(AssetPaths::BGM_LOBBY);
+    game.audio().playBgm(al_filename_exists(COURTYARD_BGM) ? COURTYARD_BGM : AssetPaths::BGM_LOBBY);
+}
+
+void SupplyGame::onExit() {
+    game.audio().stopBgm();
 }
 
 static int parseWorkerCount(const std::string& value) {
@@ -227,6 +300,7 @@ void SupplyGame::dispatch(int team) {
     const auto before = game.isDebugDraw() ? snapshot() : MatchSnapshot{};
     captain.setAvailableWorkers(captain.availableWorkers() - 1);
     item->assignOne(team);
+    game.audio().playSfx(DISPATCH_SOUND, .72);
     if (game.isDebugDraw()) writeDebugEvent("dispatch", elapsed, before, item, item->carryingTeam(), false, false, nullptr, false, team);
 }
 
@@ -242,6 +316,7 @@ void SupplyGame::recall(int team) {
     const auto before = game.isDebugDraw() ? snapshot() : MatchSnapshot{};
     captain.setAvailableWorkers(captain.availableWorkers() + recalled);
     item->recall(team);
+    game.audio().playSfx(RECALL_SOUND, .72);
     if (game.isDebugDraw()) writeDebugEvent("recall", elapsed, before, item, item->carryingTeam(), false, false, nullptr, false, team);
 }
 
@@ -300,6 +375,7 @@ bool SupplyGame::deliverAndErase(ItemIterator& item, int team, double time) {
         return false;
     }
 
+    game.audio().playSfx(item->workerReward() > 0 ? SEED_SOUND : DELIVERY_SOUND, .8);
     if (game.isDebugDraw()) {
         const SupplyCarryItem delivered = *item;
         item = items.erase(item);
@@ -521,6 +597,7 @@ void SupplyGame::advanceItems(double dt, bool atBoundary, bool atDeadline) {
     const auto beforeRefresh = game.isDebugDraw() ? snapshot() : MatchSnapshot{};
     spawner.replenish(items, stock);
     selectFeatured(stock);
+    game.audio().playSfx(REFRESH_SOUND, .8);
     if (game.isDebugDraw()) writeDebugEvent("refresh", refreshTime, beforeRefresh);
 
     // These deliveries still occupy their spawn points during the refresh.
@@ -614,25 +691,26 @@ void SupplyGame::advanceWorld(double dt, bool readCarryInput) {
 }
 
 void SupplyGame::drawWorld(int viewer) {
-    al_draw_filled_rectangle(world.x, world.y, world.right(), world.bottom(),
-                             al_map_rgb(84, 112, 86));
-
-    for (double x = 0; x <= world.w; x += 200) {
-        al_draw_line(static_cast<float>(x), 0, static_cast<float>(x), world.h,
-                     al_map_rgba(180, 200, 180, 70), 1);
-    }
-    for (double y = 0; y <= world.h; y += 200) {
-        al_draw_line(0, static_cast<float>(y), world.w, static_cast<float>(y),
-                     al_map_rgba(180, 200, 180, 70), 1);
+    if (courtyardArt) {
+        al_draw_scaled_bitmap(courtyardArt, 0, 0, al_get_bitmap_width(courtyardArt),
+                             al_get_bitmap_height(courtyardArt), world.x, world.y, world.w, world.h, 0);
+    } else {
+        al_draw_filled_rectangle(world.x, world.y, world.right(), world.bottom(), al_map_rgb(69, 107, 78));
     }
 
     for (int i = 0; i < 2; ++i) {
-        ALLEGRO_COLOR fill = i == 0 ? al_map_rgba(70, 150, 255, 100)
-                                    : al_map_rgba(255, 100, 100, 100);
-        const Vec2& center = BASE_POSITIONS[i];
-        al_draw_filled_circle(center.x, center.y, SupplyGameConfig::BASE_SCORE_RADIUS, fill);
-        al_draw_circle(center.x, center.y, SupplyGameConfig::BASE_SCORE_RADIUS, al_map_rgb(255, 255, 255), 3);
-        al_draw_circle(center.x, center.y, SupplyGameConfig::BASE_PICKUP_RADIUS, fill, 2);
+        const auto accent = minimapTeamColor(i);
+        const auto fill = i == 0 ? al_premul_rgba(39, 78, 110, 214) : al_premul_rgba(104, 54, 54, 214);
+        const auto& center = BASE_POSITIONS[i];
+        constexpr double scoring = SupplyGameConfig::BASE_SCORE_RADIUS;
+        constexpr double pickup = SupplyGameConfig::BASE_PICKUP_RADIUS;
+        al_draw_filled_circle(center.x, center.y, scoring, fill);
+        al_draw_circle(center.x, center.y, scoring, accent, 3);
+        al_draw_circle(center.x, center.y, pickup, accent, 1.5);
+        for (int j = -2; j <= 2; ++j) {
+            al_draw_filled_rectangle(center.x + j * 10 - 2, center.y + 31,
+                                     center.x + j * 10 + 2, center.y + 35, accent);
+        }
     }
 
     ALLEGRO_FONT* font = game.resources().font(AssetPaths::FONT_NUMBER, 22);
@@ -647,42 +725,43 @@ void SupplyGame::drawWorld(int viewer) {
 
     ALLEGRO_FONT* itemFont = game.resources().font(AssetPaths::FONT_NUMBER, 16);
     for (const SupplyCarryItem& item : items) {
-        item.draw();
+        drawSupplyIcon(item, supplyIcons);
         if (isFeatured(item)) drawCrown(item.position());
         const Vec2 position = item.position();
+        char itemName[64];
         if (item.workerReward() > 0) {
-            al_draw_textf(itemFont, al_map_rgb(220, 255, 209), position.x,
-                          position.y - 48, ALLEGRO_ALIGN_CENTRE,
-                          "%s +%d", item.name().c_str(), item.workerReward());
+            std::snprintf(itemName, sizeof(itemName), "%s +%d", item.name().c_str(), item.workerReward());
         } else {
-            al_draw_text(itemFont, al_map_rgb(245, 246, 240), position.x,
-                         position.y - 44, ALLEGRO_ALIGN_CENTRE, item.name().c_str());
+            std::snprintf(itemName, sizeof(itemName), "%s", item.name().c_str());
         }
+        const auto nameColor = item.workerReward() > 0 ? al_map_rgb(224, 249, 186) : al_map_rgb(255, 247, 221);
+        UiDraw::outlinedText(itemFont, nameColor, al_map_rgb(24, 32, 34), position.x, position.y - 42,
+                             ALLEGRO_ALIGN_CENTRE, itemName, 1);
 
         const int p1Assigned = item.assignedWorkers(1);
         const int p2Assigned = item.assignedWorkers(2);
         char itemText[64];
         if (p1Assigned > 0 && p2Assigned > 0) {
             std::snprintf(itemText, sizeof(itemText), "%d", p1Assigned);
-            al_draw_text(font, al_map_rgb(100, 170, 255), item.position().x - 30,
+            drawLabel(font, al_map_rgb(100, 170, 255), item.position().x - 30,
                          item.position().y + 24, ALLEGRO_ALIGN_RIGHT, itemText);
             std::snprintf(itemText, sizeof(itemText), ":%d / %d",
                           p2Assigned, item.requiredWorkers());
-            al_draw_text(font, al_map_rgb(255, 100, 100), item.position().x - 22,
+            drawLabel(font, al_map_rgb(255, 100, 100), item.position().x - 22,
                          item.position().y + 24, 0, itemText);
         } else if (p1Assigned > 0) {
             std::snprintf(itemText, sizeof(itemText), "%d / %d",
                           p1Assigned, item.requiredWorkers());
-            al_draw_text(font, al_map_rgb(100, 170, 255), item.position().x,
+            drawLabel(font, al_map_rgb(100, 170, 255), item.position().x,
                          item.position().y + 24, ALLEGRO_ALIGN_CENTRE, itemText);
         } else if (p2Assigned > 0) {
             std::snprintf(itemText, sizeof(itemText), "%d / %d",
                           p2Assigned, item.requiredWorkers());
-            al_draw_text(font, al_map_rgb(255, 100, 100), item.position().x,
+            drawLabel(font, al_map_rgb(255, 100, 100), item.position().x,
                          item.position().y + 24, ALLEGRO_ALIGN_CENTRE, itemText);
         } else {
             std::snprintf(itemText, sizeof(itemText), "0 / %d", item.requiredWorkers());
-            al_draw_text(font, al_map_rgb(255, 255, 255), item.position().x,
+            drawLabel(font, al_map_rgb(255, 255, 255), item.position().x,
                          item.position().y + 24, ALLEGRO_ALIGN_CENTRE, itemText);
         }
 
@@ -796,13 +875,15 @@ void SupplyGame::drawCarryDebug(ALLEGRO_FONT* font) const {
     al_draw_filled_rectangle(margin, y - 4, Game::SCREEN_W - margin,
                              Game::SCREEN_H - margin, al_map_rgba(10, 14, 18, 225));
 
-    const char* caption = isPaused() ? "Carry Debug | Paused" : "Carry Debug | Last world update";
-    al_draw_textf(font, color, margin + 8, y, 0, "%s | Time %.2f | Seed %u | Items %d/%d",
-                  caption, elapsed, matchSeed, static_cast<int>(std::min(items.size(), DEBUG_MAX_ITEMS)),
-                  static_cast<int>(items.size()));
+    al_draw_textf(font, color, margin + 8, y, 0,
+                  "SUPPLY GAME | D9-R2   Build: %s%s   Spawn slots: %d   Active items: %d   Clearance: %.0f",
+                  SUPPLY_BUILD_COMMIT, SUPPLY_BUILD_DIRTY ? "+dirty" : "",
+                  static_cast<int>(spawner.spawnPointCount()), static_cast<int>(items.size()),
+                  SupplyGameConfig::SPAWN_BASE_CLEARANCE);
     al_draw_textf(font, color, margin + 8, y + 20, 0,
-                  "FPS %.0f  dt %.4f | P1 %.0f,%.0f Lock %u | P2 %.0f,%.0f Lock %u",
-                  Game::FPS, lastUpdateDt, captains[0].position().x, captains[0].position().y, lockedItemIds[1],
+                  "%sTime %.2f Seed %u | P1 %.0f,%.0f Lock %u | P2 %.0f,%.0f Lock %u",
+                  isPaused() ? "Paused | " : "", elapsed, matchSeed,
+                  captains[0].position().x, captains[0].position().y, lockedItemIds[1],
                   captains[1].position().x, captains[1].position().y, lockedItemIds[2]);
     al_draw_textf(font, color, margin + 8, y + 40, 0,
                   "P1 Total %d (+%d Seed)  P2 Total %d (+%d Seed) | Last Recall P%d",
@@ -853,7 +934,6 @@ void SupplyGame::drawCarryDebug(ALLEGRO_FONT* font) const {
 }
 
 void SupplyGame::drawHud() const {
-    const ALLEGRO_COLOR panel = al_premul_rgba(16, 22, 28, 218);
     const ALLEGRO_COLOR white = al_map_rgb(245, 248, 250);
     const ALLEGRO_COLOR gold = al_map_rgb(255, 215, 90);
     const ALLEGRO_COLOR teamColors[] = {al_map_rgb(120, 188, 255), al_map_rgb(255, 146, 146)};
@@ -864,7 +944,7 @@ void SupplyGame::drawHud() const {
     for (int i = 0; i < 2; ++i) {
         const float x = i == 0 ? HUD_INSET : Game::SCREEN_W - HUD_INSET - teamWidth;
         const float center = x + teamWidth / 2;
-        UiDraw::panel(x, HUD_INSET, teamWidth, HUD_HEIGHT, panel, teamColors[i]);
+        drawSupplyPanel(Rect(x, HUD_INSET, teamWidth, HUD_HEIGHT), teamColors[i]);
         al_draw_textf(scoreFont, teamColors[i], center, 22, ALLEGRO_ALIGN_CENTRE,
                       "P%d Score %d", i + 1, scores[i]);
         al_draw_textf(detailFont, white, center, 50, ALLEGRO_ALIGN_CENTRE,
@@ -876,7 +956,7 @@ void SupplyGame::drawHud() const {
     const bool finalSeconds = left <= SupplyGameConfig::COUNTDOWN_WARNING_SECONDS;
     const ALLEGRO_COLOR clockColor = finalSeconds ? al_map_rgb(255, 154, 99) : white;
     constexpr float clockWidth = 350;
-    UiDraw::panel(center - clockWidth / 2, HUD_INSET, clockWidth, HUD_HEIGHT, panel, clockColor);
+    drawSupplyPanel(Rect(center - clockWidth / 2, HUD_INSET, clockWidth, HUD_HEIGHT), clockColor);
     al_draw_textf(scoreFont, clockColor, center, 21, ALLEGRO_ALIGN_CENTRE,
                   "%02d:%02d", left / 60, left % 60);
 
@@ -903,7 +983,7 @@ Rect SupplyGame::minimapBounds(int viewer) const {
     return {x, bottom - HUD_INSET - height, width, height};
 }
 
-void SupplyGame::drawMinimap(int viewer) const {
+int SupplyGame::drawMinimap(int viewer) const {
     const Rect panel = minimapBounds(viewer);
     const double scale = MINIMAP_WIDTH / world.w;
     const Rect map(panel.x + MINIMAP_PADDING, panel.y + MINIMAP_PADDING,
@@ -913,9 +993,14 @@ void SupplyGame::drawMinimap(int viewer) const {
                     map.y + (position.y - world.y) * scale);
     };
 
-    UiDraw::panel(panel.x, panel.y, panel.w, panel.h,
-                  al_premul_rgba(16, 22, 28, 228), minimapTeamColor(viewer));
-    al_draw_filled_rectangle(map.x, map.y, map.right(), map.bottom(), al_map_rgb(43, 65, 53));
+    drawSupplyPanel(panel, minimapTeamColor(viewer));
+    if (courtyardArt) {
+        al_draw_tinted_scaled_bitmap(courtyardArt, al_map_rgb(104, 126, 117),
+                                    0, 0, al_get_bitmap_width(courtyardArt), al_get_bitmap_height(courtyardArt),
+                                    map.x, map.y, map.w, map.h, 0);
+    } else {
+        al_draw_filled_rectangle(map.x, map.y, map.right(), map.bottom(), al_map_rgb(43, 65, 53));
+    }
 
     const Rect visible = cameras[viewer].worldView(captains[viewer].position(), world,
                                                   SupplyGameConfig::CAMERA_ZOOM);
@@ -931,12 +1016,21 @@ void SupplyGame::drawMinimap(int viewer) const {
                           minimapTeamColor(i), 1.5);
     }
 
+    int markersDrawn = 0;
     for (const auto& item : items) {
         const Vec2 marker = project(item.position());
         const bool giant = item.requiredWorkers() == SupplyGameConfig::GIANT.requiredWorkers;
         const ALLEGRO_COLOR fill = item.workerReward() > 0 ? al_map_rgb(172, 232, 138) :
                                    giant ? al_map_rgb(224, 187, 247) : al_map_rgb(240, 232, 200);
-        al_draw_filled_circle(marker.x, marker.y, giant ? 3.5 : 2.5, fill);
+        if (item.workerReward() > 0) {
+            al_draw_filled_triangle(marker.x - 3, marker.y, marker.x, marker.y - 3,
+                                   marker.x + 3, marker.y, fill);
+            al_draw_filled_triangle(marker.x - 3, marker.y, marker.x + 3, marker.y,
+                                   marker.x, marker.y + 3, fill);
+        } else {
+            al_draw_filled_circle(marker.x, marker.y, giant ? 3.5 : 2.5, fill);
+        }
+        ++markersDrawn;
         if (isFeatured(item)) {
             al_draw_circle(marker.x, marker.y, 4.5, al_map_rgb(255, 215, 90), 1.5);
         }
@@ -966,6 +1060,86 @@ void SupplyGame::drawMinimap(int viewer) const {
         al_draw_filled_triangle(tip.x, tip.y, neck.x + side.x, neck.y + side.y,
                                 neck.x - side.x, neck.y - side.y, arrow);
     }
+    return markersDrawn;
+}
+
+void SupplyGame::recordDebugFrame(const std::array<int, 2>& markers) {
+    using Config = SupplyGameConfig;
+    constexpr double early = .5;
+    constexpr double late = 1;
+    struct Checkpoint { const char* name; double from; double until; };
+    const std::array<Checkpoint, 5> checkpoints{{
+        {"initial", 0, 1},
+        {"before_60", Config::FIRST_REFRESH_TIME - early, Config::FIRST_REFRESH_TIME},
+        {"after_60", Config::FIRST_REFRESH_TIME, Config::FIRST_REFRESH_TIME + late},
+        {"before_120", Config::SECOND_REFRESH_TIME - early, Config::SECOND_REFRESH_TIME},
+        {"after_120", Config::SECOND_REFRESH_TIME, Config::SECOND_REFRESH_TIME + late}
+    }};
+    for (std::size_t i = 0; i < checkpoints.size(); ++i) {
+        const auto& checkpoint = checkpoints[i];
+        if (loggedDebugFrames[i] || elapsed < checkpoint.from || elapsed >= checkpoint.until) continue;
+        loggedDebugFrames[i] = true;
+
+        std::string screenshotPath;
+        if (const char* dir = std::getenv("SUPPLY_DIAGNOSTICS_DIR"); dir && *dir) {
+            if (debugFramePrefix.empty()) {
+                const std::string folder = std::string(dir) + '/';
+                debugFramePrefix = folder;
+                for (unsigned run = 2; al_filename_exists((debugFramePrefix + "initial.png").c_str()); ++run) {
+                    debugFramePrefix = folder + "match-" + std::to_string(run) + '-';
+                }
+            }
+            screenshotPath = debugFramePrefix + checkpoint.name + ".png";
+        }
+
+        std::ostringstream json;
+        json << std::boolalpha << std::setprecision(15)
+             << "{\"event\":\"supply_frame\",\"checkpoint\":" << std::quoted(checkpoint.name)
+             << ",\"screenshot\":" << std::quoted(screenshotPath)
+             << ",\"build_commit\":" << std::quoted(SUPPLY_BUILD_COMMIT)
+             << ",\"build_dirty\":" << (SUPPLY_BUILD_DIRTY != 0)
+             << ",\"time\":" << elapsed << ",\"match_seed\":" << matchSeed
+             << ",\"game_entry_mode\":"
+             << std::quoted(game.session().mode == GameMode::Story ? "story" : "free")
+             << ",\"launch_mode\":" << std::quoted(game.isScreenshotMode() ? "screenshot" : "normal")
+             << ",\"world_dimensions\":[" << world.w << ',' << world.h << ']'
+             << ",\"base_positions\":[[" << BASE_POSITIONS[0].x << ',' << BASE_POSITIONS[0].y
+             << "],[" << BASE_POSITIONS[1].x << ',' << BASE_POSITIONS[1].y << "]]"
+             << ",\"captain_positions\":[[" << captains[0].position().x << ',' << captains[0].position().y
+             << "],[" << captains[1].position().x << ',' << captains[1].position().y << "]]"
+             << ",\"spawn_clearance\":" << Config::SPAWN_BASE_CLEARANCE
+             << ",\"spawn_point_count\":" << spawner.spawnPointCount()
+             << ",\"active_item_count\":" << items.size()
+             << ",\"minimap_item_marker_count\":[" << markers[0] << ',' << markers[1] << ']'
+             << ",\"featured\":" << std::quoted(featuredName) << ",\"items\":[";
+        bool first = true;
+        for (const auto& item : items) {
+            const auto pos = item.position();
+            const bool round = item.workerReward() > 0;
+            const double body = round && item.requiredWorkers() == Config::SMALL.requiredWorkers
+                ? Config::SMALL_SEED_RADIUS : Config::ITEM_HALF_SIZE;
+            const double extent = body + Config::ITEM_OUTLINE_WIDTH / 2;
+            if (!first) json << ',';
+            first = false;
+
+            json << "{\"item_id\":" << item.id() << ",\"spawn_id\":" << item.spawnId()
+                 << ",\"item_type\":" << std::quoted(item.name())
+                 << ",\"world_position\":[" << pos.x << ',' << pos.y << ']'
+                 << ",\"distance_to_p1_base\":" << (pos - BASE_POSITIONS[0]).length()
+                 << ",\"distance_to_p2_base\":" << (pos - BASE_POSITIONS[1]).length()
+                 << ",\"required_workers\":" << item.requiredWorkers()
+                 << ",\"assigned_workers\":[" << item.assignedWorkers(1) << ',' << item.assignedWorkers(2) << ']'
+                 << ",\"base_points\":" << item.points() << ",\"worker_reward\":" << item.workerReward()
+                 << ",\"footprint\":{\"shape\":" << std::quoted(round ? "circle" : "square")
+                 << ",\"half_extent\":" << extent << "}}";
+        }
+        json << "]}";
+        std::fprintf(stderr, "%s\n", json.str().c_str());
+
+        if (!screenshotPath.empty() && !al_save_bitmap(screenshotPath.c_str(), al_get_target_bitmap())) {
+            std::fprintf(stderr, "[SupplyGame] Could not save debug frame: %s\n", screenshotPath.c_str());
+        }
+    }
 }
 
 void SupplyGame::drawGame() {
@@ -988,10 +1162,10 @@ void SupplyGame::drawGame() {
                              al_map_rgb(30, 23, 28));
 
     drawHud();
-    drawMinimap(0);
-    drawMinimap(1);
+    const std::array<int, 2> markers{drawMinimap(0), drawMinimap(1)};
 
     if (game.isDebugDraw()) {
         drawCarryDebug(game.resources().font(AssetPaths::FONT_NUMBER, 16));
+        recordDebugFrame(markers);
     }
 }

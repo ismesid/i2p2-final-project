@@ -1,41 +1,66 @@
 {
-    // Ctrl+Shift+B：編譯並執行遊戲（預設建置工作）
-    // 其他工作：Ctrl+Shift+P →「Tasks: Run Task」選擇
     "version": "2.0.0",
     "options": {
-        "env": {
-            "PATH": "C:\\msys64\\ucrt64\\bin;${env:PATH}"
+        "cwd": "${workspaceFolder}"
+    },
+    "windows": {
+        "options": {
+            "env": {
+                "PATH": "C:\\msys64\\ucrt64\\bin;${env:PATH}"
+            }
         }
     },
     "tasks": [
         {
             "label": "編譯並執行遊戲",
             "type": "shell",
-            "command": "mingw32-make run",
-            "group": { "kind": "build", "isDefault": true },
-            "problemMatcher": ["$gcc"],
-            "presentation": { "reveal": "always", "clear": true }
+            "command": "make run",
+            "windows": {
+                "command": "mingw32-make run"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "clear": true
+            }
         },
         {
             "label": "只編譯",
             "type": "shell",
-            "command": "mingw32-make",
-            "group": "build",
-            "problemMatcher": ["$gcc"],
-            "presentation": { "reveal": "always", "clear": true }
+            "command": "make",
+            "windows": {
+                "command": "mingw32-make"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build"
         },
         {
             "label": "編譯除錯版",
             "type": "shell",
-            "command": "mingw32-make DEBUG=1",
-            "group": "build",
-            "problemMatcher": ["$gcc"],
-            "presentation": { "reveal": "always", "clear": true }
+            "command": "make DEBUG=1",
+            "windows": {
+                "command": "mingw32-make DEBUG=1"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build"
         },
         {
             "label": "清除編譯結果",
             "type": "shell",
-            "command": "mingw32-make clean",
+            "command": "make clean",
+            "windows": {
+                "command": "mingw32-make clean"
+            },
             "problemMatcher": []
         }
     ]

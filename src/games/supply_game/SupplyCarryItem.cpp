@@ -95,7 +95,7 @@ bool SupplyCarryItem::movedLastUpdate() const { return moved; }
 
 void SupplyCarryItem::draw() const {
     if (rewardWorkers > 0) {
-        const float radius = rules.requiredWorkers == SupplyGameConfig::SMALL.requiredWorkers ? 12 : SupplyGameConfig::ITEM_HALF_SIZE;
+        const float radius = rules.requiredWorkers == SupplyGameConfig::SMALL.requiredWorkers ? SupplyGameConfig::SMALL_SEED_RADIUS : SupplyGameConfig::ITEM_HALF_SIZE;
         al_draw_filled_circle(pos.x, pos.y, radius, al_map_rgb(145, 224, 124));
         al_draw_circle(pos.x, pos.y, radius, al_map_rgb(40, 72, 32), SupplyGameConfig::ITEM_OUTLINE_WIDTH);
         return;

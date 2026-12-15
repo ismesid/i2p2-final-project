@@ -13,6 +13,7 @@ public:
     enum class Stock { All, ExcludeSmallScoring };
 
     SupplySpawner();
+    std::size_t spawnPointCount() const { return points.size(); }
     void selectLayout(unsigned matchSeed, std::vector<SupplyCarryItem>& items);
     std::vector<std::string> scoringTypes(Stock stock = Stock::All) const;
     void replenish(std::vector<SupplyCarryItem>& items, Stock stock = Stock::All);

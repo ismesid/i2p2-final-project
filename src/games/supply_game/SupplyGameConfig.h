@@ -43,6 +43,7 @@ struct SupplyGameConfig {
     static constexpr double SMALL_SEED_TARGET_MIN_DISTANCE = 650;
     static constexpr double SMALL_SEED_TARGET_MAX_DISTANCE = 800;
     static constexpr double ITEM_HALF_SIZE = 18;
+    static constexpr double SMALL_SEED_RADIUS = 12;
     static constexpr double ITEM_OUTLINE_WIDTH = 3;
     // This clears the diagonal of two outlined item squares.
     static constexpr double SPAWN_CLEARANCE = 56;

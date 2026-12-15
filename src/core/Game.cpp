@@ -12,6 +12,14 @@
 #include <algorithm>
 #include <cstdio>
 
+namespace {
+void injectReplayFrame(const DebugOptions& options, InputManager& input, int frame) {
+    for (const auto& event : options.inputs) {
+        if (event.frame == frame) input.injectKey(event.keycode, event.down);
+    }
+}
+}
+
 Game::Game(const DebugOptions& opts) : options(opts) { randomGenerator.seed(options.seed); }
 
 Game::~Game() {
@@ -159,12 +167,16 @@ int Game::runNormal() {
     sceneManager.start(std::make_unique<TitleScene>(*this));
     al_start_timer(timer);
     bool redraw = false;
+    const bool replay = options.debugDraw && !options.inputs.empty();
+    int replayFrame = 0;
+    if (replay) inputManager.setRealInputEnabled(false);
 
     while (running) {
         ALLEGRO_EVENT event;
         al_wait_for_event(queue, &event);
 
         if (event.type == ALLEGRO_EVENT_TIMER) {
+            if (replay) injectReplayFrame(options, inputManager, ++replayFrame);
             // 固定 dt 更新：遊戲速度不受電腦快慢影響
             sceneManager.update(FRAME_DT);
             inputManager.endFrame();
@@ -211,9 +223,7 @@ int Game::runScreenshot() {
 
     for (int frame = 1; frame <= options.frames && running; frame++) {
         // 1. 套用這一幀的模擬按鍵
-        for (const DebugOptions::InputEvent& e : options.inputs) {
-            if (e.frame == frame) inputManager.injectKey(e.keycode, e.down);
-        }
+        injectReplayFrame(options, inputManager, frame);
         // 2. 更新
         sceneManager.update(FRAME_DT);
         inputManager.endFrame();
