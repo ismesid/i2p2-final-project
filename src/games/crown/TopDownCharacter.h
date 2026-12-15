@@ -32,6 +32,7 @@ public:
     // 目前影格的頭頂 y（世界座標），讓頭上的物件（例如蝸牛殼）知道要畫在哪
     double headTopY() const;
     double alphaValue() const;
+    double drawScale() const;   // 圖片放大倍率：讓四個角色畫出來一樣高
 
 protected:
     void updateControl(double dt) override;
@@ -67,6 +68,7 @@ private:
     bool moving = false;
     bool inputEnabled = true;
     double alpha = 1.0;
+    double scale = 1.0;   // 見 drawScale()
     double ultPoseTimer = 0;
     double stunSpin = 0;      // 暈眩星星的晃動
 };
