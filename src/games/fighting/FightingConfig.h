@@ -184,8 +184,10 @@ constexpr double ULT_SCENE_BOB = 0.75;
 constexpr double ULT_SCENE_MYSTERY = 0.70;
 // 試玩回饋「太快看不清楚」（2026-12-16）：
 // 起手段整段放慢 2 倍（鏡頭拉近看小人物表演）；滿版段在標題打完後定格 0.9 秒讓插畫看清楚
-constexpr double ULT_WINDUP_SLOW = 2.0;
-constexpr double ULT_SCENE_HOLD = 0.9;
+// 第二次回饋「還是太快」：起手 2→3 倍、滿版段整段放慢 1.5 倍、定格 0.9→1.2 秒
+constexpr double ULT_WINDUP_SLOW = 3.0;
+constexpr double ULT_SCENE_SLOW = 1.5;
+constexpr double ULT_SCENE_HOLD = 1.2;
 constexpr double ULT_WINDUP_ZOOM = 2.2;   // 起手時鏡頭放大倍率
 
 // ── 打擊感（§9）──

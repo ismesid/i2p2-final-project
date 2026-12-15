@@ -29,10 +29,12 @@ std::unique_ptr<UltimateCutIn> UltimateCutIn::create(CharacterId id, ResourceMan
 
 void UltimateCutIn::update(double dt) { timer += dt; }
 
-// 時間軸：起手段（設計時間 × FightingConfig::ULT_WINDUP_SLOW）→ 滿版段（中間在 holdAt() 定格 FightingConfig::ULT_SCENE_HOLD 秒）
+// 時間軸：起手段（設計時間 × ULT_WINDUP_SLOW）→ 滿版段（設計時間 × ULT_SCENE_SLOW，中間在 holdAt() 定格 ULT_SCENE_HOLD 秒）
 double UltimateCutIn::windupDuration() const { return windupTime() * FightingConfig::ULT_WINDUP_SLOW; }
 
-bool UltimateCutIn::isFinished() const { return timer >= windupDuration() + sceneTime() + FightingConfig::ULT_SCENE_HOLD; }
+bool UltimateCutIn::isFinished() const {
+    return timer >= windupDuration() + sceneTime() * FightingConfig::ULT_SCENE_SLOW + FightingConfig::ULT_SCENE_HOLD;
+}
 
 bool UltimateCutIn::inWindup() const { return timer < windupDuration(); }
 
@@ -60,11 +62,16 @@ void UltimateCutIn::drawWindupEffects(const Vec2& feet, int facing) {
 }
 
 void UltimateCutIn::drawFullScreen() {
+    // real＝滿版段開始後的真實秒數；t＝子類別分鏡用的設計時間
+    const double SLOW = FightingConfig::ULT_SCENE_SLOW;
+    const double HOLD = FightingConfig::ULT_SCENE_HOLD;
     double real = timer - windupDuration();
-    double t = real;
-    if (real >= holdAt() + FightingConfig::ULT_SCENE_HOLD) t = real - FightingConfig::ULT_SCENE_HOLD;   // 定格結束，接著退場
-    else if (real >= holdAt()) t = holdAt();                            // 定格中：畫面停在這一刻
-    holdZoom = easeOut(progress(real, holdAt(), holdAt() + FightingConfig::ULT_SCENE_HOLD));
+    double holdStart = holdAt() * SLOW;   // 真實時間第幾秒開始定格
+    double t;
+    if (real < holdStart) t = real / SLOW;                              // 放慢播放
+    else if (real < holdStart + HOLD) t = holdAt();                     // 定格中：畫面停在這一刻
+    else t = holdAt() + (real - holdStart - HOLD) / SLOW;               // 定格結束，放慢退場
+    holdZoom = easeOut(progress(real, holdStart, holdStart + HOLD));
     drawScene(t);
 }
 
