@@ -86,7 +86,7 @@ inline constexpr AttackData LIGHT_ATTACK = {0.08, 0.10, 0.15, 5, 150, 0.20, 0.05
 
 // ── 角色專屬招式（計畫 006，fighting.md §3）──
 // Student 重攻擊：橫揮原文書，判定比較寬
-inline constexpr AttackData STUDENT_HEAVY = {0.20, 0.15, 0.35, 12, 450, 0.40, 0.12, 140, 60, 0, 0.15, true};
+inline constexpr AttackData STUDENT_HEAVY = {0.20, 0.15, 0.35, 12, 450, 0.40, 0.12, 220, 70, 0, 0.15, true};
 // Roachy 輕攻擊：前腳快速連拍（前搖短、傷害低）
 inline constexpr AttackData ROACHY_LIGHT = {0.06, 0.10, 0.15, 4, 150, 0.20, 0.05, 45, 30, 20, 0.10};
 // Roachy 重攻擊：拉人，判定寬 220
