@@ -8,6 +8,7 @@ namespace FightingAssets {
 inline constexpr const char* BGM = "assets/audio/bgm/fighting.ogg";
 inline constexpr const char* SFX_HIT_LIGHT = "assets/audio/sfx/fight_hit_light.wav";
 inline constexpr const char* SFX_HIT_HEAVY = "assets/audio/sfx/fight_hit_heavy.wav";
+inline constexpr const char* SFX_ULTIMATE_OH = "assets/audio/sfx/fight_ultimate_oh.wav";   // 大招發動的「哦～」（CC0）
 inline constexpr const char* SFX_GUARD = "assets/audio/sfx/fight_guard.wav";
 inline constexpr const char* SFX_KO = "assets/audio/sfx/fight_ko.wav";
 inline constexpr const char* SFX_WHOOSH = "assets/audio/sfx/fight_whoosh.wav";   // 出拳揮動（打中時和命中聲疊在一起）、丟書、射筆

@@ -304,7 +304,8 @@ void FightingGame::startCutIn(int i) {
     // 震動在凍結時直接結束（不然整個演出期間畫面都歪在同一個位置）
     shakeTimer = 0;
     shakeOffset = Vec2(0, 0);
-    game.audio().playSfx(FightingAssets::SFX_HIT_HEAVY, 0.8);
+    game.audio().playSfx(FightingAssets::SFX_HIT_HEAVY, 0.6);
+    game.audio().playSfx(FightingAssets::SFX_ULTIMATE_OH, 1.0);   // 全場凍結的同時「哦～」
 }
 
 void FightingGame::updateCutIn(double dt) {
