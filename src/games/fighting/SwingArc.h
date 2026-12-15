@@ -24,7 +24,7 @@ private:
     const PlatformCharacter& owner;   // 每回合重建角色時特效也會清掉，所以參考一定有效
     Rect offset;                      // 判定框相對出招者腳底的位置
     int facing;
-    ALLEGRO_BITMAP* frames[2];        // 圖片由 ResourceManager 擁有；缺圖時是 nullptr（不畫）
+    ALLEGRO_BITMAP* frames[2];        // 圖片由 ResourceManager 擁有（缺圖時它會給洋紅色替代圖）
     double life;
     double timer = 0;
 };

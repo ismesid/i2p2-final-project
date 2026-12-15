@@ -27,7 +27,7 @@ void SwingArc::update(double dt) {
 void SwingArc::draw() {
     double t = timer / life;   // 0 → 1
     ALLEGRO_BITMAP* bmp = frames[t < 0.5 ? 0 : 1];
-    if (!bmp) return;
+    if (!bmp) return;   // 防呆：ResourceManager 缺圖時其實會給洋紅色替代圖，不會是 nullptr
 
     // 判定框跟著出招者移動；圖片縮放到剛好等於判定框（預設最近鄰縮放，像素不會糊）
     Vec2 feet = owner.position();

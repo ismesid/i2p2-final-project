@@ -4,6 +4,7 @@
 #include "games/fighting/FightingConfig.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <string>
 
 namespace {
@@ -24,6 +25,15 @@ FighterSprites::FighterSprites(ResourceManager& res, CharacterId id) {
             if (!al_filename_exists(path.c_str())) break;
             frames[a].push_back(res.bitmap(path));
         }
+    }
+
+    // 重攻擊只接受 3 格或 6 格（播放對應見 PlatformCharacter::currentAction）：
+    // 補圖時如果只放了 4、5 格，判定格會對錯 → 只用前 3 格，並提醒要一次放齊 6 格
+    auto& heavyList = frames[static_cast<int>(FighterAction::Heavy)];
+    if (heavyList.size() > 3 && heavyList.size() < 6) {
+        std::fprintf(stderr, "[FighterSprites] %s 重攻擊只有 %d 格，改用前 3 格（6 格要一次放齊）\n",
+                     CharacterInfo::get(id).key().c_str(), static_cast<int>(heavyList.size()));
+        heavyList.resize(3);
     }
 
     // 缺圖的動作：退回走路第 0 格

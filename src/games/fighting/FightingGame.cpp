@@ -376,7 +376,7 @@ void FightingGame::drawHeavyTelegraph(const PlatformCharacter& p) {
         // Bob：答案卡瞄準線，從箭射出的位置往前拼到射程盡頭（起點＋中段重複＋筆尖）
         ALLEGRO_BITMAP* parts[3];
         for (int i = 0; i < 3; ++i) parts[i] = res.bitmap(std::string(FightingAssets::FX_BOB_AIM) + std::to_string(i) + ".png");
-        if (!parts[0] || !parts[1] || !parts[2]) return;
+        if (!parts[0] || !parts[1] || !parts[2]) return;   // 防呆（ResourceManager 缺圖時會給洋紅色替代圖）
         const float TILE_W = 24, TILE_H = 10;   // 原生 12×5，放大 2 倍
         int tiles = static_cast<int>(ARROW_RANGE / TILE_W);
         int dir = p.facingSign();
@@ -385,7 +385,8 @@ void FightingGame::drawHeavyTelegraph(const PlatformCharacter& p) {
         for (int i = 0; i < tiles; ++i) {
             ALLEGRO_BITMAP* bmp = (i == 0) ? parts[0] : (i == tiles - 1 ? parts[2] : parts[1]);
             float x = (dir > 0) ? startX + i * TILE_W : startX - (i + 1) * TILE_W;
-            al_draw_tinted_scaled_bitmap(bmp, tint, 0, 0, 12, 5, x, y, TILE_W, TILE_H,
+            al_draw_tinted_scaled_bitmap(bmp, tint, 0, 0, al_get_bitmap_width(bmp), al_get_bitmap_height(bmp), x, y,
+                                         TILE_W, TILE_H,
                                          dir < 0 ? ALLEGRO_FLIP_HORIZONTAL : 0);
         }
         return;
