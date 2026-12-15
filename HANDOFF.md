@@ -3,9 +3,36 @@
 > 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
 > 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-最後更新：2026-12-08 15:15（session 2，因 token 額度即將用完而交接；18:20 重置後繼續）
+最後更新：2026-12-15 12:45（session 3，token 即將用完而交接）
 
-## 目前正在進行：搶蝸牛殼自主實作循環
+## 目前正在進行：計畫 011 對打演出升級（大招滿版動畫、格擋重做、細緻動畫）
+- 計畫：`docs/plans/011-fighting-ultimate-guard-anim.md`。**組員 A 已核准**；第 3 輪審查需修改 → 組員 A 同意開第 4 輪 → **第 4 輪通過**。
+- 分支 `plan/011-fighting-ultimate`（在主 repo 資料夾，不是 worktree），最新 commit `59a84fc` 已 push。**U1 程式大致完成、還沒做獨立程式審查、還沒給組員 A 試玩。**
+- 組員 A 的決定：①大招發動時先凍結全場，在戰場內演角色專屬起手動畫（Mystery 整理領帶等），再播滿版插畫；②**凍結前就在格擋才擋得住大招**，凍結後才按擋不住。
+- 美術構想由 GPT 6.3 Astra 發想（`codex.exe exec -m gpt-6.3-astra -s read-only --image=... -o reply.txt -`，見記憶 `art-generation-workflow`）。
+
+### U1 已完成（截圖自測通過）
+- `UltimateCutIn`（抽象）＋ `StudentCutIn`／`RoachyCutIn`／`BobCutIn`／`MysteryCutIn`：起手段＋滿版段一個計時器；工廠 `create()`。
+- `FightingGame`：`updateFighting` 結尾 `checkUltimateEvents()` → `startCutIn`；演出中 `updateGame` 開頭 return（全場凍結）；同幀發動排隊；`ultimatePierce[2]`；`effects` 統一容器（`HitSpark`／`BlockBurst`）；`drawWindupLayer()`。
+- `PlatformCharacter`：`ultimateEvent`、`isUsingHeavy`、`isInHeavyStartup`、`setUltimatePose`、`receiveHit(..., canBlock)`（打穿時 `guardStunTimer=0`）、拿掉藍條、格擋錨點高光 `drawGuardGlint`、擋下時繪製後縮。
+- `Projectile::setPierceGuard`（Bob 重筆箭帶旗標）；`HitSpark` 移除 guard；刪 `guard_spark_*.png`；`FighterSprites` 加 `Ultimate`（`fight_ult_*`，缺圖退回重攻擊第 0 格）。
+- 自測：四角色演出（含 P2 翻轉）、P2 凍結前格擋時冰藍高光、格擋規則 A–E（HP 條：凍結前擋＝只扣 2；凍結後才按＝扣 12，Student 與 Bob 都對）。截圖指令：`./build/game.exe --screenshot fighting 260 out.png --p1 bob --set p1energy=100 --set p1pos=560,600 --set p2pos=640,600 --input "120:P2_DOWN:down;130:P1_A2:tap" --shot-at 255`。
+
+### U1 下一步
+1. 截圖確認 `BlockBurst` 四角色的擋下特效、按住格擋的小高光（還沒看過）。
+2. 開**新的**獨立子代理做程式審查（依 `docs/templates/review_template.md`），結果附在 011 文末。
+3. 更新 `docs/design/fighting.md`（大招演出、凍結前格擋規則）、`Plan.md` 011 狀態。
+4. 回報組員 A：U1 試玩清單（怎麼啟動＋做什麼→看到什麼），停下等回饋，再做 U2。
+
+### 美術重畫（進行中，背景工作）
+- 組員 A 回饋：新圖必須和**原作者 `walk_*` 圖**一致（不是 GPT 舊圖）；Roachy 格擋手臂太長、Bob 格擋看不出握什麼且沒有弓、Bob `fight_ult_0` 筆太靠近眼睛。Student 原圖就是只有左腳穿鞋。
+- Astra 審查 36 格，列 17 格必須重畫（四角色 `fight_ult_0..2`、Student／Roachy／Bob `fight_guard_0`、Mystery `fight_light_1`、`fight_skill_0`），回覆：`scratchpad .../art2/astra_art_reply.txt`（含 prompt 與驗收清單）。
+- ChatGPT 5 小時額度用完；**背景工作會在 15:53 自動重送 5 條 strip**（`scratchpad/075992197781/scratchpad/art2/gen_<student|roachy|bob|mystery_a|mystery_b>/`，輸出 `*_strip.png`）。組員 A 決定**不使用**一次性重置（12/26 到期，留給 12/20–21）。
+- 生成後：用 `scratchpad/.../cutin/wind_proc.py` 的流程（切格→以第 1 格校準縮放→鎖原色盤→去背→畫布對齊，頭頂超出就加高畫布）處理；**請 Astra 依原作者圖與退件條件驗收**，合格才給組員 A 看，再取代 assets 裡的檔案。scratchpad 可能被清掉：若不見了，重新照 `astra_art_reply.txt` 流程做（Astra 的 prompt 也可以重新請它寫）。
+
+---
+
+## （舊）搶蝸牛殼自主實作循環
 - **授權（組員 A 2026-12-08）**：搶蝸牛殼（計畫 005 + 002 M3–M6）由 Claude 連續實作：實作子代理 → **新的**獨立審查子代理（依 `docs/templates/review_template.md`，結果附在計畫檔文末並 commit）→ 有 🔴 就修再重審（3 輪未過問組員 A）→ 通過就直接做下一個里程碑。**不用每個里程碑停下試玩**；只有重大設計改變（偏離已核准計畫／proposal、砍功能、改 `Character`/`Skill` 等共用介面）才停下問。每階段在對話簡短回報。見記憶 `autonomous-crown-loop`。
 - worktree：`C:/Users/User/Documents/NTHU GRADE 3/I2P2/final_project_crown`，分支 `plan/001-002-core-and-crown`（每個里程碑都已 commit + push）。
 - 進度：
