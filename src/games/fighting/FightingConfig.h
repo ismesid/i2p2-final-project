@@ -92,7 +92,7 @@ inline constexpr AttackData ROACHY_LIGHT = {0.06, 0.10, 0.15, 4, 150, 0.20, 0.05
 // Roachy 重攻擊：拉人，判定寬 220
 inline constexpr AttackData ROACHY_PULL = {0.20, 0.15, 0.35, 12, 420, 0.40, 0.12, 220, 30, 0, 0.15, true};
 // Bob 輕攻擊：射筆（判定階段只有一瞬間，用來生成筆；筆的大小 28×6）。飛行道具命中 +10 能量
-inline constexpr AttackData BOB_PEN = {0.08, 0.05, 0.20, 4, 100, 0.20, 0.05, 28, 6, 10, 0.10};
+inline constexpr AttackData BOB_PEN = {0.08, 0.05, 0.20, 3, 100, 0.20, 0.05, 28, 6, 10, 0.10};
 // Bob 重攻擊：拉弓 0.20 s 後射重筆箭（大小 44×10）
 inline constexpr AttackData BOB_ARROW = {0.20, 0.05, 0.35, 12, 480, 0.40, 0.12, 44, 10, 0, 0.15, true};
 // Mystery 重攻擊：蓄力重拳（前搖較長、傷害較高）
