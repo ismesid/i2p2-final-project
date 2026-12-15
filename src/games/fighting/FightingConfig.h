@@ -60,6 +60,7 @@ constexpr double BODY_H = 90;
 constexpr double SPRITE_HEIGHT = 95;      // 角色圖片畫出來的高度（各角色依原圖高度縮放）
 constexpr double SKILL_ANIM_TIME = 0.3;   // 技能動畫最短時間
 constexpr double WALK_SPEED = 300;
+constexpr double LIGHT_ATTACK_MOVE_FACTOR = 0.6;   // 輕攻擊時可邊走，速度 ×0.6（試玩回饋 2026-12-16）
 constexpr double JUMP_SPEED = 850;        // 一段跳約 180 px（F1 試玩：原 750 太矮）
 constexpr double GRAVITY_UP = 2000;       // 上升時的重力
 constexpr double GRAVITY_FALL = 3000;     // 下落時的重力（×1.5，跳起來不飄）
@@ -177,6 +178,11 @@ constexpr double ULT_SCENE_STUDENT = 0.70;
 constexpr double ULT_SCENE_ROACHY = 0.65;
 constexpr double ULT_SCENE_BOB = 0.75;
 constexpr double ULT_SCENE_MYSTERY = 0.70;
+// 試玩回饋「太快看不清楚」（2026-12-16）：
+// 起手段整段放慢 2 倍（鏡頭拉近看小人物表演）；滿版段在標題打完後定格 0.9 秒讓插畫看清楚
+constexpr double ULT_WINDUP_SLOW = 2.0;
+constexpr double ULT_SCENE_HOLD = 0.9;
+constexpr double ULT_WINDUP_ZOOM = 2.2;   // 起手時鏡頭放大倍率
 
 // ── 打擊感（§9）──
 constexpr double SHAKE_TIME = 0.15;       // 畫面震動（重攻擊命中、KO）

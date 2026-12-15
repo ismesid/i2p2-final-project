@@ -30,7 +30,9 @@ public:
     double windupProgress() const;   // 0 → 1：給發動者選起手影格
 
     // ① 起手：遮罩與腳下光圈（畫在場景上、發動者下面）
-    void drawWindupBackdrop(const Vec2& feet) const;
+    double windupElapsed() const;    // 起手段已經過幾秒（真實時間，給鏡頭拉近用）
+    void drawWindupBackdrop() const;                  // 全螢幕壓暗（在鏡頭轉換外畫）
+    void drawWindupSpotlight(const Vec2& feet) const;  // 腳下光圈（在鏡頭轉換內畫）
     // ① 起手：發動者身上的特效（畫在發動者上面）。facing = +1 朝右、-1 朝左
     void drawWindupEffects(const Vec2& feet, int facing);
     // ② 滿版（蓋住整個畫面，含 HUD）
@@ -39,6 +41,7 @@ public:
 protected:
     virtual double windupTime() const = 0;
     virtual double sceneTime() const = 0;
+    virtual double holdAt() const = 0;   // 滿版段在第幾秒定格（標題打完、退場之前）
     // t = 這一段開始後經過的秒數
     virtual void drawWindupFx(double t, const Vec2& feet, int facing) = 0;
     virtual void drawScene(double t) = 0;
@@ -72,5 +75,7 @@ protected:
     bool flip;
 
 private:
+    double windupDuration() const;   // 真實起手時間＝設計時間 × 放慢倍率
     double timer = 0;
+    double holdZoom = 0;             // 定格期間插畫額外慢慢推近（0→1）
 };

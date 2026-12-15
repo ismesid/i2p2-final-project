@@ -12,6 +12,7 @@ public:
 protected:
     double windupTime() const override;
     double sceneTime() const override;
+    double holdAt() const override { return 0.56; }
     void drawWindupFx(double t, const Vec2& feet, int facing) override;
     void drawScene(double t) override;
 };

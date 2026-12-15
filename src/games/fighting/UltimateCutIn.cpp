@@ -4,6 +4,7 @@
 #include "core/Game.h"
 #include "core/ResourceManager.h"
 #include "games/fighting/BobCutIn.h"
+#include "games/fighting/FightingConfig.h"
 #include "games/fighting/MysteryCutIn.h"
 #include "games/fighting/RoachyCutIn.h"
 #include "games/fighting/StudentCutIn.h"
@@ -28,28 +29,44 @@ std::unique_ptr<UltimateCutIn> UltimateCutIn::create(CharacterId id, ResourceMan
 
 void UltimateCutIn::update(double dt) { timer += dt; }
 
-bool UltimateCutIn::isFinished() const { return timer >= windupTime() + sceneTime(); }
+// 時間軸：起手段（設計時間 × FightingConfig::ULT_WINDUP_SLOW）→ 滿版段（中間在 holdAt() 定格 FightingConfig::ULT_SCENE_HOLD 秒）
+double UltimateCutIn::windupDuration() const { return windupTime() * FightingConfig::ULT_WINDUP_SLOW; }
 
-bool UltimateCutIn::inWindup() const { return timer < windupTime(); }
+bool UltimateCutIn::isFinished() const { return timer >= windupDuration() + sceneTime() + FightingConfig::ULT_SCENE_HOLD; }
 
-double UltimateCutIn::windupProgress() const { return std::clamp(timer / windupTime(), 0.0, 0.999); }
+bool UltimateCutIn::inWindup() const { return timer < windupDuration(); }
 
-void UltimateCutIn::drawWindupBackdrop(const Vec2& feet) const {
-    const float w = Game::SCREEN_W;
-    const float h = Game::SCREEN_H;
-    // 深紫黑遮罩：0.07 秒內加深到 55%（時間停止的感覺）
-    float dim = static_cast<float>(0.55 * progress(timer, 0, 0.07));
-    al_draw_filled_rectangle(0, 0, w, h, fade(al_map_rgb(20, 10, 35), dim));
+double UltimateCutIn::windupProgress() const { return std::clamp(timer / windupDuration(), 0.0, 0.999); }
+
+double UltimateCutIn::windupElapsed() const { return std::min(timer, windupDuration()); }
+
+void UltimateCutIn::drawWindupBackdrop() const {
+    // 幾乎全黑的遮罩：0.1 秒內加深到 88%（時間停止、只看發動者表演）
+    float dim = static_cast<float>(0.88 * progress(timer, 0, 0.10));
+    fillScreen(fade(al_map_rgb(12, 6, 22), dim));
     // 第一瞬間白色半透明閃一下
-    if (timer < 0.04) al_draw_filled_rectangle(0, 0, w, h, fade(al_map_rgb(255, 255, 255), 0.35f));
+    if (timer < 0.04) fillScreen(fade(al_map_rgb(255, 255, 255), 0.35f));
+}
+
+void UltimateCutIn::drawWindupSpotlight(const Vec2& feet) const {
     // 腳下兩層半透明橢圓光圈（舞台聚光燈）
     al_draw_filled_ellipse(feet.x, feet.y, 46, 10, fade(al_map_rgb(255, 230, 160), 0.25f));
     al_draw_filled_ellipse(feet.x, feet.y, 28, 6, fade(al_map_rgb(255, 245, 210), 0.45f));
 }
 
-void UltimateCutIn::drawWindupEffects(const Vec2& feet, int facing) { drawWindupFx(timer, feet, facing); }
+// 子類別看到的是「設計時間」：放慢、定格都在這裡換算，子類別的分鏡不用改
+void UltimateCutIn::drawWindupEffects(const Vec2& feet, int facing) {
+    drawWindupFx(timer / FightingConfig::ULT_WINDUP_SLOW, feet, facing);
+}
 
-void UltimateCutIn::drawFullScreen() { drawScene(timer - windupTime()); }
+void UltimateCutIn::drawFullScreen() {
+    double real = timer - windupDuration();
+    double t = real;
+    if (real >= holdAt() + FightingConfig::ULT_SCENE_HOLD) t = real - FightingConfig::ULT_SCENE_HOLD;   // 定格結束，接著退場
+    else if (real >= holdAt()) t = holdAt();                            // 定格中：畫面停在這一刻
+    holdZoom = easeOut(progress(real, holdAt(), holdAt() + FightingConfig::ULT_SCENE_HOLD));
+    drawScene(t);
+}
 
 // ───────────────────────── 小工具 ─────────────────────────
 
@@ -62,7 +79,10 @@ ALLEGRO_COLOR UltimateCutIn::fade(ALLEGRO_COLOR c, float alpha) {
     return al_map_rgba_f(c.r * alpha, c.g * alpha, c.b * alpha, c.a * alpha);
 }
 
-void UltimateCutIn::fillScreen(ALLEGRO_COLOR c) { al_draw_filled_rectangle(0, 0, Game::SCREEN_W, Game::SCREEN_H, c); }
+void UltimateCutIn::fillScreen(ALLEGRO_COLOR c) {
+    // 畫大一點：起手段在鏡頭放大的轉換裡也能蓋滿整個畫面
+    al_draw_filled_rectangle(-Game::SCREEN_W, -Game::SCREEN_H, 2 * Game::SCREEN_W, 2 * Game::SCREEN_H, c);
+}
 
 void UltimateCutIn::drawPixelShape(const char* const rows[7], float x, float y, float cell, ALLEGRO_COLOR fill,
                                    ALLEGRO_COLOR outline) {
@@ -99,6 +119,7 @@ void UltimateCutIn::drawArt(double scale, double dx, double dy, float alpha) con
     if (!art || alpha <= 0) return;
     const float w = al_get_bitmap_width(art);
     const float h = al_get_bitmap_height(art);
+    scale *= 1 + 0.05 * holdZoom;   // 定格時插畫慢慢推近，畫面不會完全死掉
     const float dw = static_cast<float>(w * scale);
     const float dh = static_cast<float>(h * scale);
     const float cx = sx(static_cast<float>(Game::SCREEN_W / 2.0 + dx));

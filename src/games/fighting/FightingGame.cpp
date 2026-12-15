@@ -13,6 +13,7 @@
 #include <allegro5/allegro_primitives.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 using namespace FightingConfig;
@@ -317,15 +318,36 @@ void FightingGame::updateCutIn(double dt) {
 void FightingGame::drawWindupLayer() {
     PlatformCharacter& a = *players[cutInPlayer];
     PlatformCharacter& d = *players[1 - cutInPlayer];
-    cutIn->drawWindupBackdrop(a.position());   // 遮罩（連 HUD 一起壓暗）＋腳下光圈
-    a.draw();                                  // 發動者畫在遮罩上面，維持原色
-    // 對手凍結前就在格擋、而且面向發動者 → 防守部位亮冰藍色，告訴玩家「這招擋得住」
+    cutIn->drawWindupBackdrop();   // 全螢幕幾乎壓黑（連 HUD 一起），其他東西都看不太到
+
+    // 鏡頭拉近：0.15 秒內把發動者從原本位置放大 ULT_WINDUP_ZOOM 倍、移到畫面中間偏下
+    // 做法：以發動者身體中心為原點 → 放大 → 移到螢幕上的目標點，再接上原本的轉換
+    double z = 1 - std::pow(1 - std::min(1.0, cutIn->windupElapsed() / 0.15), 3);   // 先快後慢
+    Vec2 focus(a.position().x, a.position().y - 60);   // 身體中心（腳底往上 60 px）
+    Vec2 target(Game::SCREEN_W / 2.0, Game::SCREEN_H / 2.0 + 40);
+    double zoom = 1 + (ULT_WINDUP_ZOOM - 1) * z;
+    ALLEGRO_TRANSFORM old, cam;
+    al_copy_transform(&old, al_get_current_transform());
+    al_identity_transform(&cam);
+    al_translate_transform(&cam, static_cast<float>(-focus.x), static_cast<float>(-focus.y));
+    al_scale_transform(&cam, static_cast<float>(zoom), static_cast<float>(zoom));
+    al_translate_transform(&cam, static_cast<float>(focus.x + (target.x - focus.x) * z),
+                           static_cast<float>(focus.y + (target.y - focus.y) * z));
+    al_compose_transform(&cam, &old);
+    al_use_transform(&cam);
+
+    cutIn->drawWindupSpotlight(a.position());   // 腳下聚光燈
+    // 對手凍結前就在格擋、而且面向發動者 → 對手也被照亮、防守部位亮冰藍色，告訴玩家「這招擋得住」
     // （背對時格擋無效，所以不亮）
     int towardAttacker = (a.position().x > d.position().x) ? 1 : -1;
     if (!ultimatePierce[cutInPlayer] && d.facingSign() == towardAttacker) {
+        d.draw();
         d.drawGuardGlint(al_map_rgb(150, 220, 255), 4);
     }
+    a.draw();   // 發動者畫在遮罩上面，維持原色
     cutIn->drawWindupEffects(a.position(), a.facingSign());
+
+    al_use_transform(&old);
 }
 
 void FightingGame::separateBodies() {

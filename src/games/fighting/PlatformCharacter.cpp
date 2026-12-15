@@ -253,15 +253,16 @@ void PlatformCharacter::updateWalk(double dt) {
         velocity.x = approachZero(velocity.x, (onGround ? GROUND_FRICTION : AIR_FRICTION) * dt);
         return;
     }
-    if (phase != AttackPhase::None) {
-        if (onGround) velocity.x = 0;   // 地面出招會站定；空中出招保留原本的速度
-        return;
-    }
-
     int dir = 0;
     if (controlEnabled) {
         if (input.isDown(playerIndex(), Action::Left)) dir -= 1;
         if (input.isDown(playerIndex(), Action::Right)) dir += 1;
+    }
+    if (phase != AttackPhase::None) {
+        // 空中出招保留原本的速度。地面：輕攻擊可以邊走邊打（速度打折、不轉身），
+        // 重攻擊（大招）站定出招 → 輕招靈活、大招有份量（參考平台格鬥遊戲的走打／衝刺攻擊）
+        if (onGround) velocity.x = (move == &moves.light) ? dir * WALK_SPEED * LIGHT_ATTACK_MOVE_FACTOR : 0;
+        return;
     }
     if (guarding) {
         // 格擋中不能移動，但可以按左右原地轉向（決定擋哪一邊）
