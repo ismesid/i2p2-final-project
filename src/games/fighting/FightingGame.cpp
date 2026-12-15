@@ -2,6 +2,8 @@
 
 #include "core/AssetPaths.h"
 #include "core/Game.h"
+#include "core/ResourceManager.h"
+#include "entities/CharacterInfo.h"
 #include "games/fighting/BackstepSkill.h"
 #include "games/fighting/BlockBurst.h"
 #include "games/fighting/BookThrowSkill.h"
@@ -254,8 +256,7 @@ void FightingGame::updateWorld(double worldDt) {
             game.audio().playSfx(FightingAssets::SFX_WHOOSH, 0.7);
             // 近戰揮擊範圍特效：月牙大小＝判定框（衝刺有自己的殘影，不畫）
             if (!p->isDashing()) {
-                effects.push_back(std::make_unique<SwingArc>(*p, p->isUsingHeavy(),
-                                                             PlatformCharacter::playerColor(p->playerIndex())));
+                effects.push_back(std::make_unique<SwingArc>(game.resources(), *p, p->isUsingHeavy()));
             }
         }
     }
@@ -358,24 +359,39 @@ void FightingGame::drawWindupLayer() {
 }
 
 void FightingGame::drawHeavyTelegraph(const PlatformCharacter& p) {
+    // 每 0.1 秒閃一次（透明度 95% ↔ 55%）
+    float a = (static_cast<int>(elapsed / 0.1) % 2 == 0) ? 0.95f : 0.55f;
+    ALLEGRO_COLOR tint = al_map_rgba_f(a, a, a, a);
+    ResourceManager& res = game.resources();
+
+    if (p.currentKind() == AttackKind::Shoot) {
+        // Bob：答案卡瞄準線，從箭射出的位置往前拼到射程盡頭（起點＋中段重複＋筆尖）
+        ALLEGRO_BITMAP* parts[3];
+        for (int i = 0; i < 3; ++i) parts[i] = res.bitmap(std::string(FightingAssets::FX_BOB_AIM) + std::to_string(i) + ".png");
+        if (!parts[0] || !parts[1] || !parts[2]) return;
+        const float TILE_W = 24, TILE_H = 10;   // 原生 12×5，放大 2 倍
+        int tiles = static_cast<int>(ARROW_RANGE / TILE_W);
+        int dir = p.facingSign();
+        float startX = static_cast<float>(p.position().x + dir * BODY_W / 2);
+        float y = static_cast<float>(p.position().y - BODY_H * 0.6 - TILE_H / 2);   // 和箭同高（胸口）
+        for (int i = 0; i < tiles; ++i) {
+            ALLEGRO_BITMAP* bmp = (i == 0) ? parts[0] : (i == tiles - 1 ? parts[2] : parts[1]);
+            float x = (dir > 0) ? startX + i * TILE_W : startX - (i + 1) * TILE_W;
+            al_draw_tinted_scaled_bitmap(bmp, tint, 0, 0, 12, 5, x, y, TILE_W, TILE_H,
+                                         dir < 0 ? ALLEGRO_FLIP_HORIZONTAL : 0);
+        }
+        return;
+    }
+
+    // 近戰／拉人：角色專屬的預告框，縮放到剛好等於判定框
+    ALLEGRO_BITMAP* warn = res.bitmap(std::string(FightingAssets::FX_PREFIX) +
+                                      CharacterInfo::get(p.characterId()).key() + "_warn.png");
+    if (!warn) return;
     Rect r = p.attackHitbox();
-    ALLEGRO_COLOR c = PlatformCharacter::playerColor(p.playerIndex());
-    // 每 0.1 秒閃一次：半透明底色＋金色四角括號
-    float blink = (static_cast<int>(elapsed / 0.1) % 2 == 0) ? 1.0f : 0.55f;
-    float a = 0.28f * blink;
-    al_draw_filled_rectangle(r.x, r.y, r.right(), r.bottom(), al_map_rgba_f(c.r * a, c.g * a, c.b * a, a));
-    ALLEGRO_COLOR gold = al_map_rgba_f(blink, 0.85f * blink, 0.4f * blink, blink);
-    const float L = 12;   // 括號長度
-    float x1 = static_cast<float>(r.x), y1 = static_cast<float>(r.y);
-    float x2 = static_cast<float>(r.right()), y2 = static_cast<float>(r.bottom());
-    al_draw_line(x1, y1, x1 + L, y1, gold, 3);
-    al_draw_line(x1, y1, x1, y1 + L, gold, 3);
-    al_draw_line(x2, y1, x2 - L, y1, gold, 3);
-    al_draw_line(x2, y1, x2, y1 + L, gold, 3);
-    al_draw_line(x1, y2, x1 + L, y2, gold, 3);
-    al_draw_line(x1, y2, x1, y2 - L, gold, 3);
-    al_draw_line(x2, y2, x2 - L, y2, gold, 3);
-    al_draw_line(x2, y2, x2, y2 - L, gold, 3);
+    // Mystery 的框中間有問號，翻轉會變成反向問號 → 不翻（框本身左右對稱）
+    bool flip = p.facingSign() < 0 && p.characterId() != CharacterId::Mystery;
+    al_draw_tinted_scaled_bitmap(warn, tint, 0, 0, al_get_bitmap_width(warn), al_get_bitmap_height(warn), r.x, r.y,
+                                 r.w, r.h, flip ? ALLEGRO_FLIP_HORIZONTAL : 0);
 }
 
 void FightingGame::separateBodies() {
@@ -615,7 +631,7 @@ void FightingGame::drawGame() {
     for (auto& e : effects) e->draw();
     // 大招前搖：預告攻擊範圍（閃爍的框），讓雙方都知道這招打多遠
     for (auto& p : players) {
-        if (p->isInHeavyStartup() && p->currentKind() != AttackKind::Shoot) drawHeavyTelegraph(*p);
+        if (p->isInHeavyStartup()) drawHeavyTelegraph(*p);
     }
 
     // 除錯繪製：受擊框（綠）、判定框（紅）、飛行道具（黃）

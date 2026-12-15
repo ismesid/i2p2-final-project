@@ -29,6 +29,9 @@ inline constexpr const char* TILE_GONDOLA = "assets/images/maps/fighting/tile_go
 inline constexpr const char* SPARK_HIT = "assets/images/effects/fighting/hit_spark_";
 
 // ── 大招插畫（GPT 生成，以原作者角色圖為身分參考、對打背景為品質參考；計畫 011）──
+// 角色專屬攻擊範圍特效（計畫 011）：fx_<角色>_light_0/1、_heavy_0/1、_warn；Bob 瞄準線 fx_bob_aim_0/1/2
+inline constexpr const char* FX_PREFIX = "assets/images/effects/fighting/fx_";
+inline constexpr const char* FX_BOB_AIM = "assets/images/effects/fighting/fx_bob_aim_";
 inline constexpr const char* ULT_STUDENT = "assets/images/effects/fighting/ultimate_student.png";
 inline constexpr const char* ULT_ROACHY = "assets/images/effects/fighting/ultimate_roachy.png";
 inline constexpr const char* ULT_BOB = "assets/images/effects/fighting/ultimate_bob.png";
