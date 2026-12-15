@@ -160,7 +160,46 @@ void CrownGame::addSplash(const Vec2& feet, const CrownPlayer& owner) {
     }
 }
 
+// ───────────────────────── 開場按鍵說明（計畫 010）─────────────────────────
+
+namespace {
+// 大招效果：只講按下去會發生什麼，不寫冷卻等規則
+std::string crownUltText(CharacterId id) {
+    switch (id) {
+    case CharacterId::Student: return "放出木牆擋路，撞到的人暈眩";
+    case CharacterId::Roachy: return "把附近的對手吸過來並暈眩";
+    case CharacterId::Bob: return "隱形，期間可瞬移兩次";
+    case CharacterId::Mystery: return "往前衝刺，再按一次瞬間回到原位";
+    }
+    return "";
+}
+
+std::vector<ControlRow> crownRows(CharacterId id) {
+    using Style = ControlRow::Style;
+    return {
+        {Style::Pad, {Action::Up, Action::Left, Action::Down, Action::Right}, "Move", "移動"},
+        {Style::Keys, {Action::Action1}, "Boost", "短時間跑得更快"},
+        {Style::Keys, {Action::Action2}, "Ultimate", crownUltText(id)},
+        {Style::Keys, {Action::Action3}, "Taunt", "頭上冒出嘲諷表情"},
+    };
+}
+}  // namespace
+
+ControlsSheet CrownGame::controlsSheet() const {
+    ControlsSheet sheet;
+    sheet.title = "Snail Scramble";
+    sheet.goal = "搶到蝸牛殼，累積持有 " + std::to_string(static_cast<int>(CrownConfig::WIN_HOLD_SECONDS)) +
+                 " 秒就贏！";
+    sheet.rows[0] = crownRows(game.session().p1Char);
+    sheet.rows[1] = crownRows(game.session().p2Char);
+    return sheet;
+}
+
 void CrownGame::applyDebugOption(const std::string& key, const std::string& value) {
+    if (key == "guide") {
+        if (value == "1") forceControlsGuide();
+        return;
+    }
     std::istringstream input(value);
     if (key == "view") {
         showOverview = (value == "map");

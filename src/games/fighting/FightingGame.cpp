@@ -520,9 +520,58 @@ void FightingGame::drawGame() {
     }
 }
 
+// ───────────────────────── 開場按鍵說明（計畫 010）─────────────────────────
+
+namespace {
+// 各角色的三招：只講按下去的效果（docs/design/fighting.md §3），不寫能量、冷卻等規則
+struct MoveText {
+    const char* light;
+    const char* heavy;
+    const char* skill;
+};
+
+MoveText fightMoveText(CharacterId id) {
+    switch (id) {
+    case CharacterId::Student: return {"用書角往前短打", "橫揮原文書把對手打飛", "朝前丟出原文書"};
+    case CharacterId::Roachy: return {"前腳快速連拍", "把對手拉近再甩出去", "拍翅飛起，可飛回平台"};
+    case CharacterId::Bob: return {"朝前射出一支筆", "射出重筆箭，把對手擊退", "往後閃步拉開距離"};
+    case CharacterId::Mystery: return {"快速出拳", "蓄力重拳把對手打飛", "高速衝刺攻擊"};
+    }
+    return {"", "", ""};
+}
+
+std::vector<ControlRow> fightRows(CharacterId id) {
+    using Style = ControlRow::Style;
+    MoveText moves = fightMoveText(id);
+    return {
+        {Style::Keys, {Action::Left, Action::Right}, "Move", "左右移動"},
+        {Style::Keys, {Action::Up}, "Jump", "跳躍，空中再按一次二段跳"},
+        {Style::Keys, {Action::Down}, "Guard", "按住：擋下正面攻擊"},
+        {Style::Combo, {Action::Down, Action::Up}, "Drop", "從平台往下跳"},
+        {Style::Keys, {Action::Action1}, "Light", moves.light},
+        {Style::Keys, {Action::Action2}, "Heavy", moves.heavy},
+        {Style::Keys, {Action::Action3}, "Skill", moves.skill},
+    };
+}
+}  // namespace
+
+ControlsSheet FightingGame::controlsSheet() const {
+    ControlsSheet sheet;
+    sheet.title = "Shell Showdown";
+    sheet.goal = "三戰兩勝！HP 歸零或掉出場外就輸掉這回合";
+    sheet.rows[0] = fightRows(game.session().p1Char);
+    sheet.rows[1] = fightRows(game.session().p2Char);
+    return sheet;
+}
+
 // ───────────────────────── 截圖除錯 ─────────────────────────
 
 void FightingGame::applyDebugOption(const std::string& key, const std::string& value) {
+    // guide 一定要放最前面：下面遇到不認得的 key 會直接開打（跳過選地圖），就拍不到「說明 → 選地圖」
+    if (key == "guide") {
+        if (value == "1") forceControlsGuide();
+        return;
+    }
     if (key == "map") {
         // 跳過選地圖，直接開打
         beginMatch(value == "rooftop" ? MAP_ROOFTOP : MAP_LAKESIDE);

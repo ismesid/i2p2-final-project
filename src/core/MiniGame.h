@@ -2,10 +2,11 @@
 
 #include "core/GameSession.h"
 #include "core/Scene.h"
+#include "ui/ControlsGuide.h"
 #include "ui/PauseMenu.h"
 
 // 三款小遊戲（搶蝸牛殼、對打、宿舍物資爭奪戰）的共同父類別
-// 暫停選單與「結束後跳結算畫面」只寫在這裡一次，子類別只要實作 updateGame / drawGame
+// 暫停選單、開場按鍵說明與「結束後跳結算畫面」只寫在這裡一次，子類別只要實作 updateGame / drawGame
 class MiniGame : public Scene {
 public:
     MiniGame(Game& game, GameId id);
@@ -17,18 +18,29 @@ public:
 protected:
     virtual void updateGame(double dt) = 0;
     virtual void drawGame() = 0;
+    // 開場按鍵說明的內容；預設回傳空表 = 這款遊戲不顯示說明（計畫 010）
+    // 父類別決定「什麼時候顯示、顯示時暫停遊戲」，子類別只提供「要顯示什麼」
+    virtual ControlsSheet controlsSheet() const;
 
     // 遊戲結束：存結果並切到結算畫面
     void finish(const GameResult& result);
     GameId gameId() const;
     bool isPaused() const;
+    // 截圖除錯 --set guide=1：截圖模式預設不顯示說明，用這個強制顯示
+    void forceControlsGuide();
 
 private:
     void restart();
     void exitToMenu();
+    // 第一次 update() 或 draw() 時才呼叫 controlsSheet()：
+    // 建構子裡呼叫虛擬函式只會呼叫到父類別的版本（子類別還沒建好），所以不能放在建構子
+    void initGuideOnce();
 
     GameId id;
     PauseMenu pauseMenu;
     bool paused = false;
     bool finished = false;
+    ControlsGuide guide;
+    bool guideInitialized = false;
+    bool skipGuide = false;   // Restart 或截圖模式：不顯示開場說明
 };

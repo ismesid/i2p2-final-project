@@ -36,5 +36,7 @@ struct GameSession {
     CharacterId p2Char = CharacterId::Roachy;
     GameId currentGame = GameId::Crown;
     int storyStep = 0;           // StoryFlow 使用
+    // true = 下一場小遊戲不顯示開場按鍵說明（Restart 用；MiniGame 建構時讀出後立刻清掉）
+    bool skipNextControlsGuide = false;
     GameResult lastResult;
 };

@@ -67,6 +67,7 @@ public:
 protected:
     void updateGame(double dt) override;
     void drawGame() override;
+    ControlsSheet controlsSheet() const override;   // 開場按鍵說明（計畫 010）
 
 private:
     // 一場遊戲的三個階段
