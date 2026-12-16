@@ -7,6 +7,7 @@
 #include "games/fighting/PlatformCharacter.h"
 #include "games/fighting/Projectile.h"
 #include "games/fighting/ProjectileSpawner.h"
+#include "games/fighting/UltimateCutIn.h"
 
 #include <memory>
 #include <string>
@@ -57,14 +58,21 @@ private:
     static double pushRoom(const PlatformCharacter& p, int dir);   // 這個方向還能被推多遠
     void checkHits();
     void checkProjectileHits();
-    // where = 命中點（畫火花）；回傳是否被格擋
-    bool applyHit(int attackerIndex, const AttackData& attack, int direction, const Vec2& where);
+    // where = 命中點（畫火花）；canBlock = false 時無視格擋（大招）；回傳是否被格擋
+    bool applyHit(int attackerIndex, const AttackData& attack, int direction, const Vec2& where, bool canBlock);
     void removeDeadProjectiles();
     void checkRoundEnd();
     void onTimeUp();
     void endRound(int winner);   // 0 = 平手、1 = P1、2 = P2
     void finishMatch();
     void setControl(bool enabled);
+
+    // ── 大招演出（計畫 011）──
+    void checkUltimateEvents();      // updateFighting 結尾：有人發動大招 → 凍結全場、開始演出
+    void startCutIn(int playerIndex);
+    void updateCutIn(double dt);     // 演出中只跑這個：其他東西全部凍結
+    void drawWindupLayer();          // 起手段：遮罩 → 發動者 → 對手格擋提示 → 起手特效
+    void drawHeavyTelegraph(const PlatformCharacter& p);   // 大招前搖的攻擊範圍預告
 
     // 跨場次記憶（Restart 會重新建立 FightingGame，所以用 static）
     static int lastMapChoice;   // 自由模式上次選的地圖：選地圖游標預設停在這裡
@@ -78,7 +86,14 @@ private:
     std::unique_ptr<PlatformCharacter> players[2];
     std::unique_ptr<FighterSprites> sprites[2];   // 角色圖片：整場只載入一次，每回合重建角色時借給新角色
     std::vector<std::unique_ptr<Projectile>> projectiles;
-    std::vector<std::unique_ptr<HitSpark>> sparks;   // 命中火花（用真實時間播放，命中停頓時也會動）
+    // 特效（命中火花、格擋爆開…）：都是 GameObject，統一 update / draw / 移除（多型）
+    // 用真實時間播放：命中停頓時畫面凍結，特效照樣綻開；大招演出時才一起停
+    std::vector<std::unique_ptr<GameObject>> effects;
+
+    std::unique_ptr<UltimateCutIn> cutIn;   // 正在播的大招演出（nullptr = 沒有）
+    int cutInPlayer = 0;                    // 誰的大招（0 = P1、1 = P2）
+    int pendingUltimate = -1;               // 兩人同一幀發動：另一個人排隊等著播
+    bool ultimatePierce[2] = {false, false};   // 這次大招能不能無視格擋（凍結前對手沒在擋 → true）
 
     RoundState state = RoundState::MapSelect;
     double stateTimer = 0;

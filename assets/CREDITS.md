@@ -14,10 +14,13 @@
 | `audio/sfx/click_scifi.wav`、`punch.wav`、`dog_bark.wav`、`select.wav`、`taunt.wav` | Mixkit（mixkit.co）：依序為 sci-fi click 900、soft quick punch 2151、happy puppy barks 741、modern technology select 3124、cartoon voice laugh 343（與舊作原檔 md5 相同） | Mixkit Free License | `click_scifi.wav`、`punch.wav` 2026-12-08 由 24-bit 轉成 16-bit PCM（Allegro 才能載入），內容不變 |
 | `audio/sfx/click.wav`、`footstep.wav`、`skill_boost.wav` | 舊作 `sfx_click`、`sfx_footstep`、`sfx_skill_boost`（來源待確認） | 待確認 | `skill_boost.wav` 2026-12-08 由 24-bit 轉成 16-bit PCM，內容不變 |
 | `audio/bgm/*.ogg`（`fighting.ogg` 除外） | 待確認 | 待確認 | 由舊作 mp3 轉檔 |
-| `images/characters/*/fight_*.png` | 本組以 GPT 圖像模型生成，參考吳是悅原圖（原作者同意），再後處理（鎖原圖色盤、去背、對齊） | 同吳是悅授權 | 對打動作影格 |
+| `images/characters/*/fight_*.png` | 本組以 GPT 圖像模型生成，參考吳是悅原圖（原作者同意），再後處理（鎖原圖色盤、去背、對齊） | 同吳是悅授權 | 對打動作影格；`fight_ult_*` 為大招起手影格（計畫 011）；011 依組員回饋重畫 guard/ult 與 Mystery light_1、skill_0，並對齊原作者像素格，Mystery 頭部直接沿用吳是悅原圖；Bob `fight_light_0..2` 改為用弓速射、`fight_guard_0` 改為只持弓擋開（試玩回饋重畫）；U2 補重攻擊新格 `fight_heavy_0、2、4`（原圖改名為 1、3、5）與強受擊 `fight_hit_1` |
 | `images/maps/fighting/lakeside_bg.png`、`rooftop_bg.png` | 本組以 GPT 圖像模型生成，風格參考封面圖 | 本專題使用 | 對打背景 |
 | `images/maps/fighting/tile_*.png` | 本組自製（Python 程式繪製像素圖塊） | 自製 | 對打地面、浮台、屋頂、吊籃 |
-| `images/effects/fighting/*.png` | 本組自製（Python 程式繪製像素火花） | 自製 | 對打命中／格擋火花 |
+| `images/effects/fighting/hit_spark_*.png` | 本組自製（Python 程式繪製像素火花） | 自製 | 對打命中火花 |
+| `images/effects/fighting/ultimate_*.png` | 本組以 GPT 圖像模型生成（美術構想與 prompt 由 GPT 6.3 Astra 協助），角色參考吳是悅原圖（原作者同意），品質參考對打背景與封面圖；後處理去背、縮放 | 同吳是悅授權 | 對打大招滿版插畫（計畫 011） |
+| `images/effects/fighting/fx_*.png` | 本組以 GPT 圖像模型生成（設計與 prompt 由 GPT 6.3 Astra 協助、Astra 驗收），畫風參考吳是悅原圖（原作者同意）；後處理切格、去背 | 同吳是悅授權 | 角色專屬攻擊刀光、大招範圍預告、Bob 瞄準線（計畫 011） |
+| `audio/sfx/fight_ultimate_oh.wav` | [OpenGameArt「OoOoOoOoOoOoOo」](https://opengameart.org/node/147407)，配音員 AuraVoice 錄製；本組降低音調、壓縮放大音量、淡出 | CC0 | 大招發動音效（計畫 011） |
 | `audio/bgm/fighting.ogg` | "8-bit Battle Loop"，Wolfgang_（https://opengameart.org/content/8-bit-battle-loop） | CC0 | 對打 BGM，原檔轉存 |
 | `audio/sfx/fight_hit_light.wav`、`fight_guard.wav` | "Punch"，qubodup（https://opengameart.org/content/punch） | CC0 | 由 `qubodupPunch01/02` 剪輯；格擋音另做升調與高通濾波 |
 | `audio/sfx/fight_hit_heavy.wav`、`fight_ko.wav` | "37 hits/punches"，Independent.nu（https://opengameart.org/content/37-hitspunches） | CC0 | 由 `hit08`、`hit05` 剪輯；KO 音另做降調與回音 |

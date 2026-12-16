@@ -25,7 +25,15 @@ public:
     int direction() const;   // 擊退方向＝飛行方向
     ProjectileType type() const;
 
+    // 大招的重筆箭：射出前對手沒在格擋 → 這支箭不能被格擋（計畫 011）
+    // 旗標跟著這支箭走，箭消失就沒了，不需要另外清除
+    void setPierceGuard(bool pierce);
+    bool piercesGuard() const;
+
 private:
+    double maxRange() const;   // 依種類回傳射程上限
+    bool pierceGuard = false;
+    double traveled = 0;       // 已經飛了多遠（px）
     Character& shooter;
     const AttackData& data;
     int dir;

@@ -3,9 +3,32 @@
 > 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
 > 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-最後更新：2026-12-08 15:15（session 2，因 token 額度即將用完而交接；18:20 重置後繼續）
+最後更新：2026-12-15 12:45（session 3，token 即將用完而交接）
 
-## 目前正在進行：搶蝸牛殼自主實作循環
+## 目前正在進行：計畫 011 對打演出升級（U1、U2 全部完成，程式審查第 2 輪通過，等組員 A 試玩 U2 並決定開 PR）
+最後更新：2026-12-16（session 3 尾聲）
+- 分支 `plan/011-fighting-ultimate`（主 repo 資料夾），全部已 push。**PR 尚未開**。
+- 計畫檔 `docs/plans/011-fighting-ultimate-guard-anim.md` 末尾有完整「U1 試玩回饋與調整」與「U2 進度」紀錄（每一輪回饋改了什麼）。
+- U1 程式審查：獨立子代理第 1 輪通過（0 🔴），之後又依試玩回饋改了很多 → **開 PR 前要再做一次獨立程式審查**。
+
+### 這個 session 依組員 A 試玩回饋做的事（都已 commit）
+- 大招演出：起手時鏡頭以發動者「原地」為中心拉近 2.2 倍、四周壓黑（不要把角色拉到中間）；起手放慢 3 倍、滿版插畫放慢 1.5 倍並在標題後定格 1.2 秒（`ULT_WINDUP_SLOW / ULT_SCENE_SLOW / ULT_SCENE_HOLD / ULT_WINDUP_ZOOM`）。
+- 大招音效：OpenGameArt CC0「OoOoOo」（AuraVoice），凍結時單獨播放、已壓縮放大（組員 A 決定不用神魔之塔原音）。
+- 攻擊範圍：`SwingArc` 用角色專屬刀光圖（`assets/images/effects/fighting/fx_*`，Astra 設計、GPT 畫、Astra 驗收）；大招前搖畫 `_warn` 預告框；Bob 大招前搖畫答案卡瞄準線（長度＝射程 650）。
+- 數值：輕攻擊可邊走（×0.6）、Student／Mystery 大招判定 220×70、飛行道具射程（筆 450、重筆箭 650、書 500）、Bob 筆傷害 3。
+- 美術：17 格 guard/ult 重畫（對齊原作者像素格、Mystery 貼原頭）；Bob 一般攻擊改成用弓速射、格擋改為只持弓（`reference/011-art/bob2_old/` 有舊圖）。
+- Mystery 大圖標題改為插畫上方橫幅、只出現一次「這題會考嗎？」。
+
+### 下一步
+1. GPT 額度恢復後：U2 美術 16 格（見計畫檔 U2 進度）。流程：Astra 先寫 prompt（附原作者 walk 圖＋該角色現有 heavy_0..2、hit_0）→ GPT 生 strip（第 1 格 walk_right_0 校準）→ 後處理（參考 `reference/011-art/regen/art_proc2.py`、`reference/011-art/bob2/` 的處理方式）→ Astra 驗收 → 原圖改名 0→1、1→3、2→5，新圖放 0、2、4 → 截圖確認。
+2. 給組員 A U2 試玩清單（灰塵、壓扁拉伸、強受擊、6 格重攻擊、Bob 拖尾）。
+3. 獨立子代理程式審查（整個分支）→ 開 PR（Squash and merge，由組員 A 合併）。
+- 注意：等 codex 生圖時**不要**用「等 codex.exe 結束」判斷，VS Code 擴充套件常駐一個 codex.exe；直接檢查輸出檔或用 run_in_background。
+- 遊戲開著時 `mingw32-make` 會連結失敗（game.exe 被鎖），請組員關掉遊戲。
+
+---
+
+## （舊）搶蝸牛殼自主實作循環
 - **授權（組員 A 2026-12-08）**：搶蝸牛殼（計畫 005 + 002 M3–M6）由 Claude 連續實作：實作子代理 → **新的**獨立審查子代理（依 `docs/templates/review_template.md`，結果附在計畫檔文末並 commit）→ 有 🔴 就修再重審（3 輪未過問組員 A）→ 通過就直接做下一個里程碑。**不用每個里程碑停下試玩**；只有重大設計改變（偏離已核准計畫／proposal、砍功能、改 `Character`/`Skill` 等共用介面）才停下問。每階段在對話簡短回報。見記憶 `autonomous-crown-loop`。
 - worktree：`C:/Users/User/Documents/NTHU GRADE 3/I2P2/final_project_crown`，分支 `plan/001-002-core-and-crown`（每個里程碑都已 commit + push）。
 - 進度：

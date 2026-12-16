@@ -2,16 +2,22 @@
 
 #include "core/AssetPaths.h"
 #include "core/Game.h"
+#include "core/ResourceManager.h"
+#include "entities/CharacterInfo.h"
 #include "games/fighting/BackstepSkill.h"
+#include "games/fighting/BlockBurst.h"
 #include "games/fighting/BookThrowSkill.h"
 #include "games/fighting/DashStrikeSkill.h"
 #include "games/fighting/FlutterSkill.h"
+#include "games/fighting/DustPuff.h"
 #include "games/fighting/FightingAssets.h"
+#include "games/fighting/SwingArc.h"
 #include "ui/UiDraw.h"
 
 #include <allegro5/allegro_primitives.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 using namespace FightingConfig;
@@ -112,7 +118,10 @@ void FightingGame::startRound() {
     ++roundNumber;
     map.reset();            // 吊籃回到起點
     projectiles.clear();    // 上一回合的飛行道具清掉
-    sparks.clear();
+    effects.clear();
+    cutIn.reset();
+    pendingUltimate = -1;
+    ultimatePierce[0] = ultimatePierce[1] = false;   // 每回合乾淨開始
 
     // 每回合重新建立角色：HP、能量、技能冷卻自然回到初始值，不用另外寫重置函式
     const GameSession& s = game.session();
@@ -164,6 +173,10 @@ void FightingGame::updateGame(double dt) {
         updateMapSelect();   // 角色還沒建立，下面都不用跑
         return;
     }
+    if (cutIn) {
+        updateCutIn(dt);     // 大招演出中：全場凍結（連整場計時、震動、特效、HUD 都停），只跑演出
+        return;
+    }
 
     elapsed += dt;
     stateTimer -= dt;
@@ -208,11 +221,11 @@ void FightingGame::updateGame(double dt) {
         shakeOffset = Vec2(0, 0);
     }
 
-    // 火花用真實時間：命中停頓時畫面凍結，火花照樣綻開 → 打擊感更強
-    for (auto& s : sparks) s->update(dt);
-    sparks.erase(std::remove_if(sparks.begin(), sparks.end(),
-                                [](const std::unique_ptr<HitSpark>& s) { return !s->isAlive(); }),
-                 sparks.end());
+    // 特效用真實時間：命中停頓時畫面凍結，火花照樣綻開 → 打擊感更強
+    for (auto& e : effects) e->update(dt);
+    effects.erase(std::remove_if(effects.begin(), effects.end(),
+                                 [](const std::unique_ptr<GameObject>& e) { return !e->isAlive(); }),
+                  effects.end());
 
     hud.update(dt, *players[0], *players[1]);
 }
@@ -240,7 +253,19 @@ void FightingGame::updateWorld(double worldDt) {
     // 角色這一幀的動作事件 → 播音效（音效集中在這裡播，角色類別不用知道音效）
     for (auto& p : players) {
         if (p->jumpedThisFrame()) game.audio().playSfx(FightingAssets::SFX_JUMP, 0.6);
-        if (p->swungThisFrame()) game.audio().playSfx(FightingAssets::SFX_WHOOSH, 0.7);
+        // 地面起跳、落地：腳邊左右各一團灰塵（二段跳在空中，不冒灰塵）
+        if (p->groundJumpedThisFrame() || p->landedThisFrame()) {
+            bool big = p->landedThisFrame();
+            effects.push_back(std::make_unique<DustPuff>(p->position(), -1, big));
+            effects.push_back(std::make_unique<DustPuff>(p->position(), 1, big));
+        }
+        if (p->swungThisFrame()) {
+            game.audio().playSfx(FightingAssets::SFX_WHOOSH, 0.7);
+            // 近戰揮擊範圍特效：月牙大小＝判定框（衝刺有自己的殘影，不畫）
+            if (!p->isDashing()) {
+                effects.push_back(std::make_unique<SwingArc>(game.resources(), *p, p->isUsingHeavy()));
+            }
+        }
     }
 }
 
@@ -260,6 +285,122 @@ void FightingGame::updateFighting(double dt) {
     removeDeadProjectiles();
     checkRoundEnd();
     if (state == RoundState::Fighting && timeLeft <= 0) onTimeUp();
+    checkUltimateEvents();   // 放在最後：這一幀的命中、勝負都算完，才決定要不要播大招
+}
+
+// ───────────────────────── 大招演出（計畫 011）─────────────────────────
+
+void FightingGame::checkUltimateEvents() {
+    if (state != RoundState::Fighting) return;   // 回合已經結束 → 不播
+    for (int i = 0; i < 2; ++i) {
+        PlatformCharacter& p = *players[i];
+        // 同一幀發動、又被打中（重攻擊被中斷）→ 不播
+        if (!p.ultimateStartedThisFrame() || !p.isInHeavyStartup()) continue;
+        // 格擋規則：凍結「之前」對手就在格擋才擋得住；凍結後才按 → 這次大招無視格擋
+        ultimatePierce[i] = !players[1 - i]->isGuarding();
+        if (!cutIn) startCutIn(i);
+        else pendingUltimate = i;   // 兩人同一幀發動：另一個人排隊
+    }
+}
+
+void FightingGame::startCutIn(int i) {
+    PlatformCharacter& p = *players[i];
+    cutIn = UltimateCutIn::create(p.characterId(), game.resources(), p.facingSign() < 0);
+    cutInPlayer = i;
+    p.setUltimatePose(0);
+    // 震動在凍結時直接結束（不然整個演出期間畫面都歪在同一個位置）
+    shakeTimer = 0;
+    shakeOffset = Vec2(0, 0);
+    // 全場凍結的同時「哦～」（只播這一個，不和重擊聲疊在一起，才聽得清楚）
+    game.audio().playSfx(FightingAssets::SFX_ULTIMATE_OH, 1.0);
+}
+
+void FightingGame::updateCutIn(double dt) {
+    cutIn->update(dt);
+    PlatformCharacter& p = *players[cutInPlayer];
+    p.setUltimatePose(cutIn->inWindup() ? cutIn->windupProgress() : -1);
+    if (!cutIn->isFinished()) return;
+
+    // 演出結束：恢復戰鬥（重攻擊從前搖開始照常進行）；有人排隊就接著播他的
+    p.setUltimatePose(-1);
+    cutIn.reset();
+    game.audio().playSfx(FightingAssets::SFX_WHOOSH, 0.8);
+    if (pendingUltimate >= 0) {
+        int next = pendingUltimate;
+        pendingUltimate = -1;
+        startCutIn(next);
+    }
+}
+
+void FightingGame::drawWindupLayer() {
+    PlatformCharacter& a = *players[cutInPlayer];
+    PlatformCharacter& d = *players[1 - cutInPlayer];
+    cutIn->drawWindupBackdrop();   // 全螢幕幾乎壓黑（連 HUD 一起），其他東西都看不太到
+
+    // 鏡頭拉近：0.15 秒內以發動者身體中心為定點放大 ULT_WINDUP_ZOOM 倍
+    // 角色留在原地（不會被拉到畫面中間），只有鏡頭往他身上推近
+    // 做法：移到原點 → 放大 → 移回原位置，再接上原本的轉換
+    double z = 1 - std::pow(1 - std::min(1.0, cutIn->windupElapsed() / 0.15), 3);   // 先快後慢
+    Vec2 focus(a.position().x, a.position().y - 60);   // 身體中心（腳底往上 60 px）
+    double zoom = 1 + (ULT_WINDUP_ZOOM - 1) * z;
+    ALLEGRO_TRANSFORM old, cam;
+    al_copy_transform(&old, al_get_current_transform());
+    al_identity_transform(&cam);
+    al_translate_transform(&cam, static_cast<float>(-focus.x), static_cast<float>(-focus.y));
+    al_scale_transform(&cam, static_cast<float>(zoom), static_cast<float>(zoom));
+    al_translate_transform(&cam, static_cast<float>(focus.x), static_cast<float>(focus.y));
+    al_compose_transform(&cam, &old);
+    al_use_transform(&cam);
+
+    cutIn->drawWindupSpotlight(a.position());   // 腳下聚光燈
+    // 對手凍結前就在格擋、而且面向發動者 → 對手也被照亮、防守部位亮冰藍色，告訴玩家「這招擋得住」
+    // （背對時格擋無效，所以不亮）
+    int towardAttacker = (a.position().x > d.position().x) ? 1 : -1;
+    if (!ultimatePierce[cutInPlayer] && d.facingSign() == towardAttacker) {
+        d.draw();
+        d.drawGuardGlint(al_map_rgb(150, 220, 255), 4);
+    }
+    a.draw();   // 發動者畫在遮罩上面，維持原色
+    cutIn->drawWindupEffects(a.position(), a.facingSign());
+
+    al_use_transform(&old);
+}
+
+void FightingGame::drawHeavyTelegraph(const PlatformCharacter& p) {
+    // 每 0.1 秒閃一次（透明度 95% ↔ 55%）
+    float a = (static_cast<int>(elapsed / 0.1) % 2 == 0) ? 0.95f : 0.55f;
+    ALLEGRO_COLOR tint = al_map_rgba_f(a, a, a, a);
+    ResourceManager& res = game.resources();
+
+    if (p.currentKind() == AttackKind::Shoot) {
+        // Bob：答案卡瞄準線，從箭射出的位置往前拼到射程盡頭（起點＋中段重複＋筆尖）
+        ALLEGRO_BITMAP* parts[3];
+        for (int i = 0; i < 3; ++i) parts[i] = res.bitmap(std::string(FightingAssets::FX_BOB_AIM) + std::to_string(i) + ".png");
+        if (!parts[0] || !parts[1] || !parts[2]) return;   // 防呆（ResourceManager 缺圖時會給洋紅色替代圖）
+        const float TILE_W = 24, TILE_H = 10;   // 原生 12×5，放大 2 倍
+        int tiles = static_cast<int>(ARROW_RANGE / TILE_W);
+        int dir = p.facingSign();
+        float startX = static_cast<float>(p.position().x + dir * BODY_W / 2);
+        float y = static_cast<float>(p.position().y - BODY_H * 0.6 - TILE_H / 2);   // 和箭同高（胸口）
+        for (int i = 0; i < tiles; ++i) {
+            ALLEGRO_BITMAP* bmp = (i == 0) ? parts[0] : (i == tiles - 1 ? parts[2] : parts[1]);
+            float x = (dir > 0) ? startX + i * TILE_W : startX - (i + 1) * TILE_W;
+            al_draw_tinted_scaled_bitmap(bmp, tint, 0, 0, al_get_bitmap_width(bmp), al_get_bitmap_height(bmp), x, y,
+                                         TILE_W, TILE_H,
+                                         dir < 0 ? ALLEGRO_FLIP_HORIZONTAL : 0);
+        }
+        return;
+    }
+
+    // 近戰／拉人：角色專屬的預告框，縮放到剛好等於判定框
+    ALLEGRO_BITMAP* warn = res.bitmap(std::string(FightingAssets::FX_PREFIX) +
+                                      CharacterInfo::get(p.characterId()).key() + "_warn.png");
+    if (!warn) return;
+    Rect r = p.attackHitbox();
+    // Mystery 的框中間有問號，翻轉會變成反向問號 → 不翻（框本身左右對稱）
+    bool flip = p.facingSign() < 0 && p.characterId() != CharacterId::Mystery;
+    al_draw_tinted_scaled_bitmap(warn, tint, 0, 0, al_get_bitmap_width(warn), al_get_bitmap_height(warn), r.x, r.y,
+                                 r.w, r.h, flip ? ALLEGRO_FLIP_HORIZONTAL : 0);
 }
 
 void FightingGame::separateBodies() {
@@ -298,20 +439,22 @@ double FightingGame::pushRoom(const PlatformCharacter& p, int dir) {
     return std::max(0.0, (edge - p.position().x) * dir);   // 腳底中心到平台邊緣的距離
 }
 
-bool FightingGame::applyHit(int i, const AttackData& attack, int direction, const Vec2& where) {
+bool FightingGame::applyHit(int i, const AttackData& attack, int direction, const Vec2& where, bool canBlock) {
     // 近戰與飛行道具共用：扣血、能量、命中停頓、震動、火花、音效
     PlatformCharacter& attacker = *players[i];
     PlatformCharacter& defender = *players[1 - i];
 
     int hpBefore = defender.hp();
-    bool blocked = defender.receiveHit(attack, direction);
+    bool blocked = defender.receiveHit(attack, direction, canBlock);
     damageDealt[i] += hpBefore - defender.hp();
 
     if (blocked) {
         defender.addEnergy(ENERGY_WHEN_BLOCK);   // 擋下也有一點能量
         hitstopTimer = std::max(hitstopTimer, GUARD_HITSTOP);
         game.audio().playSfx(FightingAssets::SFX_GUARD);
-        sparks.push_back(std::make_unique<HitSpark>(game.resources(), where, true, false));
+        // 格擋特效：在防守部位依角色爆開（紙片、甲殼碎光、木屑、「!」）
+        effects.push_back(std::make_unique<BlockBurst>(defender.characterId(), defender.guardAnchor(),
+                                                        defender.facingSign()));
     } else {
         // 打中：攻擊方和被打的一方都累積能量 → 被打的人也有機會翻盤
         attacker.addEnergy(attack.energyOnHit);
@@ -319,7 +462,7 @@ bool FightingGame::applyHit(int i, const AttackData& attack, int direction, cons
         hitstopTimer = std::max(hitstopTimer, attack.hitstop);
         if (attack.shakeOnHit) startShake();
         game.audio().playSfx(attack.shakeOnHit ? FightingAssets::SFX_HIT_HEAVY : FightingAssets::SFX_HIT_LIGHT);
-        sparks.push_back(std::make_unique<HitSpark>(game.resources(), where, false, attack.shakeOnHit));
+        effects.push_back(std::make_unique<HitSpark>(game.resources(), where, attack.shakeOnHit));
     }
     return blocked;
 }
@@ -332,6 +475,7 @@ void FightingGame::checkHits() {
     bool hits[2] = {false, false};
     const AttackData* attacks[2] = {nullptr, nullptr};
     AttackKind kinds[2] = {AttackKind::Melee, AttackKind::Melee};
+    bool heavies[2] = {false, false};   // 這次命中是不是重攻擊（＝大招，可能無視格擋）
     Vec2 hitPoints[2];   // 火花畫在「判定框和身體重疊區」的中心
     for (int i = 0; i < 2; ++i) {
         PlatformCharacter& attacker = *players[i];
@@ -340,6 +484,7 @@ void FightingGame::checkHits() {
         if (hits[i]) {
             attacks[i] = &attacker.currentAttack();
             kinds[i] = attacker.currentKind();
+            heavies[i] = attacker.isUsingHeavy();
             Rect a = attacker.attackHitbox();
             Rect b = defender.bodyRect();
             hitPoints[i] = Vec2((std::max(a.x, b.x) + std::min(a.right(), b.right())) / 2,
@@ -353,7 +498,8 @@ void FightingGame::checkHits() {
         PlatformCharacter& attacker = *players[i];
         PlatformCharacter& defender = *players[1 - i];
         AttackKind kind = kinds[i];
-        bool blocked = applyHit(i, *attacks[i], attacker.facingSign(), hitPoints[i]);
+        bool canBlock = !(heavies[i] && ultimatePierce[i]);
+        bool blocked = applyHit(i, *attacks[i], attacker.facingSign(), hitPoints[i], canBlock);
 
         if (blocked) {
             // 被正面格擋：攻擊方往後滑開（不會被推出平台）；衝刺立刻停下
@@ -377,7 +523,7 @@ void FightingGame::checkProjectileHits() {
         PlatformCharacter& target = *players[1 - ownerIndex];   // 不會打到發射者；雙方的飛行道具互相穿過
         if (!proj->hitbox().overlaps(target.bodyRect())) continue;
         // 被格擋：照格擋規則減傷，但攻擊方是遠程，不被推開
-        applyHit(ownerIndex, proj->attack(), proj->direction(), proj->position());
+        applyHit(ownerIndex, proj->attack(), proj->direction(), proj->position(), !proj->piercesGuard());
         proj->kill();   // 命中一次（不論有沒有被擋）就消失
     }
 }
@@ -391,7 +537,13 @@ void FightingGame::removeDeadProjectiles() {
 void FightingGame::spawnProjectile(Character& owner, const AttackData& attack, const Vec2& center, int direction,
                                    double speed, ProjectileType type) {
     game.audio().playSfx(FightingAssets::SFX_WHOOSH, 0.7);   // 丟書、射筆
-    projectiles.push_back(std::make_unique<Projectile>(owner, attack, center, direction, speed, type, map));
+    auto proj = std::make_unique<Projectile>(owner, attack, center, direction, speed, type, map);
+    // Bob 大招的重筆箭：把「能不能無視格擋」交給這支箭帶著飛（箭可能在大招動作結束後才命中）
+    if (type == ProjectileType::HeavyArrow) {
+        int ownerIndex = (&owner == players[0].get()) ? 0 : 1;
+        proj->setPierceGuard(ultimatePierce[ownerIndex]);
+    }
+    projectiles.push_back(std::move(proj));
 }
 
 int FightingGame::countOwnedBy(const Character& owner, ProjectileType type) const {
@@ -485,7 +637,11 @@ void FightingGame::drawGame() {
         players[1]->draw();
     }
     for (auto& proj : projectiles) proj->draw();
-    for (auto& s : sparks) s->draw();
+    for (auto& e : effects) e->draw();
+    // 大招前搖：預告攻擊範圍（閃爍的框），讓雙方都知道這招打多遠
+    for (auto& p : players) {
+        if (p->isInHeavyStartup()) drawHeavyTelegraph(*p);
+    }
 
     // 除錯繪製：受擊框（綠）、判定框（紅）、飛行道具（黃）
     if (game.isDebugDraw()) {
@@ -517,6 +673,12 @@ void FightingGame::drawGame() {
         hud.drawBanner(game.resources(), text, "");
     } else if (overtimeBannerTimer > 0) {
         hud.drawBanner(game.resources(), "OVERTIME", "HP 相同，加賽 30 秒");
+    }
+
+    // 大招演出：起手段疊在戰場上；滿版段蓋住整個畫面（含 HUD）
+    if (cutIn) {
+        if (cutIn->inWindup()) drawWindupLayer();
+        else cutIn->drawFullScreen();
     }
 }
 
