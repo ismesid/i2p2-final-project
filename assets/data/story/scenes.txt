@@ -87,6 +87,7 @@ SAY L upset 我不服！敢不敢到宿舍頂樓，堂堂正正打一場？
 SAY W happy 好啊。我就在頂樓守著這個殼。
 CAM wide
 NAME KAO ???
+SILHOUETTE KAO on
 ENTER KAO edge
 WAIT
 SAY KAO happy 嘿嘿……打得越兇越好。
@@ -107,6 +108,7 @@ SAY P1 upset 剛剛明明是我先碰到的！
 SAY P2 upset 才怪！那就到頂樓分個高下！
 CAM wide
 NAME KAO ???
+SILHOUETTE KAO on
 ENTER KAO edge
 WAIT
 SAY KAO happy 嘿嘿……打得越兇越好。
@@ -167,6 +169,7 @@ POSE P2 idle
 LETTERBOX on
 CAM wide
 NAME KAO 校長 高維園
+SILHOUETTE KAO off
 ENTER KAO right
 WAIT
 SAY KAO happy 恭喜兩位同學～你們都拿到宿舍資格了！
@@ -224,6 +227,7 @@ CAM wide cut
 NARRATE 那天晚上，兩人在頂樓聽見奇怪的聲音……
 BG images/story/bg_rooftop_garden.png
 NAME KAO 校長 高維園
+SILHOUETTE KAO off
 ENTER P1 left now
 ENTER P2 right now
 POSE P1 idle

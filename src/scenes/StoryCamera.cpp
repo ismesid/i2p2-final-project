@@ -76,9 +76,9 @@ void StoryCamera::snap() {
     centerX = toX;
     centerY = toY;
     moveTime = 0;
-    if (letterboxOn) letterbox = 1;
-    else letterbox = 0;
 }
+
+void StoryCamera::snapEffects() { letterbox = letterboxOn ? 1 : 0; }
 
 void StoryCamera::setLetterbox(bool on) { letterboxOn = on; }
 void StoryCamera::flash() { flashTimer = FLASH_SECONDS; }

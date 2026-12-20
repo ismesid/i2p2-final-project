@@ -20,7 +20,7 @@ public:
     static constexpr double PUNCTUATION_PAUSE = 0.12;
 
     // 設定新的一句：font 量寬度用、maxWidth 是一行最寬多少 px、charsPerSecond 打字速度
-    // 文字裡的 '\n' 會強制換行；標點（，。！？、…」）不放在行首（擠回上一行）
+    // 文字裡的 '\n' 會強制換行（程式直接給的字串才有；劇本檔一行一句，不會出現）；標點（，。！？、…」）不放在行首（擠回上一行）
     void start(ALLEGRO_FONT* font, const std::string& utf8Text, float maxWidth, double charsPerSecond);
 
     // 推進時間；回傳這一幀新出現了幾個字（給打字音效、對嘴用）

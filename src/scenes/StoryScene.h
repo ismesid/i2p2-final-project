@@ -82,7 +82,6 @@ private:
     int blipCounter = 0;             // 每打 2 個字播一次打字音
     int linesShown = 0;              // 已播到第幾句（skipto 用）
     int pendingSkipTo = -1;
-    bool fastForwarding = false;
 
     StoryCamera camera;
     Background background, previousBackground;

@@ -47,6 +47,7 @@ StoryActor::StoryActor(std::string characterKey, std::string displayName, float 
     randomState = 12345;
     for (char c : this->characterKey) randomState = randomState * 31 + static_cast<unsigned char>(c);
     blinkTimer = 1.5 + (randomState % 100) / 100.0;
+    hasPortraitSheet = al_filename_exists(portraitSheetPath(this->characterKey).c_str());
 }
 
 void StoryActor::enter(int fromSide, bool edge, bool instant) {
@@ -307,14 +308,16 @@ void StoryActor::drawPortrait(ResourceManager& res, float x, float y, float size
     int flags = faceLeft ? ALLEGRO_FLIP_HORIZONTAL : 0;
 
     // 有 M2 新立繪就用新立繪（對嘴、眨眼、表情）；沒有就用暫代立繪
-    std::string sheetPath = portraitSheetPath(characterKey);
-    if (al_filename_exists(sheetPath.c_str())) {
-        ALLEGRO_BITMAP* sheet = res.bitmap(sheetPath);
+    if (hasPortraitSheet) {
+        ALLEGRO_BITMAP* sheet = res.bitmap(portraitSheetPath(characterKey));
         float cell = al_get_bitmap_width(sheet) / 3.0f;
         int column = 0;
         if (blinkLeft > 0) column = 2;
         else if (mouthOpen) column = 1;
+        // 立繪只有一列（只做 normal）時，其他表情也用第一列
+        int rows = static_cast<int>(al_get_bitmap_height(sheet) / cell);
         int row = static_cast<int>(expression);
+        if (row >= rows) row = 0;
         al_draw_tinted_scaled_bitmap(sheet, tint, column * cell, row * cell, cell, cell, left, top, drawSize, dh,
                                      flags);
         return;
@@ -329,17 +332,9 @@ bool StoryActor::isVisible() const { return visible; }
 bool StoryActor::isMoving() const { return walkTime > 0; }
 float StoryActor::x() const { return posX; }
 
-float StoryActor::headY(ResourceManager& res) const {
-    bool flip = false;
-    ALLEGRO_BITMAP* bmp = stageFrame(res, flip);
-    float h = bmp ? static_cast<float>(al_get_bitmap_height(bmp)) : 160.0f;
-    return FEET_Y - h * STAGE_SCALE;
-}
-
 const std::string& StoryActor::key() const { return characterKey; }
 const std::string& StoryActor::name() const { return displayName; }
 void StoryActor::setName(const std::string& newName) { displayName = newName; }
-bool StoryActor::isSilhouette() const { return silhouette; }
 
 bool StoryActor::isWalking() const { return walkTime > 0; }
 int StoryActor::walkDirection() const { return (targetX >= startX) ? 1 : -1; }

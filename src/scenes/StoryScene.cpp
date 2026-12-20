@@ -201,6 +201,7 @@ void StoryScene::execute(const StoryCommand& cmd) {
     ResourceManager& res = game.resources();
     auto arg = [&](size_t i) -> std::string { return i < a.size() ? a[i] : ""; };
 
+    // ── 台詞類：SAY、NARRATE、TITLE、NAME（會停下來等玩家按鍵）──
     if (op == "SAY") {
         StoryActor* actor = actorFor(arg(0));
         if (!actor) return;
@@ -228,6 +229,7 @@ void StoryScene::execute(const StoryCommand& cmd) {
         wait = Wait::Title;
     } else if (op == "NAME") {
         if (StoryActor* actor = actorFor(arg(0))) actor->setName(cmd.text);
+    // ── 舞台類：背景、音樂、角色走位與姿勢 ──
     } else if (op == "BG" || op == "BG_SPLIT") {
         previousBackground = background;
         background = Background();
@@ -264,6 +266,7 @@ void StoryScene::execute(const StoryCommand& cmd) {
         if (StoryActor* actor = actorFor(arg(0))) actor->shake();
     } else if (op == "EMOTE") {
         if (StoryActor* actor = actorFor(arg(0))) actor->showEmote(parseEmote(arg(1)));
+    // ── 鏡頭與特效類 ──
     } else if (op == "CAM") {
         bool cut = hasArg(cmd, "cut");
         cutInOn = false;   // 換鏡頭時對峙切入結束
@@ -302,6 +305,7 @@ void StoryScene::execute(const StoryCommand& cmd) {
         camera.flash();
     } else if (op == "QUAKE") {
         camera.quake();
+    // ── 流程類 ──
     } else if (op == "WAIT") {
         if (a.empty()) {
             wait = Wait::Actors;
@@ -316,17 +320,17 @@ void StoryScene::execute(const StoryCommand& cmd) {
 
 void StoryScene::fastForwardTo(int lineNumber) {
     // 一路執行指令，所有等待都直接跳過，直到第 lineNumber 句台詞出現
-    fastForwarding = true;
     while (!finished) {
         if (wait == Wait::Line && linesShown >= lineNumber) break;
+        if (wait == Wait::Title) titleText.clear();
         wait = Wait::None;
         for (StoryActor* actor : allActors()) actor->finishMovement();
         runCommands();
     }
-    fastForwarding = false;
     for (StoryActor* actor : allActors()) actor->finishMovement();
     dialog.showAll();
     camera.snap();
+    camera.snapEffects();
     backgroundFade = 1;
     cgAlpha = cgOn ? 1 : 0;
 }
@@ -488,8 +492,9 @@ void StoryScene::drawCutIn() const {
     float rightBright = (cutInSide == 2) ? pulse : 0.6f;
 
     // 斜切成兩半：左＝P1（藍）、右＝P2（紅）
-    float leftPoly[] = {-offset, 0, 700 - offset, 0, 580 - offset, H, -offset, H};
-    float rightPoly[] = {700 + offset, 0, W + offset, 0, W + offset, H, 580 + offset, H};
+    // 注意：Allegro 的 al_draw_filled_polygon 頂點要照這個方向排（從左下開始），反了會畫不出來
+    float leftPoly[] = {-offset, H, 580 - offset, H, 700 - offset, 0, -offset, 0};
+    float rightPoly[] = {580 + offset, H, W + offset, H, W + offset, 0, 700 + offset, 0};
     al_draw_filled_polygon(leftPoly, 4, al_map_rgb_f(0.18f * leftBright, 0.32f * leftBright, 0.8f * leftBright));
     al_draw_filled_polygon(rightPoly, 4, al_map_rgb_f(0.8f * rightBright, 0.2f * rightBright, 0.25f * rightBright));
 
@@ -537,7 +542,11 @@ void StoryScene::draw() {
     // ── 舞台層（套鏡頭）──
     ALLEGRO_TRANSFORM saved;
     camera.begin(saved);
-    drawBackground(previousBackground, 1.0f);
+    // 舊背景：新背景淡入完成就不用畫；新背景是黑畫面時，舊背景跟著淡出
+    if (backgroundFade < 1) {
+        float oldAlpha = background.black ? 1.0f - static_cast<float>(backgroundFade) : 1.0f;
+        drawBackground(previousBackground, oldAlpha);
+    }
     drawBackground(background, static_cast<float>(backgroundFade));
     bool someoneTalking = (wait == Wait::Line) && speaker != nullptr;
     // 先畫沒說話的人，說話的人最後畫（在最上面）

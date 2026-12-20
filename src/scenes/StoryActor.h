@@ -59,11 +59,9 @@ public:
     bool isVisible() const;
     bool isMoving() const;
     float x() const;
-    float headY(ResourceManager& res) const;   // 頭頂的 y（情緒符號、鏡頭用）
     const std::string& key() const;
     const std::string& name() const;
     void setName(const std::string& newName);
-    bool isSilhouette() const;
 
     // 子類別提供：打字音效檔、每秒幾個字、對嘴切換間隔
     virtual std::string blipSound() const = 0;
@@ -123,6 +121,7 @@ private:
     double blinkTimer = 0;     // 距離下次眨眼
     double blinkLeft = 0;      // 閉眼剩下的秒數
     unsigned randomState;      // 眨眼間隔用的簡單亂數
+    bool hasPortraitSheet;     // 有沒有 M2 新立繪（建構時查一次）
 };
 
 // 玩家選的角色（Student、Roachy、Bob、Mystery）

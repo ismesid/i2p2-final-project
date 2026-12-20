@@ -18,7 +18,8 @@ public:
     void closeOn(float x, float y, bool cut);         // 推近：1.6 倍對準 (x, y)
     void two(float x1, float x2, bool cut);           // 雙人：1.25 倍對準兩人中點
     void pan(bool toRight);                           // 橫移：1.15 倍，2.5 秒從一側移到另一側
-    void snap();                                      // 立刻到目標（快轉用）
+    void snap();                                      // 鏡位立刻到目標
+    void snapEffects();                               // 黑邊立刻到位（快轉用）
 
     // ── 效果 ──
     void setLetterbox(bool on);
