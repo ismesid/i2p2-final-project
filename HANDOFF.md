@@ -3,21 +3,25 @@
 > 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
 > 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-最後更新：2026-12-21 01:20（session 4：計畫 012 故事模式劇情）
+最後更新：2026-12-21 01:45（session 4：計畫 012 故事模式劇情）
 
 ## ★ 計畫 012 故事模式劇情（進行中，Claude 自主做到完成）
-- **授權（組員 A 2026-12-21）**：不停下請組員 A 試玩或確認；AI 審查通過即核准；Claude 自己截圖驗證＋獨立子代理審查，一路做完（M1→M2→PR）。見記憶 `autonomous-story-loop`。**不改 `src/games/dandori/`**（隊友會改；第三關隊長改畫角色請隊友配合，計畫 §6-1）。高維園＝**校長**（組員 A 決定），劇中只寫搞笑動機（私人菜園）。
-- 分支 `plan/012-story-mode`（主 repo 資料夾）：`c853d25` 計畫（第 2 輪審查通過）、`c14f9da` **M1 全部程式**（StoryScene／StoryActor／StoryCamera／StoryScript／TypewriterText／DialogBox、劇本 `assets/data/story/`、BGM 4 首 HoliznaCC0、打字音 5 個、選角限制、`--screenshot story`）。尚未 push、PR 未開。
-- 截圖：`bash <scratchpad>/shoot.sh <名稱> <幀數> --p1 bob --p2 roachy --set scene=after2 --set outcome1=p1win --set outcome2=p2win --set skipto=3`（輸出在 scratchpad/shots/）。
-- M1 已截圖自測 14 張＋回歸（Result→Next Stage 依結果選場景、選角「已被選走」）通過。
-- **★ 新 session 開始的第一件事（組員 A 指示）**：用 CronCreate 排一個**一次性**任務在 2026-12-21 05:03（cron `3 5 21 12 *`，recurring false），prompt：「讀 reference/012-art/RESUME_012.md 並照做，繼續計畫 012」。理由：額度早上 5:00 刷新，刷新後自動接著做。排好後再開始做下面的步驟（若額度還夠就直接做，排程觸發時會先檢查是否已完成）。
-- **切 session 當下（01:25）背景工作狀態**：GPT 已生成 4 張背景（`reference/012-art/gen_bg_*/*.png`，尚未驗收），2 張 CG（`gen_cg_shadow`、`gen_cg_garden`）生成中——若缺檔就重跑 `run_bg.sh` 中 CG 的部分；立繪後處理腳本 `reference/012-art/proc_portraits.py` 由 Sonnet 子代理撰寫中，輸出 `assets/images/story/portrait_*.png` 可能不完整 → 檢查後修完；M1 程式審查（第 1 輪）結果未收回 → 重新開獨立子代理審查。
-- **進行中／下一步**：
-  1. M1 程式審查第 1 輪（獨立子代理）→ 有 🔴 修 → 新子代理重審 → 結果貼計畫檔「審查紀錄」。
-  2. M2 立繪：GPT 原圖在 `reference/012-art/gen_<key>/`（5 人已生成、Claude 看過品質可用）；Sonnet 子代理寫 `reference/012-art/proc_portraits.py` 後處理 → `assets/images/story/portrait_<key>.png`（768×768，3×3：列 normal/happy/upset、欄 閉嘴/張嘴/閉眼）＋對照圖 `docs/plans/images/012-portraits.png`。StoryActor 有這個檔就自動用（對嘴、眨眼）。驗收後 commit。
-  3. M2 背景／CG：`reference/012-art/run_bg.sh` 生成 `gen_bg_bulletin、bg_room_luxury、bg_room_shabby、bg_rooftop_garden、cg_shadow、cg_garden`；Claude 驗收 → 裁 16:9 縮 1280×720 → `assets/images/story/`；`bg_room_normal.png` 由 luxury 降彩度產生。檔案放進去程式就自動換掉暫代圖（StoryScene 的 FALLBACKS）。CREDITS 登記。
-  4. M2 截圖自測 → 獨立程式審查 → 更新 README 故事模式段落 → push、開 PR（Squash and merge，組員 A 合併）。
-  5. 對話框回報：告訴組員 A 轉告隊友第三關隊長圓圈、README 分工敘述（劇情系統原列組員 B）是否調整由組員 A 決定。
+- **授權（組員 A 2026-12-21）**：不停下請組員 A 試玩或確認；AI 審查通過即核准；Claude 自己截圖驗證＋獨立子代理審查，一路做完（M1→M2→PR）。見記憶 `autonomous-story-loop`。**不改 `src/games/dandori/`**（隊友會改；第三關隊長改畫角色請隊友配合，計畫 §6-1）。高維園＝**校長**。
+- 分支 `plan/012-story-mode`（主 repo 資料夾），未 push、PR 未開：`c853d25` 計畫 → `c14f9da` M1 程式 → `2f23a54` 程式審查第 1 輪修正（審查紀錄已貼計畫檔）→ `93e2c5d` 背景改白天＋像素化＋清大實景。
+- 截圖：`bash <scratchpad>/shoot.sh <名稱> <幀數> --p1 roachy --p2 bob --set scene=ending --set outcome3=p1win --set skipto=1`（輸出 scratchpad/shots/）。
+- **組員 A 美術回饋（都要遵守）**：背景要白天（時間線：序章白天→第一關後黃昏→第二關後夜→結局隔天早上→頂樓菜園當晚）；背景要像素化、不能太細緻（`reference/012-art/proc_bg.py`：背景 256 寬 32 色、CG 320 寬 48 色，最近鄰放大）；**校園要像清大**（參考照在 `reference/012-art/nthu_ref/`，Wikimedia Commons，作者已登記 CREDITS）；**宿舍＝雙人房，兩組「上面單人床、下面書桌＋衣櫃」**。
+- 清大背景進度（prompt 都寫好在 `reference/012-art/gen_<name>/prompt.txt`，參考照已複製進各資料夾，用 `reference/012-art/run_nthu.sh <name...>` 生成）：
+  - ✅ 已完成並 commit：`bg_bulletin`（清大木條公告欄＋大草坪＋工程一館）、`bg_room_luxury`（雙人架高床）、`bg_room_normal`（由 luxury 產生）。
+  - ⏳ GPT 額度用完（02:44 恢復）待生：`bg_lake_sunset`（成功湖涼亭黃昏，after1）、`bg_tsmc_night`（台積館夜，after2）、`cg_shadow`（北校門白石柱＋校長逆光剪影）、`bg_room_shabby`（舊宿舍雙人架高床、雨天）、`bg_rooftop_garden`（頂樓菜園，遠景夜間旺宏館）。前版存成 `gen_*/<name>_v2.png`。劇本已改指向新檔，缺檔時 FALLBACKS 自動退回對打地圖。
+  - 本 session 已用 CronCreate 排 02:47 自動續做（session-only）；換 session 就要重排。
+- 立繪：Sonnet C 已輸出 `assets/images/story/portrait_*.png` 與對照圖 `docs/plans/images/012-portraits.png`（Claude 看過：對齊、只嘴/眼不同，可用；遊戲內截圖已正常顯示），**尚未 commit**（等 Sonnet C 回報後一起 commit）。
+- **新 session 第一件事**：CronCreate 一次性任務 05:03（cron `3 5 21 12 *`），prompt「讀 reference/012-art/RESUME_012.md 並照做，繼續計畫 012」；若 02:47 前換 session 也補排 02:47 的生圖續做。
+- **下一步**：
+  1. 生剩下 5 張 → 逐張驗收（像清大、無文字、地面留空）→ `proc_bg.py` → 截圖 → commit。
+  2. commit 立繪。
+  3. 程式審查第 2 輪（新的獨立子代理，範圍 `2f23a54` 之後＋M2 整合）→ 結果貼計畫檔。
+  4. README 故事模式段落、Plan.md 012 狀態 → push → `gh pr create`（不 merge）。
+  5. 回報組員 A：轉告隊友第三關隊長改畫角色（`DandoriCaptain::draw()`）；`GameSession.h` 共用介面只新增 `storyOutcomes`（告知組員 B）；README 分工敘述由組員 A 決定。
 
 ---
 
