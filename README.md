@@ -178,7 +178,27 @@ mingw32-make run
   | Bob | 用弓射出筆 | 拉弓射出重筆箭，擊退很強 | 往後閃步拉開距離 |
   | Mystery | 快速出拳 | 蓄力重拳把對手打飛 | 高速衝刺攻擊 |
 
-- **大招演出**：發動重攻擊時全場凍結，鏡頭拉近發動者、四周壓暗，接著播放角色專屬的滿版插畫，演完後招式才真正打出去：
+- **大招演出**：發動重攻擊時全場凍結，分兩段演出，演完後招式才真正打出去。
+
+  **① 戰場內起手動畫**：其他東西全部變暗靜止，鏡頭拉近，只有發動者亮著演出一小段劇情。
+
+  **Student**：攤開原文書認真讀 →「???」看不懂 → 猛然闔書、死魚眼
+
+  <img src="docs/images/readme/windup_student.jpg" width="90%">
+
+  **Roachy**：偷偷摸摸蹲低 → 燈「嗒！」一聲亮起，嚇到舉手 → 燈滅，只剩發亮的橘色眼睛
+
+  <img src="docs/images/readme/windup_roachy.jpg" width="90%">
+
+  **Bob**：檢查短鉛筆「HB ✗」→ 嫌棄地往後丟 → 莊嚴捧出超長藍鉛筆「2B ✓」
+
+  <img src="docs/images/readme/windup_bob.jpg" width="90%">
+
+  **Mystery**：低頭捏住領帶 → 猛然拉正（白光一閃）→ 歪頭安靜看著對手，頭上冒出「？」
+
+  <img src="docs/images/readme/windup_mystery.jpg" width="90%">
+
+  **② 滿版插畫**：接著播放角色專屬的大招插畫和招式名稱。
 
   | Student「證明從略」 | Roachy「誰開燈的！」 |
   |---|---|
@@ -253,7 +273,7 @@ mingw32-make run
 - **清大題材**：成功湖、禮堂、宿舍頂樓、抽籤季、校長 NPC。
 
 ### Proposal（3%）
-- 已於 12/7 繳交（[proposal.pdf](docs/proposal/proposal_submitted.pdf)）；第三關由「寒冬織圍巾」改為「宿舍物資爭奪戰」，已取得助教同意。A 撰寫遊戲架構、搶蝸牛殼、對打、系統章節；B 撰寫第三關章節。
+- 已於 12/7 繳交（[proposal.pdf](docs/proposal/proposal_submitted.pdf)）。A 撰寫遊戲架構、搶蝸牛殼、對打、系統章節；B 撰寫第三關章節。
 
 ### 半成品展示（2% bonus）
 - 半成品影片（對打的走動、攻擊、死亡）由 B 錄製繳交。
@@ -292,7 +312,7 @@ UltimateCutIn（抽象）→ StudentCutIn、RoachyCutIn、BobCutIn、MysteryCutI
 
 ## 9. 分工
 
-依 proposal 原訂的工作分配（第三關由織圍巾改為宿舍物資爭奪戰）：
+依 proposal 原訂的工作分配：
 
 | 組員 | 原訂負責內容 |
 |---|---|
