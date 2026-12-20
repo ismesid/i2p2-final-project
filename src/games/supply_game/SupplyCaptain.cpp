@@ -4,14 +4,13 @@
 #include "core/ResourceManager.h"
 #include "games/supply_game/SupplyGameConfig.h"
 
-#include <allegro5/allegro_font.h>
 #include <allegro5/allegro_primitives.h>
 
 #include <algorithm>
 #include <cmath>
 
-SupplyCaptain::SupplyCaptain(int index, InputManager& inputManager, ALLEGRO_FONT* font, const Vec2& spawn)
-    : playerIndex(index), input(inputManager), labelFont(font) {
+SupplyCaptain::SupplyCaptain(int index, InputManager& inputManager, const Vec2& spawn)
+    : playerIndex(index), input(inputManager) {
     setPosition(spawn);
 }
 
@@ -34,6 +33,12 @@ void SupplyCaptain::loadCharacterArt(ResourceManager& resources, CharacterId cha
             for (auto*& frame : frames) {
                 if (!frame) frame = *first;
             }
+        }
+    }
+    for (const auto& frames : walkFrames) {
+        if (frames.front()) {
+            artScale = SupplyGameConfig::CAPTAIN_ART_HEIGHT / al_get_bitmap_height(frames.front());
+            break;
         }
     }
 }
@@ -67,34 +72,38 @@ void SupplyCaptain::update(double dt) {
 
 Vec2 SupplyCaptain::facingDirection() const { return facing; }
 
-void SupplyCaptain::draw() {
-    const ALLEGRO_COLOR team = playerIndex == 1 ? al_map_rgb(83, 163, 246) : al_map_rgb(235, 117, 105);
-    const ALLEGRO_COLOR shadow = al_premul_rgba(16, 24, 24, 158);
+ALLEGRO_BITMAP* SupplyCaptain::currentSprite() const {
     const int direction = std::abs(facing.x) > std::abs(facing.y)
         ? (facing.x < 0 ? 2 : 3) : (facing.y < 0 ? 1 : 0);
     constexpr double secondsPerFrame = .12;
     const int frame = moving ? static_cast<int>(walkTime / secondsPerFrame) % 4 : 0;
-    ALLEGRO_BITMAP* sprite = walkFrames[direction][frame];
-    if (sprite) {
-        al_draw_filled_ellipse(pos.x, pos.y + 17, 23, 8, shadow);
-        al_draw_ellipse(pos.x, pos.y + 17, 23, 8, team, 2);
-        const float w = al_get_bitmap_width(sprite);
-        const float h = al_get_bitmap_height(sprite);
-        const float height = 54;
-        const float width = height * w / h;
-        al_draw_scaled_bitmap(sprite, 0, 0, w, h, pos.x - width / 2, pos.y + 18 - height, width, height, 0);
-    } else {
-        al_draw_filled_circle(pos.x, pos.y, SupplyGameConfig::CAPTAIN_RADIUS, team);
-        al_draw_circle(pos.x, pos.y, SupplyGameConfig::CAPTAIN_RADIUS, al_map_rgb(255, 251, 233), 2);
-    }
+    return walkFrames[direction][frame];
+}
 
-    if (sprite) {
-        al_draw_filled_rectangle(pos.x - 16, pos.y + 18, pos.x + 16, pos.y + 34, al_map_rgb(25, 37, 40));
-        al_draw_rectangle(pos.x - 16, pos.y + 18, pos.x + 16, pos.y + 34, team, 1);
+ALLEGRO_BITMAP* SupplyCaptain::portraitFrame() const { return walkFrames.front().front(); }
+
+Rect SupplyCaptain::artBounds() const {
+    if (auto* sprite = currentSprite()) {
+        const double w = al_get_bitmap_width(sprite) * artScale;
+        const double h = al_get_bitmap_height(sprite) * artScale;
+        return {pos.x - w / 2, pos.y - h, w, h};
     }
-    const char label[] = {'P', static_cast<char>('0' + playerIndex), '\0'};
-    al_draw_text(labelFont, al_map_rgb(255, 251, 233), pos.x, sprite ? pos.y + 18 : pos.y - 8,
-                 ALLEGRO_ALIGN_CENTRE, label);
+    constexpr double radius = SupplyGameConfig::CAPTAIN_RADIUS * 1.2;
+    return {pos.x - radius, pos.y - radius, 2 * radius, 2 * radius};
+}
+
+void SupplyCaptain::draw() {
+    const auto team = playerIndex == 1 ? al_map_rgb(90, 160, 255) : al_map_rgb(255, 95, 95);
+    const Rect bounds = artBounds();
+    if (auto* sprite = currentSprite()) {
+        al_draw_filled_ellipse(pos.x, pos.y, 38, 12, al_premul_rgba(16, 24, 24, 158));
+        al_draw_ellipse(pos.x, pos.y, 38, 12, team, 3);
+        al_draw_scaled_bitmap(sprite, 0, 0, al_get_bitmap_width(sprite), al_get_bitmap_height(sprite),
+                              bounds.x, bounds.y, bounds.w, bounds.h, 0);
+    } else {
+        al_draw_filled_circle(pos.x, pos.y, bounds.w / 2, team);
+        al_draw_circle(pos.x, pos.y, bounds.w / 2, al_map_rgb(255, 251, 233), 2);
+    }
 }
 
 int SupplyCaptain::availableWorkers() const { return availableWorkerCount; }

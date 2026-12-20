@@ -15,6 +15,8 @@
 #include <unordered_map>
 #include <vector>
 
+struct ALLEGRO_FONT;
+
 class SupplyGame : public MiniGame {
 public:
     explicit SupplyGame(Game& game);
@@ -29,7 +31,8 @@ protected:
 
 private:
     void drawWorld(int viewer);
-    void drawAvailableCounts(ALLEGRO_FONT* font, int viewer) const;
+    void drawAvailableCounts(ALLEGRO_FONT* font, int viewer, const Rect& view,
+                             std::vector<Rect>& occupied) const;
     void drawHud() const;
     Rect minimapBounds(int viewer) const;
     int drawMinimap(int viewer) const;
