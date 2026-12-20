@@ -3,9 +3,13 @@
 > 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
 > 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-最後更新：2026-12-21 01:45（session 4：計畫 012 故事模式劇情）
+最後更新：2026-12-21 05:40（session 5：計畫 012 完成、PR #12）
 
-## ★ 計畫 012 故事模式劇情（進行中，Claude 自主做到完成）
+## ★ 計畫 012 故事模式劇情：**全部完成，PR #12 已開（2026-12-21 05:40）**
+- 等組員 A 實機試玩（PR 描述有試玩清單）後 Squash and merge。5 張清大背景已補齊（`ab8c783`），README §5.13 截圖已放。待組員 A 決定：轉告隊友第三關隊長改畫角色、README §9 分工敘述（B 寫「劇情系統」但實際由 A 做）。
+- Windows 工作排程器已刪除；`/tr` 路徑含空白時要多包一層引號，否則回傳 0x80070002。
+
+### （以下為進行中時的紀錄）
 - **授權（組員 A 2026-12-21）**：不停下請組員 A 試玩或確認；AI 審查通過即核准；Claude 自己截圖驗證＋獨立子代理審查，一路做完（M1→M2→PR）。見記憶 `autonomous-story-loop`。**不改 `src/games/dandori/`**（隊友會改；第三關隊長改畫角色請隊友配合，計畫 §6-1）。高維園＝**校長**。
 - 分支 `plan/012-story-mode`（主 repo 資料夾），未 push、PR 未開：`c853d25` 計畫 → `c14f9da` M1 程式 → `2f23a54` 程式審查第 1 輪修正（審查紀錄已貼計畫檔）→ `93e2c5d` 背景改白天＋像素化＋清大實景。
 - 截圖：`bash <scratchpad>/shoot.sh <名稱> <幀數> --p1 roachy --p2 bob --set scene=ending --set outcome3=p1win --set skipto=1`（輸出 scratchpad/shots/）。
