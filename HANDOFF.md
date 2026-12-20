@@ -10,6 +10,8 @@
 - 分支 `plan/012-story-mode`（主 repo 資料夾）：`c853d25` 計畫（第 2 輪審查通過）、`c14f9da` **M1 全部程式**（StoryScene／StoryActor／StoryCamera／StoryScript／TypewriterText／DialogBox、劇本 `assets/data/story/`、BGM 4 首 HoliznaCC0、打字音 5 個、選角限制、`--screenshot story`）。尚未 push、PR 未開。
 - 截圖：`bash <scratchpad>/shoot.sh <名稱> <幀數> --p1 bob --p2 roachy --set scene=after2 --set outcome1=p1win --set outcome2=p2win --set skipto=3`（輸出在 scratchpad/shots/）。
 - M1 已截圖自測 14 張＋回歸（Result→Next Stage 依結果選場景、選角「已被選走」）通過。
+- **★ 新 session 開始的第一件事（組員 A 指示）**：用 CronCreate 排一個**一次性**任務在 2026-12-21 05:03（cron `3 5 21 12 *`，recurring false），prompt：「讀 reference/012-art/RESUME_012.md 並照做，繼續計畫 012」。理由：額度早上 5:00 刷新，刷新後自動接著做。排好後再開始做下面的步驟（若額度還夠就直接做，排程觸發時會先檢查是否已完成）。
+- **切 session 當下（01:25）背景工作狀態**：GPT 已生成 4 張背景（`reference/012-art/gen_bg_*/*.png`，尚未驗收），2 張 CG（`gen_cg_shadow`、`gen_cg_garden`）生成中——若缺檔就重跑 `run_bg.sh` 中 CG 的部分；立繪後處理腳本 `reference/012-art/proc_portraits.py` 由 Sonnet 子代理撰寫中，輸出 `assets/images/story/portrait_*.png` 可能不完整 → 檢查後修完；M1 程式審查（第 1 輪）結果未收回 → 重新開獨立子代理審查。
 - **進行中／下一步**：
   1. M1 程式審查第 1 輪（獨立子代理）→ 有 🔴 修 → 新子代理重審 → 結果貼計畫檔「審查紀錄」。
   2. M2 立繪：GPT 原圖在 `reference/012-art/gen_<key>/`（5 人已生成、Claude 看過品質可用）；Sonnet 子代理寫 `reference/012-art/proc_portraits.py` 後處理 → `assets/images/story/portrait_<key>.png`（768×768，3×3：列 normal/happy/upset、欄 閉嘴/張嘴/閉眼）＋對照圖 `docs/plans/images/012-portraits.png`。StoryActor 有這個檔就自動用（對嘴、眨眼）。驗收後 commit。
