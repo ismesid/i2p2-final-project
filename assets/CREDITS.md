@@ -27,6 +27,7 @@
 | `audio/sfx/fight_whoosh.wav`、`fight_jump.wav` | "Swishes Sound Pack"，artisticdude（https://opengameart.org/content/swishes-sound-pack） | CC0 | 由 `swish-7`、`swish-12` 轉檔；跳躍音另做升調 |
 | `audio/sfx/fight_round.wav`、`fight_go.wav` | 本組自製（ffmpeg 正弦波合成） | 自製 | 回合開始／Fight 提示音 |
 | `audio/bgm/story_daily.ogg`、`story_rival.ogg`、`story_villain.ogg`、`story_ending.ogg` | HoliznaCC0（[Free Music Archive](https://freemusicarchive.org/music/holiznacc0/)）：依序為 "April Showers"、"Sense Of Purpose"、"Winter Blues"、"Spring At Last"（[Spring at last (LOFI TAPE)](https://freemusicarchive.org/music/holiznacc0/spring-at-last-lofi-tape)） | CC0（作者全部作品以 CC0 發布） | 故事模式劇情 BGM（計畫 012）；mp3 轉 ogg、音量對齊；`story_villain` 另做降調 0.84 倍＋低通 |
+| `images/story/bg_*.png`、`cg_*.png` | 本組以 GPT 圖像模型生成（prompt 由 Claude 撰寫並驗收），畫風參考本專題對打背景；`cg_*` 的校長角色參考吳是悅原圖（原作者同意）；裁切縮放為 1280×720，`bg_room_normal` 由 `bg_room_luxury` 降彩度產生 | 同吳是悅授權 | 故事模式劇情背景與事件插畫（計畫 012） |
 | `audio/sfx/story_blip_*.wav` | 本組自製（ffmpeg 方波合成，5 種音高） | 自製 | 劇情打字音（計畫 012） |
 | `fonts/cubic_11.ttf` | 俐方體 11 號（Cubic 11） | SIL Open Font License 1.1 | |
 | `fonts/manaspace.ttf` | Manaspace，codeman38 | 免費字型（待確認授權文字） | |

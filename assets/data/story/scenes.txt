@@ -33,7 +33,7 @@ SCENE prologue
 BG black
 BGM audio/bgm/story_daily.ogg
 NARRATE 清大宿舍抽籤季。今年，床位只剩最後一個。
-BG images/story/bg_bulletin.png night
+BG images/story/bg_bulletin.png
 CAM pan right
 NARRATE 公告欄上只有一行字——「剩餘床位：1」。
 CAM wide
@@ -222,7 +222,7 @@ HIDE P1
 HIDE P2
 CAM wide cut
 NARRATE 那天晚上，兩人在頂樓聽見奇怪的聲音……
-BG images/story/bg_rooftop_garden.png night
+BG images/story/bg_rooftop_garden.png
 NAME KAO 校長 高維園
 ENTER P1 left now
 ENTER P2 right now
