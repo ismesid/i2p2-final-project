@@ -239,7 +239,7 @@ mingw32-make run
 - **Settings、Leaderboard**：目前為佔位畫面；音量可以在遊戲中的暫停選單調整。
 
 ### 5.13 故事模式劇情 Story
-<!-- STORY_SHOTS -->
+<img src="docs/images/readme/story.jpg" width="80%">
 
 序章、第 1→2 關之間、第 2→3 關之間、結局共 4 段劇情，像動畫一樣演出：
 - **依角色與勝負變化**：由兩位玩家選的角色說話，每個角色有自己的語氣（Student 愛吐槽、Roachy 怕光、Bob 話很短滿口 2B 梗、Mystery 只講問句）；台詞依上一關誰贏、誰輸或平手而不同。
