@@ -66,14 +66,14 @@ std::string SceneFactory::gameName(GameId id) {
 }
 
 std::unique_ptr<Scene> SceneFactory::createSettings(Game& game) {
-    return std::make_unique<PlaceholderScene>(game, "Settings", "音量設定與存檔由組員 B 實作。\n（遊戲中可按 ESC 在暫停選單調整音量）",
+    return std::make_unique<PlaceholderScene>(game, "Settings", "遊戲中按 ESC，可在暫停選單調整音樂與音效音量。",
                                               [&game]() {
                                                   game.scenes().changeScene(std::make_unique<MainMenuScene>(game));
                                               });
 }
 
 std::unique_ptr<Scene> SceneFactory::createLeaderboard(Game& game, bool backToLobby) {
-    return std::make_unique<PlaceholderScene>(game, "Leaderboard", "排行榜由組員 B 實作。", [&game, backToLobby]() {
+    return std::make_unique<PlaceholderScene>(game, "Leaderboard", "排行榜製作中，敬請期待！", [&game, backToLobby]() {
         if (backToLobby) {
             game.scenes().changeScene(std::make_unique<LobbyScene>(game));
         } else {

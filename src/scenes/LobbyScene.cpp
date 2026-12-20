@@ -57,8 +57,4 @@ void LobbyScene::draw() {
     UiDraw::outlinedText(titleFont, al_map_rgb(255, 236, 190), al_map_rgb(60, 30, 50), Game::SCREEN_W / 2.0f, 50,
                          ALLEGRO_ALIGN_CENTRE, "Free Play Lobby", 4);
     menu.draw(res);
-
-    ALLEGRO_FONT* small = res.font(AssetPaths::FONT_CHINESE, 22);
-    UiDraw::outlinedText(small, al_map_rgb(230, 230, 230), al_map_rgb(20, 20, 20), Game::SCREEN_W - 20, 680,
-                         ALLEGRO_ALIGN_RIGHT, "大廳細節由組員 B 實作", 2);
 }

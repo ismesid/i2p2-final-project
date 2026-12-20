@@ -215,7 +215,7 @@ mingw32-make run
 ### 5.12 About／劇情畫面
 <img src="docs/images/readme/about.jpg" width="60%">
 
-- **About**：製作人員、美術、字型、音樂來源（讀取 `assets/data/about.txt`）。
+- **About**：美術、字型、音樂來源（讀取 `assets/data/about.txt`）。
 - **故事模式劇情**：序章、關卡之間與結局，目前以簡易文字畫面呈現，按確認鍵進下一步。
 - **Settings、Leaderboard**：目前為佔位畫面；音量可以在遊戲中的暫停選單調整。
 

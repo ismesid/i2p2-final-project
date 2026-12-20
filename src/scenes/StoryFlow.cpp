@@ -18,13 +18,13 @@ struct StoryStep {
 };
 
 const StoryStep STEPS[] = {
-    {false, GameId::Crown, "序章", "清大宿舍永遠不夠住……\n傳說擁有「魔幻蝸牛殼」的人保證抽中宿舍！\n（劇情系統由組員 B 實作）"},
+    {false, GameId::Crown, "序章", "清大宿舍永遠不夠住……\n傳說擁有「魔幻蝸牛殼」的人保證抽中宿舍！"},
     {true, GameId::Crown, "Stage 1", ""},
-    {false, GameId::Crown, "劇情", "沒搶到的人不甘心，發起決鬥！\n（劇情系統由組員 B 實作）"},
+    {false, GameId::Crown, "劇情", "沒搶到的人不甘心，發起決鬥！"},
     {true, GameId::Fighting, "Stage 2", ""},
-    {false, GameId::Crown, "劇情", "兩人取得宿舍資格，但宿舍資源不足！\n下一場比賽將決定宿舍設備與物資。\n（劇情系統由組員 B 實作）"},
+    {false, GameId::Crown, "劇情", "兩人取得宿舍資格，但宿舍資源不足！\n下一場比賽將決定宿舍設備與物資。"},
     {true, GameId::Dandori, "Stage 3", ""},
-    {false, GameId::Crown, "結局", "宿舍物資爭奪戰結束，兩人迎向各自的宿舍生活。\n（結局畫面由組員 B 實作）"},
+    {false, GameId::Crown, "結局", "宿舍物資爭奪戰結束，兩人迎向各自的宿舍生活。"},
 };
 const int STEP_COUNT = sizeof(STEPS) / sizeof(STEPS[0]);
 }  // namespace
