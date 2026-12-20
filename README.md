@@ -19,14 +19,7 @@
 
 四位可選角色在三款遊戲中通用，每位在不同遊戲有各自的技能：
 
-<img src="docs/proposal/images/characters_concept.png" width="80%">
-
-| 角色 | 定位 |
-|---|---|
-| Student 學生 | 平衡型 |
-| Roachy 蟑螂 | 控場型 |
-| Bob | 射手型 |
-| Mystery 神秘人 | 突進型 |
+<img src="docs/images/readme/characters.png" width="80%">
 
 ## 2. 背景故事
 
