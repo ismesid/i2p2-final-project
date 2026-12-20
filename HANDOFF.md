@@ -3,7 +3,22 @@
 > 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
 > 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-最後更新：2026-12-15 12:45（session 3，token 即將用完而交接）
+最後更新：2026-12-21 01:20（session 4：計畫 012 故事模式劇情）
+
+## ★ 計畫 012 故事模式劇情（進行中，Claude 自主做到完成）
+- **授權（組員 A 2026-12-21）**：不停下請組員 A 試玩或確認；AI 審查通過即核准；Claude 自己截圖驗證＋獨立子代理審查，一路做完（M1→M2→PR）。見記憶 `autonomous-story-loop`。**不改 `src/games/dandori/`**（隊友會改；第三關隊長改畫角色請隊友配合，計畫 §6-1）。高維園＝**校長**（組員 A 決定），劇中只寫搞笑動機（私人菜園）。
+- 分支 `plan/012-story-mode`（主 repo 資料夾）：`c853d25` 計畫（第 2 輪審查通過）、`c14f9da` **M1 全部程式**（StoryScene／StoryActor／StoryCamera／StoryScript／TypewriterText／DialogBox、劇本 `assets/data/story/`、BGM 4 首 HoliznaCC0、打字音 5 個、選角限制、`--screenshot story`）。尚未 push、PR 未開。
+- 截圖：`bash <scratchpad>/shoot.sh <名稱> <幀數> --p1 bob --p2 roachy --set scene=after2 --set outcome1=p1win --set outcome2=p2win --set skipto=3`（輸出在 scratchpad/shots/）。
+- M1 已截圖自測 14 張＋回歸（Result→Next Stage 依結果選場景、選角「已被選走」）通過。
+- **進行中／下一步**：
+  1. M1 程式審查第 1 輪（獨立子代理）→ 有 🔴 修 → 新子代理重審 → 結果貼計畫檔「審查紀錄」。
+  2. M2 立繪：GPT 原圖在 `reference/012-art/gen_<key>/`（5 人已生成、Claude 看過品質可用）；Sonnet 子代理寫 `reference/012-art/proc_portraits.py` 後處理 → `assets/images/story/portrait_<key>.png`（768×768，3×3：列 normal/happy/upset、欄 閉嘴/張嘴/閉眼）＋對照圖 `docs/plans/images/012-portraits.png`。StoryActor 有這個檔就自動用（對嘴、眨眼）。驗收後 commit。
+  3. M2 背景／CG：`reference/012-art/run_bg.sh` 生成 `gen_bg_bulletin、bg_room_luxury、bg_room_shabby、bg_rooftop_garden、cg_shadow、cg_garden`；Claude 驗收 → 裁 16:9 縮 1280×720 → `assets/images/story/`；`bg_room_normal.png` 由 luxury 降彩度產生。檔案放進去程式就自動換掉暫代圖（StoryScene 的 FALLBACKS）。CREDITS 登記。
+  4. M2 截圖自測 → 獨立程式審查 → 更新 README 故事模式段落 → push、開 PR（Squash and merge，組員 A 合併）。
+  5. 對話框回報：告訴組員 A 轉告隊友第三關隊長圓圈、README 分工敘述（劇情系統原列組員 B）是否調整由組員 A 決定。
+
+---
+
 
 ## 計畫 011 對打演出升級：已合併（2026-12-16，PR #11 squash 進 main，分支已刪）
 最後更新：2026-12-16（session 3 尾聲）
