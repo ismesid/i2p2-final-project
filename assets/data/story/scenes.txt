@@ -69,7 +69,7 @@ TITLE 第一關：搶蝸牛殼！
 
 # ───────────────────────── 第一關之後 ─────────────────────────
 SCENE after1
-BG images/maps/fighting/lakeside_bg.png
+BG images/story/bg_lake_sunset.png
 BGM audio/bgm/story_rival.ogg
 ENTER P1 left now
 ENTER P2 right now
@@ -96,7 +96,7 @@ TITLE 第二關：蝸牛殼保衛戰！
 
 # 保險用：搶蝸牛殼目前不會平手
 SCENE after1_draw
-BG images/maps/fighting/lakeside_bg.png
+BG images/story/bg_lake_sunset.png
 BGM audio/bgm/story_rival.ogg
 ENTER P1 left now
 ENTER P2 right now
@@ -117,7 +117,7 @@ TITLE 第二關：蝸牛殼保衛戰！
 
 # ───────────────────────── 第二關之後 ─────────────────────────
 SCENE after2_defend
-BG images/maps/fighting/rooftop_bg.png
+BG images/story/bg_tsmc_night.png
 BGM audio/bgm/story_rival.ogg
 ENTER P1 left now
 ENTER P2 right now
@@ -133,7 +133,7 @@ CAM two
 SAY W happy 殼還是我的，回去好好睡吧。
 
 SCENE after2_steal
-BG images/maps/fighting/rooftop_bg.png
+BG images/story/bg_tsmc_night.png
 BGM audio/bgm/story_rival.ogg
 ENTER P1 left now
 ENTER P2 right now
@@ -149,7 +149,7 @@ SHAKE L
 SAY L upset @s2_lose
 
 SCENE after2_draw
-BG images/maps/fighting/rooftop_bg.png
+BG images/story/bg_tsmc_night.png
 BGM audio/bgm/story_rival.ogg
 ENTER P1 left now
 ENTER P2 right now

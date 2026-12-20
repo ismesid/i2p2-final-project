@@ -44,6 +44,8 @@ const Fallback FALLBACKS[] = {
     {"images/story/bg_room_shabby.png", AssetPaths::SELECT_BACKGROUND},
     {"images/story/bg_room_normal.png", AssetPaths::SELECT_BACKGROUND},
     {"images/story/bg_rooftop_garden.png", "assets/images/maps/fighting/rooftop_bg.png"},
+    {"images/story/bg_lake_sunset.png", "assets/images/maps/fighting/lakeside_bg.png"},
+    {"images/story/bg_tsmc_night.png", "assets/images/maps/fighting/rooftop_bg.png"},
 };
 
 // 背景濾鏡：normal、dim（壓暗）、night（夜晚偏藍）、warm、cool
