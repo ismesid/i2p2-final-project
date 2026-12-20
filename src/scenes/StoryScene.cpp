@@ -494,7 +494,7 @@ void StoryScene::drawCutIn() const {
     float rightBright = (cutInSide == 2) ? pulse : 0.6f;
 
     // 斜切成兩半：左＝P1（藍）、右＝P2（紅）
-    // 注意：Allegro 的 al_draw_filled_polygon 頂點要照這個方向排（從左下開始），反了會畫不出來
+    // 注意：al_draw_filled_polygon 的頂點要在畫面上「逆時針」排（左下→右下→右上→左上，y 軸朝下），方向反了會畫不出來；從哪個點開始沒關係
     float leftPoly[] = {-offset, H, 580 - offset, H, 700 - offset, 0, -offset, 0};
     float rightPoly[] = {580 + offset, H, W + offset, H, W + offset, 0, 700 + offset, 0};
     al_draw_filled_polygon(leftPoly, 4, al_map_rgb_f(0.18f * leftBright, 0.32f * leftBright, 0.8f * leftBright));
