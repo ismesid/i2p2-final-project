@@ -11,6 +11,7 @@
 #include "scenes/ModeSelectScene.h"
 #include "scenes/PlaceholderScene.h"
 #include "scenes/ResultScene.h"
+#include "scenes/StoryScene.h"
 #include "scenes/TitleScene.h"
 
 std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game& game) {
@@ -25,6 +26,22 @@ std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game&
     if (name == "crown") return createMiniGame(GameId::Crown, game);
     if (name == "fighting") return createMiniGame(GameId::Fighting, game);
     if (name == "dandori" || name == "knitting") return createMiniGame(GameId::Dandori, game);
+    if (game.isScreenshotMode()) {
+        const std::pair<const char*, StoryChapter> storyPreviews[] = {
+            {"story-prologue", StoryChapter::Prologue},
+            {"story-after-crown", StoryChapter::AfterCrown},
+            {"story-after-fighting", StoryChapter::AfterFighting},
+            {"story-ending", StoryChapter::Ending},
+            {"story-comeback", StoryChapter::EndingComeback},
+        };
+        for (const auto& preview : storyPreviews) {
+            if (name == preview.first) {
+                return std::make_unique<StoryScene>(game, preview.second, Outcome::P1Win, [&game]() {
+                    game.scenes().changeScene(std::make_unique<MainMenuScene>(game));
+                });
+            }
+        }
+    }
     if (name == "result") {
         // 截圖用的範例結果（可再用 --set outcome= 修改）
         GameResult& r = game.session().lastResult;

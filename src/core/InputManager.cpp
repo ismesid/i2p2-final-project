@@ -113,6 +113,7 @@ void InputManager::setRealInputEnabled(bool enabled) { realInputEnabled = enable
 int InputManager::debugKeyCode(const std::string& name) {
     if (name == "ESC") return ALLEGRO_KEY_ESCAPE;
     if (name == "ENTER") return ALLEGRO_KEY_ENTER;
+    if (name == "SPACE") return ALLEGRO_KEY_SPACE;
     if (name.size() >= 4 && name[0] == 'P' && (name[1] == '1' || name[1] == '2') && name[2] == '_') {
         int player = name[1] - '0';
         std::string act = name.substr(3);
