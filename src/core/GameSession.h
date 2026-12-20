@@ -36,6 +36,8 @@ struct GameSession {
     CharacterId p2Char = CharacterId::Roachy;
     GameId currentGame = GameId::Crown;
     int storyStep = 0;           // StoryFlow 使用
+    // 故事模式三關的結果（劇情依勝負換台詞，計畫 012）；StoryFlow::start 時重設
+    Outcome storyOutcomes[3] = {Outcome::Draw, Outcome::Draw, Outcome::Draw};
     // true = 下一場小遊戲不顯示開場按鍵說明（Restart 用；MiniGame 建構時讀出後立刻清掉）
     bool skipNextControlsGuide = false;
     GameResult lastResult;

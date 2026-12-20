@@ -11,6 +11,8 @@
 #include "scenes/ModeSelectScene.h"
 #include "scenes/PlaceholderScene.h"
 #include "scenes/ResultScene.h"
+#include "scenes/StoryFlow.h"
+#include "scenes/StoryScene.h"
 #include "scenes/TitleScene.h"
 
 std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game& game) {
@@ -22,6 +24,12 @@ std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game&
     if (name == "mode") return std::make_unique<ModeSelectScene>(game);
     if (name == "lobby") return std::make_unique<LobbyScene>(game);
     if (name == "charselect") return std::make_unique<CharacterSelectScene>(game);
+    if (name == "story") {
+        // 劇情（計畫 012）：預設播序章，可用 --set scene=／outcome1..3=／skipto= 指定
+        GameSession& s = game.session();
+        s.mode = GameMode::Story;
+        return std::make_unique<StoryScene>(game, StoryFlow::scenesForStep(0, s.storyOutcomes), Outcome::Draw);
+    }
     if (name == "crown") return createMiniGame(GameId::Crown, game);
     if (name == "fighting") return createMiniGame(GameId::Fighting, game);
     if (name == "dandori" || name == "knitting") return createMiniGame(GameId::Dandori, game);

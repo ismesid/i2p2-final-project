@@ -234,7 +234,7 @@
 劇本格式（一行一個指令，`#` 註解，最後一欄之後整段是文字）：
 ```
 SCENE after1
-BG maps/fighting/lakeside_bg.png
+BG images/maps/fighting/lakeside_bg.png
 BGM audio/bgm/story_rival.ogg
 ENTER P1 left
 ENTER P2 right
