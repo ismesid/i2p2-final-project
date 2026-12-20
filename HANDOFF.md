@@ -16,6 +16,7 @@
   - 本 session 已用 CronCreate 排 02:47 自動續做（session-only）；換 session 就要重排。
 - 立繪：Sonnet C 已輸出 `assets/images/story/portrait_*.png` 與對照圖 `docs/plans/images/012-portraits.png`（Claude 看過：對齊、只嘴/眼不同，可用；遊戲內截圖已正常顯示），**尚未 commit**（等 Sonnet C 回報後一起 commit）。
 - **新 session 第一件事**：CronCreate 一次性任務 05:03（cron `3 5 21 12 *`），prompt「讀 reference/012-art/RESUME_012.md 並照做，繼續計畫 012」；若 02:47 前換 session 也補排 02:47 的生圖續做。
+- **2026-12-21 02:00 進度（session 5）**：立繪已 commit（`6d25259`）；程式審查第 2 輪**通過**，意見已處理並 commit（`447aa3a`，含 README §5.13 故事模式段落，README 內留 `<!-- STORY_SHOTS -->` 等截圖）。因 Claude 用量上限，02:47 生圖排程已取消，改由 05:03 排程接手：剩下 5 張背景、README 截圖、Plan.md、push、PR。
 - **下一步**：
   1. 生剩下 5 張 → 逐張驗收（像清大、無文字、地面留空）→ `proc_bg.py` → 截圖 → commit。
   2. commit 立繪。
