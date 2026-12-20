@@ -178,11 +178,15 @@ mingw32-make run
   | Bob | 用弓射出筆 | 拉弓射出重筆箭，擊退很強 | 往後閃步拉開距離 |
   | Mystery | 快速出拳 | 蓄力重拳把對手打飛 | 高速衝刺攻擊 |
 
-- **大招演出**：發動重攻擊時全場凍結，鏡頭拉近發動者、四周壓暗，接著播放角色專屬的滿版插畫：
+- **大招演出**：發動重攻擊時全場凍結，鏡頭拉近發動者、四周壓暗，接著播放角色專屬的滿版插畫，演完後招式才真正打出去：
 
-  <img src="docs/images/readme/fight_ultimate.jpg" width="70%">
-
-  *Mystery 的大招「這題會考嗎？」*
+  | Student「證明從略」 | Roachy「誰開燈的！」 |
+  |---|---|
+  | <img src="docs/images/readme/ult_student.jpg" width="100%"> | <img src="docs/images/readme/ult_roachy.jpg" width="100%"> |
+  | 橫揮原文書把對手打飛 | 把對手拉近再甩出去 |
+  | **Bob「限用 2B」** | **Mystery「這題會考嗎？」** |
+  | <img src="docs/images/readme/ult_bob.jpg" width="100%"> | <img src="docs/images/readme/ult_mystery.jpg" width="100%"> |
+  | 拉弓射出重筆箭 | 蓄力重拳把對手打飛 |
 - **打擊感**：命中停頓、火花、角色專屬刀光、重擊畫面震動、KO 慢動作、起跳落地灰塵、場外警示；跳躍有緩衝和土狼時間，按鍵有輸入緩衝。
 - **故事模式**：第一關搶到殼的人是「守護者」，開場站在右側高處。
 
