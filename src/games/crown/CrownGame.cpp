@@ -51,7 +51,7 @@ void CrownGame::onEnter() {
 }
 
 bool CrownGame::isBlocked(const Rect& feet, const TopDownCharacter& who) const {
-    // 整個人（再加頭上 P1／P2 標記的空間）都要在地圖裡，不只腳底：否則走到地圖最上緣時頭會超出地圖、
+    // 整個人（再加頭上留的空間）都要在地圖裡，不只腳底：否則走到地圖最上緣時頭會超出地圖、
     // 被畫面上緣切掉（鏡頭不能拍到地圖外面）。舊作也是用全身大小限制玩家位置。
     const double bodyHeight = who.position().y - who.headTopY();
     if (feet.bottom() - bodyHeight - CrownConfig::TOP_HEAD_ROOM < campusMap.worldBounds().y) return true;
@@ -141,6 +141,7 @@ void CrownGame::flashHudIcon(const CrownPlayer& player, const char* iconPath) {
 CrownPlayer& CrownGame::player(int index) { return players[index == 1 ? 0 : 1]; }
 
 AudioManager& CrownGame::audio() { return game.audio(); }
+ResourceManager& CrownGame::resources() { return game.resources(); }
 
 void CrownGame::addEffectSprite(const Vec2& ground, GlowColor glow, const CrownPlayer* owner) {
     // 瞬移光是青色、Mystery 衝刺光是紫色
@@ -205,6 +206,8 @@ void CrownGame::applyDebugOption(const std::string& key, const std::string& valu
     std::istringstream input(value);
     if (key == "view") {
         showOverview = (value == "map");
+    } else if (key == "demo") {
+        game.session().demoMode = (value == "1");
     } else if (key == "zoom") {
         double requestedZoom;
         if ((input >> requestedZoom) && (input >> std::ws).eof() && std::isfinite(requestedZoom)) {
@@ -226,6 +229,9 @@ void CrownGame::applyDebugOption(const std::string& key, const std::string& valu
     } else if (key == "holder") {
         // holder=1|2：開局殼直接給該玩家（同撿起，不啟動搶奪冷卻）
         if (value == "1" || value == "2") snailShell.giveTo(players[value == "1" ? 0 : 1]);
+    } else if (key == "stun") {
+        // stun=1|2：該玩家暈眩 3 秒（截圖驗收暈眩動畫用，計畫 013）
+        if (value == "1" || value == "2") players[value == "1" ? 0 : 1].stun(3);
     } else if (key == "dogdelay") {
         double seconds;
         if ((input >> seconds) && (input >> std::ws).eof() && std::isfinite(seconds) && seconds >= 0) {
@@ -295,6 +301,20 @@ void CrownGame::updatePlaying(double dt) {
 
     // 順序見計畫 002 §3.9：玩家 → 物件 → 互動 → 卡牆保險 → 持有秒數與勝負
     for (CrownPlayer& player : players) player.update(dt);   // 含技能（加速、大招）
+    // Demo 模式（計畫 014）：在玩家更新「之後」清冷卻；放在前面的話，剛發動的那一幀圖示會閃一下滿冷卻
+    if (isDemoMode()) {
+        for (CrownPlayer& player : players) player.clearCooldownsForDemo();
+        // Demo 時快速展示結算（組員 A 追加）：按 1 → P1 直接獲勝、按 2 → P2 直接獲勝
+        // 開過 Demo 的場次本來就不寫排行榜，所以不會污染紀錄
+        InputManager& in = game.input();
+        int quickWinner = 0;
+        if (in.wasKeyPressed(ALLEGRO_KEY_1) || in.wasKeyPressed(ALLEGRO_KEY_PAD_1)) quickWinner = 1;
+        if (in.wasKeyPressed(ALLEGRO_KEY_2) || in.wasKeyPressed(ALLEGRO_KEY_PAD_2)) quickWinner = 2;
+        if (quickWinner != 0) {
+            startWinBanner(quickWinner);
+            return;
+        }
+    }
     updateDogTimer(dt);
     for (Dog& dog : dogs) dog.update(dt);
     supervisor.update(dt);
@@ -470,8 +490,9 @@ void CrownGame::finishGame() {
     r.p2Char = game.session().p2Char;
     r.elapsedSeconds = elapsed;   // 排行榜「最快獲勝時間」；結算畫面會自己顯示「用時」
     const double win = CrownConfig::WIN_HOLD_SECONDS;
-    r.stats = {{"P1 持有秒數", oneDecimal(std::min(players[0].holdTime(), win))},
-               {"P2 持有秒數", oneDecimal(std::min(players[1].holdTime(), win))}};
+    // {P1}／{P2} 會在結算畫面換成角色英文名（ResultScene::statLabel）
+    r.stats = {{"{P1} Hold Time", oneDecimal(std::min(players[0].holdTime(), win))},
+               {"{P2} Hold Time", oneDecimal(std::min(players[1].holdTime(), win))}};
     finish(r);
 }
 
@@ -510,6 +531,7 @@ bool CrownGame::isHiddenFrom(int ownerIndex, int viewer) const {
 
 void CrownGame::drawWorld(int viewer) {
     campusMap.drawGround();
+    for (const Dog& dog : dogs) dog.drawFootprints();   // 腳印在地面層：畫在所有角色與地標下面
 
     // 地標已按接地線排好；物件 sortY 在接地線上方（y 較小）就先畫，讓地標蓋住它
     const std::vector<GameObject*> drawOrder = buildDrawOrder(viewer);

@@ -24,8 +24,12 @@ using namespace FightingConfig;
 
 int FightingGame::lastMapChoice = FightingGame::MAP_LAKESIDE;
 
-FightingGame::FightingGame(Game& game) : MiniGame(game, GameId::Fighting), map(FightingMap::lakeside()) {
+FightingGame::FightingGame(Game& game)
+    : MiniGame(game, GameId::Fighting), map(FightingMap::lakeside()),
+      previews{FightingMap::lakeside(), FightingMap::rooftop()} {
     const GameSession& s = game.session();
+    hud.loadArt(game.resources(), s.p1Char, s.p2Char);   // 角色整場不變，HUD 素材進場載入一次
+    for (FightingMap& m : previews) m.loadArt(game.resources());   // 選地圖的預覽圖（跟著場景，離開就釋放）
     if (s.mode == GameMode::Story) {
         // 故事模式：固定宿舍頂樓。P1 一律站左、P2 站右（和選角、劇情、HP 條位置一致）
         beginMatch(MAP_ROOFTOP);
@@ -53,8 +57,8 @@ void FightingGame::updateMapSelect() {
 }
 
 void FightingGame::drawMapSelect() {
-    // 兩張地圖各縮小 0.4 倍畫在卡片裡（直接呼叫 FightingMap::draw，不用另外做預覽圖）
-    static const FightingMap previews[2] = {FightingMap::lakeside(), FightingMap::rooftop()};
+    // 兩張地圖各縮小 0.4 倍畫在卡片裡（直接呼叫 FightingMap 的繪製，不用另外做預覽圖）
+    // 預覽跟遊戲中一樣分兩段畫：背景（螢幕座標）縮 0.4；平台（世界座標）縮 0.4 × WORLD_VIEW_SCALE，剛好塞滿卡片
     ResourceManager& res = game.resources();
     const float scale = 0.4f;
     const float cardW = Game::SCREEN_W * scale;
@@ -72,13 +76,22 @@ void FightingGame::drawMapSelect() {
         float x = startX + i * (cardW + gap);
         ALLEGRO_TRANSFORM old, t;
         al_copy_transform(&old, al_get_current_transform());
+        al_set_clipping_rectangle(static_cast<int>(x), static_cast<int>(cardY), static_cast<int>(cardW),
+                                  static_cast<int>(cardH));   // 平台圖畫得比世界底邊多一點，不要超出卡片
         al_identity_transform(&t);
         al_scale_transform(&t, scale, scale);
         al_translate_transform(&t, x, cardY);
         al_compose_transform(&t, &old);
         al_use_transform(&t);
-        previews[i].draw(res);
+        previews[i].drawBackground(res);
+        al_identity_transform(&t);
+        al_scale_transform(&t, scale * static_cast<float>(WORLD_VIEW_SCALE), scale * static_cast<float>(WORLD_VIEW_SCALE));
+        al_translate_transform(&t, x, cardY);
+        al_compose_transform(&t, &old);
+        al_use_transform(&t);
+        previews[i].drawPlatforms(res);
         al_use_transform(&old);
+        al_reset_clipping_rectangle();
 
         bool selected = (i == mapCursor);
         ALLEGRO_COLOR border = selected ? al_map_rgb(255, 215, 70) : al_map_rgb(120, 120, 130);
@@ -99,6 +112,7 @@ void FightingGame::beginMatch(int index) {
     mapIndex = index;
     // 先換地圖、再由 startRound 立刻重建角色：舊角色記的「站在哪塊平台」指向舊地圖，之後不會再被用到
     map = (index == MAP_ROOFTOP) ? FightingMap::rooftop() : FightingMap::lakeside();
+    map.loadArt(game.resources());   // 平台與裝飾圖（缺檔就退回舊圖塊）
     roundNumber = 0;
     wins[0] = wins[1] = 0;
     damageDealt[0] = damageDealt[1] = 0;
@@ -253,6 +267,16 @@ void FightingGame::updateWorld(double worldDt) {
             }
         }
     }
+    // Demo 模式（計畫 014）：角色更新之後補滿能量、清冷卻。Intro、Fighting、RoundOver 都會經過這裡；
+    // 大招演出期間不會呼叫 updateWorld()，自然跳過。選地圖時角色還沒建立，所以先檢查
+    if (isDemoMode() && players[0] && players[1]) {
+        for (auto& p : players) p->refillForDemo();
+    }
+}
+
+void FightingGame::onDemoModeChanged(bool on) {
+    if (on || !players[0] || !players[1]) return;   // 選地圖畫面（還沒有角色）關掉 Demo：什麼都不用做
+    for (auto& p : players) p->clearEnergyForDemoEnd();
 }
 
 void FightingGame::updateFighting(double dt) {
@@ -325,16 +349,21 @@ void FightingGame::drawWindupLayer() {
 
     // 鏡頭拉近：0.15 秒內以發動者身體中心為定點放大 ULT_WINDUP_ZOOM 倍
     // 角色留在原地（不會被拉到畫面中間），只有鏡頭往他身上推近
-    // 做法：移到原點 → 放大 → 移回原位置，再接上原本的轉換
+    // 這一層裡的角色、聚光燈、特效都是世界座標 → 先套世界縮放（世界 → 螢幕），
+    // 再以「身體中心在螢幕上的位置」為定點放大：移到原點 → 放大 → 移回原位置，最後接上原本的轉換
     double z = 1 - std::pow(1 - std::min(1.0, cutIn->windupElapsed() / 0.15), 3);   // 先快後慢
-    Vec2 focus(a.position().x, a.position().y - 60);   // 身體中心（腳底往上 60 px）
+    const float viewScale = static_cast<float>(WORLD_VIEW_SCALE);
+    Vec2 focus(a.position().x, a.position().y - 60);   // 身體中心（世界座標，腳底往上 60 px）
+    const float focusX = static_cast<float>(focus.x) * viewScale;   // 同一點在螢幕上的位置
+    const float focusY = static_cast<float>(focus.y) * viewScale;
     double zoom = 1 + (ULT_WINDUP_ZOOM - 1) * z;
     ALLEGRO_TRANSFORM old, cam;
     al_copy_transform(&old, al_get_current_transform());
     al_identity_transform(&cam);
-    al_translate_transform(&cam, static_cast<float>(-focus.x), static_cast<float>(-focus.y));
+    al_scale_transform(&cam, viewScale, viewScale);
+    al_translate_transform(&cam, -focusX, -focusY);
     al_scale_transform(&cam, static_cast<float>(zoom), static_cast<float>(zoom));
-    al_translate_transform(&cam, static_cast<float>(focus.x), static_cast<float>(focus.y));
+    al_translate_transform(&cam, focusX, focusY);
     al_compose_transform(&cam, &old);
     al_use_transform(&cam);
 
@@ -591,9 +620,10 @@ void FightingGame::finishMatch() {
     r.p1Char = game.session().p1Char;
     r.p2Char = game.session().p2Char;
     r.elapsedSeconds = elapsed;
-    r.stats = {{"回合比分", std::to_string(wins[0]) + " : " + std::to_string(wins[1])},
-               {"P1 造成傷害", std::to_string(damageDealt[0])},
-               {"P2 造成傷害", std::to_string(damageDealt[1])}};
+    // {P1}／{P2} 會在結算畫面換成角色英文名（ResultScene::statLabel）
+    r.stats = {{"Rounds", std::to_string(wins[0]) + " : " + std::to_string(wins[1])},
+               {"{P1} Damage", std::to_string(damageDealt[0])},
+               {"{P2} Damage", std::to_string(damageDealt[1])}};
     finish(r);
 }
 
@@ -606,13 +636,20 @@ void FightingGame::drawGame() {
     }
 
     // 畫面震動：只移動「場景」（地圖、角色、飛行道具），HUD 不動
-    ALLEGRO_TRANSFORM oldTransform, shaken;
+    // 座標分兩層：背景是螢幕座標（1280×720，只受震動影響）；
+    // 平台、角色、飛行道具、特效是世界座標（1506×847），要先縮放 WORLD_VIEW_SCALE 再震動
+    ALLEGRO_TRANSFORM oldTransform, shaken, worldView;
     al_copy_transform(&oldTransform, al_get_current_transform());
     al_copy_transform(&shaken, &oldTransform);
     al_translate_transform(&shaken, shakeOffset.x, shakeOffset.y);
     al_use_transform(&shaken);
+    map.drawBackground(game.resources());
 
-    map.draw(game.resources());
+    al_identity_transform(&worldView);
+    al_scale_transform(&worldView, static_cast<float>(WORLD_VIEW_SCALE), static_cast<float>(WORLD_VIEW_SCALE));
+    al_compose_transform(&worldView, &shaken);   // 先縮放、再套震動（震動位移是螢幕像素）
+    al_use_transform(&worldView);
+    map.drawPlatforms(game.resources());
     // 出招中的角色最後畫，拳頭才不會被對手蓋住
     bool p1OnTop = players[0]->isAttacking() && !players[1]->isAttacking();
     if (p1OnTop) {
@@ -629,8 +666,11 @@ void FightingGame::drawGame() {
         if (p->isInHeavyStartup()) drawHeavyTelegraph(*p);
     }
 
-    // 除錯繪製：受擊框（綠）、判定框（紅）、飛行道具（黃）
+    // 除錯繪製：平台碰撞框（藍）、受擊框（綠）、判定框（紅）、飛行道具（黃）
     if (game.isDebugDraw()) {
+        for (const Platform& p : map.platforms()) {
+            al_draw_rectangle(p.box.x, p.box.y, p.box.right(), p.box.bottom(), al_map_rgb(60, 140, 255), 2);
+        }
         for (auto& p : players) {
             Rect b = p->bodyRect();
             al_draw_rectangle(b.x, b.y, b.right(), b.bottom(), al_map_rgb(0, 255, 0), 2);
@@ -720,6 +760,10 @@ void FightingGame::applyDebugOption(const std::string& key, const std::string& v
         if (value == "1") forceControlsGuide();
         return;
     }
+    if (key == "demo") {
+        game.session().demoMode = (value == "1");
+        return;
+    }
     if (key == "map") {
         // 跳過選地圖，直接開打
         beginMatch(value == "rooftop" ? MAP_ROOFTOP : MAP_LAKESIDE);
@@ -744,5 +788,8 @@ void FightingGame::applyDebugOption(const std::string& key, const std::string& v
         p.addEnergy(std::atoi(value.c_str()) - p.energy());
     } else if (key == "time") {
         timeLeft = std::atof(value.c_str());
+    } else if (key == "p1wins" || key == "p2wins") {
+        // 只改 HUD 顯示的勝場（看回合蝸牛殼用，計畫 013 M4）
+        wins[key == "p1wins" ? 0 : 1] = std::clamp(std::atoi(value.c_str()), 0, ROUNDS_TO_WIN - 1);
     }
 }

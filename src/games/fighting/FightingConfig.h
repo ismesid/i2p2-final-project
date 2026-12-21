@@ -139,8 +139,20 @@ inline MoveSet moveSetFor(CharacterId id) {
     }
 }
 
+// ── 世界與鏡頭（計畫 013 M6，§5）──
+// 遊戲世界（平台、角色、飛行道具、特效的座標）是 1506×847，畫到 1280×720 的螢幕上時整個縮小 0.85 倍，
+// 所以角色看起來比較小、場地比較大；所有判定與跳躍數值都是世界單位，手感不變。
+// 背景圖和 HUD 不屬於世界，照舊用螢幕座標（1280×720）。
+// 世界大小用整數；縮放倍率由它算出來（要用 1280.0，否則兩個整數相除會變成 0）
+constexpr int WORLD_W = 1506;
+constexpr int WORLD_H = 847;
+constexpr double WORLD_VIEW_SCALE = 1280.0 / WORLD_W;   // 1280 = Game::SCREEN_W；≈ 0.85，WORLD_H × 倍率 ≈ 720
+constexpr double MAP_ART_SCALE = 2.0;   // 地圖平台／裝飾圖：1 個美術像素 = 2 個世界像素（整數倍放大，最近鄰）
+
 // ── 宿舍頂樓（§5）──
 constexpr double GONDOLA_SPEED = 100;     // 吊籃左右移動速度
+// ── 成功湖畔（§5）──
+constexpr double BOAT_SPEED = 25;         // 小船上下浮動速度（px/s）
 
 // ── 能量與重攻擊（§3）──
 constexpr int HEAVY_COST = 100;           // 能量集滿才能用，發動時歸零
@@ -195,10 +207,9 @@ constexpr double SHAKE_TIME = 0.15;       // 畫面震動（重攻擊命中、KO
 constexpr double SHAKE_AMOUNT = 6;
 constexpr double KO_SLOWMO_TIME = 0.5;    // KO 後慢動作的真實秒數
 constexpr double KO_SLOWMO_SCALE = 0.3;   // 慢動作倍速
-constexpr double EDGE_WARNING_W = 40;     // 地面邊緣紅色警示斜線的寬度
 
 // ── HUD（§6）──
-constexpr double HP_GHOST_DELAY = 0.4;    // HP 白色殘影開始減少前的等待
+constexpr double HP_GHOST_DELAY = 0.4;    // HP 延遲紅條開始減少前的等待
 constexpr double HP_GHOST_SPEED = 60;     // 殘影每秒減少的 HP
 
 }  // namespace FightingConfig

@@ -1,6 +1,6 @@
 #include "games/fighting/Projectile.h"
 
-#include "core/Game.h"
+#include "games/fighting/FightingConfig.h"
 #include "games/fighting/FightingMap.h"
 #include "games/fighting/PlatformCharacter.h"
 
@@ -24,8 +24,8 @@ void Projectile::update(double dt) {
         return;
     }
 
-    // 飛出畫面 → 消失
-    if (pos.x < -60 || pos.x > Game::SCREEN_W + 60) {
+    // 飛出世界邊界 → 消失（座標是世界座標，不是螢幕）
+    if (pos.x < -60 || pos.x > FightingConfig::WORLD_W + 60) {
         kill();
         return;
     }

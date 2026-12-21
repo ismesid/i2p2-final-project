@@ -18,6 +18,8 @@ public:
     bool isActive() const override;
 
 protected:
+    // 只有閒置時才能發動：Demo 模式（計畫 014）會每幀清冷卻，吸附途中再按會重設狀態、對手永遠不能動
+    bool canActivate() const override;
     bool activate() override;
 
 private:

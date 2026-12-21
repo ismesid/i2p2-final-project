@@ -6,11 +6,13 @@
 #include "games/fighting/FightingGame.h"
 #include "scenes/AboutScene.h"
 #include "scenes/CharacterSelectScene.h"
+#include "scenes/LeaderboardScene.h"
 #include "scenes/LobbyScene.h"
 #include "scenes/MainMenuScene.h"
 #include "scenes/ModeSelectScene.h"
 #include "scenes/PlaceholderScene.h"
 #include "scenes/ResultScene.h"
+#include "scenes/SettingsScene.h"
 #include "scenes/StoryFlow.h"
 #include "scenes/StoryScene.h"
 #include "scenes/TitleScene.h"
@@ -55,7 +57,7 @@ std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game&
         r.p1Char = game.session().p1Char;
         r.p2Char = game.session().p2Char;
         r.elapsedSeconds = 102.4;
-        r.stats = {{"P1 持有秒數", "30.0"}, {"P2 持有秒數", "17.4"}};
+        r.stats = {{"{P1} Hold Time", "30.0"}, {"{P2} Hold Time", "17.4"}};
         return std::make_unique<ResultScene>(game);
     }
     return nullptr;
@@ -87,19 +89,8 @@ std::string SceneFactory::gameName(GameId id) {
     return "";
 }
 
-std::unique_ptr<Scene> SceneFactory::createSettings(Game& game) {
-    return std::make_unique<PlaceholderScene>(game, "Settings", "遊戲中按 ESC，可在暫停選單調整音樂與音效音量。",
-                                              [&game]() {
-                                                  game.scenes().changeScene(std::make_unique<MainMenuScene>(game));
-                                              });
-}
+std::unique_ptr<Scene> SceneFactory::createSettings(Game& game) { return std::make_unique<SettingsScene>(game); }
 
 std::unique_ptr<Scene> SceneFactory::createLeaderboard(Game& game, bool backToLobby) {
-    return std::make_unique<PlaceholderScene>(game, "Leaderboard", "排行榜製作中，敬請期待！", [&game, backToLobby]() {
-        if (backToLobby) {
-            game.scenes().changeScene(std::make_unique<LobbyScene>(game));
-        } else {
-            game.scenes().changeScene(std::make_unique<MainMenuScene>(game));
-        }
-    });
+    return std::make_unique<LeaderboardScene>(game, backToLobby);
 }

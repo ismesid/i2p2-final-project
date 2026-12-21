@@ -15,21 +15,12 @@ void SnailShell::update(double dt) {
 }
 
 void SnailShell::draw() {
+    // 有人拿著：殼由持有者自己畫（抱殼走路圖裡就有殼，或胸前補畫），這裡不畫（計畫 013 M3）
+    if (holderPlayer) return;
+    // 地上：原尺寸，以 pos 為中心
     const float imageW = al_get_bitmap_width(image);
     const float imageH = al_get_bitmap_height(image);
-    if (!holderPlayer) {
-        // 地上：原尺寸，以 pos 為中心
-        al_draw_bitmap(image, pos.x - imageW / 2, pos.y - imageH / 2, 0);
-        return;
-    }
-
-    // 頭上：縮小一點，底部貼著持有者頭頂；透明度跟著持有者（M4 Bob 隱形時一起變淡）
-    const float w = static_cast<float>(CrownConfig::SHELL_HEAD_W);
-    const float h = static_cast<float>(CrownConfig::SHELL_HEAD_H);
-    const float x = static_cast<float>(holderPlayer->position().x) - w / 2;
-    const float bottom = static_cast<float>(holderPlayer->headTopY() - CrownConfig::SHELL_HEAD_GAP);
-    const float a = static_cast<float>(holderPlayer->alphaValue());
-    al_draw_tinted_scaled_bitmap(image, al_map_rgba_f(a, a, a, a), 0, 0, imageW, imageH, x, bottom - h, w, h, 0);
+    al_draw_bitmap(image, pos.x - imageW / 2, pos.y - imageH / 2, 0);
 }
 
 double SnailShell::sortY() const {

@@ -40,9 +40,11 @@ struct CrownConfig {
     static constexpr double STEAL_STUN_SECONDS = 3;    // 被搶的人暈眩秒數
     static constexpr double STEAL_COOLDOWN = 3.5;      // 搶奪後多久內不能再被搶
     static constexpr double HOLDER_SPEED = 0.85;       // 持殼時速度倍率
-    static constexpr double SHELL_HEAD_W = 48;         // 頭上的殼畫多大（原圖 62×50 等比縮小）
-    static constexpr double SHELL_HEAD_H = 39;
-    static constexpr double SHELL_HEAD_GAP = 2;        // 殼和頭頂的間隔
+    // 沒有抱殼圖（carry_*）或放大招時，殼改畫在胸前（計畫 013 M3）
+    static constexpr double SHELL_HELD_W = 48;         // 胸前的殼畫多大（原圖 62×50 等比縮小）
+    static constexpr double SHELL_HELD_H = 39;
+    static constexpr double SHELL_HELD_Y = 0.42;       // 殼中心在身高的哪裡（從腳底往上算的比例，約腰部）
+    static constexpr float SHELL_BACK_SCALE = 1.7f;   // 背對鏡頭時畫在身體後面的殼放大倍率（殼邊才露得出來）
 
     // ---- 開場倒數與勝利橫幅 ----
     static constexpr double COUNTDOWN_SECONDS = 3;     // 「3、2、1」
@@ -110,6 +112,17 @@ struct CrownConfig {
     static constexpr double DOG_FEET_W = 70;             // 狗的腳底框 70×30
     static constexpr double DOG_FEET_H = 30;
     static constexpr int DOG_STUCK_LIMIT = 4;            // 連續卡住 4 次 → 在邊緣重生
+    // 計畫 013 搶蝸牛殼素材與參數（神秘人問號、暈眩漩渦、狗腳印、依距離狗叫）
+    static constexpr const char* MYSTERY_MARK_IMAGE = "assets/images/effects/mystery_mark.png";
+    static constexpr const char* STUN_STAR_IMAGE = "assets/images/effects/stunned_particle.png";
+    static constexpr const char* DOG_FOOTPRINT_IMAGE = "assets/images/effects/dog_footprint.png";
+    static constexpr double FOOTPRINT_SPACING = 28;      // 每走幾 px 留一個腳印
+    static constexpr double FOOTPRINT_SIDE = 7;          // 左右腳交錯偏移
+    static constexpr int FOOTPRINT_MAX = 24;             // 同時最多幾個，超過就丟掉最舊的
+    static constexpr double BARK_MIN_SECONDS = 1.6;      // 每 1.6～2.4 秒叫一聲
+    static constexpr double BARK_MAX_SECONDS = 2.4;
+    static constexpr double BARK_MAX_DIST = 700;         // 超過這個距離就聽不到
+    static constexpr double BARK_MIN_VOLUME = 0.05;      // 太小聲就不播
     static constexpr double CHARACTER_DRAW_HEIGHT = 169; // 四個角色畫成一樣高（原圖 Bob 137、Mystery 155，等比例放大）
     static constexpr double HUD_SEE_HALF_WIDTH = 40;    // 角色身體約 80 px 寬：碰到 HUD 面板就讓面板變半透明
     static constexpr double TOP_HEAD_ROOM = 0;           // 玩家頭頂可以走到地圖上緣（原 60 px 留給 P1／P2 標記，試玩覺得離上緣太遠）

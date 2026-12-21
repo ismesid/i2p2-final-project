@@ -30,7 +30,7 @@ public:
     bool backPressed() const;     // ESC
     bool anyKeyPressed() const;
 
-    // 查詢指定實體按鍵這一幀是否剛按下（例如劇情的 Space）
+    // 直接查某個實體按鍵這一幀是否剛按下（例如劇情的 Space、Demo 模式的 0 鍵；計畫 014）
     bool wasKeyPressed(int keycode) const;
 
     // 滑鼠
@@ -38,6 +38,7 @@ public:
     int mouseY() const;
     bool mouseMoved() const;      // 這一幀滑鼠有移動
     bool mouseClicked() const;    // 這一幀左鍵剛按下
+    bool mouseHeld() const;       // 左鍵按住中（拖曳音量拉桿用）
 
     // 模擬輸入（截圖除錯模式用）
     void injectKey(int keycode, bool down);
@@ -62,5 +63,6 @@ private:
     int mousePosY = -1;
     bool mouseMovedFlag = false;
     bool mouseClickedFlag = false;
+    bool mouseHeldFlag = false;
     bool realInputEnabled = true;
 };

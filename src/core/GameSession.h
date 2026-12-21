@@ -35,6 +35,7 @@ struct GameResult {
     // 結算畫面顯示用的「標籤, 數值」，例如 {"P1 持有秒數", "30.0"}
     std::vector<std::pair<std::string, std::string>> stats;
     std::optional<unsigned> restartSeed; // Keeps a seeded match reproducible from its result screen.
+    bool demoUsed = false;       // 這一場開過 Demo 模式（計畫 014）→ 不寫進排行榜
     std::optional<SupplyResult> supply;
 };
 
@@ -49,5 +50,7 @@ struct GameSession {
     Outcome storyOutcomes[3] = {Outcome::Draw, Outcome::Draw, Outcome::Draw};
     // true = 下一場小遊戲不顯示開場按鍵說明（Restart 用；MiniGame 建構時讀出後立刻清掉）
     bool skipNextControlsGuide = false;
+    // Demo 模式（計畫 014，遊戲中按 0 切換）：存在 session 裡，Restart、換遊戲時仍保持
+    bool demoMode = false;
     GameResult lastResult;
 };

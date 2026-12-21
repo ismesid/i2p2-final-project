@@ -61,10 +61,8 @@ float DialogBox::textRight() const {
 
 void DialogBox::drawBox() const {
     ALLEGRO_COLOR gold = al_map_rgb(226, 184, 108);
+    // 計畫 013：框改成像素風九宮格（UiDraw::panel），原本內側的細線拿掉
     UiDraw::panel(BOX_X, BOX_Y, BOX_W, BOX_H, al_premul_rgba(20, 16, 28, 225), gold);
-    // 內側再畫一圈很淡的細線，讓邊框有層次
-    al_draw_rounded_rectangle(BOX_X + 7, BOX_Y + 7, BOX_X + BOX_W - 7, BOX_Y + BOX_H - 7, 8, 8,
-                              al_premul_rgba(226, 184, 108, 90), 1);
 }
 
 void DialogBox::drawText(ALLEGRO_FONT* nameFont) const {

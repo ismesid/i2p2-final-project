@@ -1,6 +1,5 @@
 #include "games/fighting/PlatformCharacter.h"
 
-#include "core/Game.h"
 #include "core/InputManager.h"
 #include "games/fighting/ProjectileSpawner.h"
 
@@ -34,8 +33,8 @@ void PlatformCharacter::placeAt(const Vec2& spawn) {
     pos = spawn;
     velocity = Vec2(0, 0);
     pushTimer = 0;
-    // Character 預設面向 {0,1}（俯視角的「朝下」），平台遊戲改成左右：面向畫面中央
-    setFacing(Vec2(spawn.x < Game::SCREEN_W / 2.0 ? 1 : -1, 0));
+    // Character 預設面向 {0,1}（俯視角的「朝下」），平台遊戲改成左右：面向世界中央（出生點是世界座標）
+    setFacing(Vec2(spawn.x < WORLD_W / 2.0 ? 1 : -1, 0));
 }
 
 void PlatformCharacter::installSkill(std::unique_ptr<Skill> skill) {
@@ -115,8 +114,13 @@ bool PlatformCharacter::isActing() const {
 }
 
 void PlatformCharacter::rideMovingPlatform() {
-    // 移動平台這一幀已經先移動了（FightingGame 先更新地圖），站在上面的人跟著移動同樣的距離
-    if (onGround && standingOn) pos.x += standingOn->deltaX;
+    // 移動平台這一幀已經先移動了（FightingGame 先更新地圖），站在上面的人跟著移動同樣的距離。
+    // 上下浮動的平台（湖畔小船）一定要在 moveAndCollide() 之前先套用 deltaY：
+    // 平台往上移時，腳底若沒先跟上，「上一幀腳底在平台頂端以上」就不成立，角色會穿過平台掉下去。
+    if (onGround && standingOn) {
+        pos.x += standingOn->deltaX;
+        pos.y += standingOn->deltaY;
+    }
 }
 
 // ───────────────────────── 技能：強制位移與衝刺 ─────────────────────────
@@ -401,6 +405,16 @@ void PlatformCharacter::fireProjectile(const AttackData& data, double speed, Pro
 
 double PlatformCharacter::heavyCooldownRatio() const { return std::max(0.0, heavyCooldown / HEAVY_COOLDOWN); }
 double PlatformCharacter::skillCooldownRatio() const { return mySkill ? mySkill->cooldownRatio() : 0; }
+void PlatformCharacter::refillForDemo() {
+    addEnergy(MAX_ENERGY - energy());
+    heavyCooldown = 0;
+    if (mySkill) mySkill->resetCooldown();
+}
+
+void PlatformCharacter::clearEnergyForDemoEnd() { addEnergy(-energy()); }
+
+double PlatformCharacter::heavyCooldownRemaining() const { return std::max(0.0, heavyCooldown); }
+double PlatformCharacter::skillCooldownRemaining() const { return mySkill ? mySkill->cooldownRemaining() : 0; }
 
 Rect PlatformCharacter::bodyRect() const { return Rect(pos.x - BODY_W / 2, pos.y - BODY_H, BODY_W, BODY_H); }
 

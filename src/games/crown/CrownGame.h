@@ -58,6 +58,7 @@ public:
     // ---- 舍監、音效、光效（M6）----
     CrownPlayer& player(int index);   // index 1 = P1、2 = P2（舍監找最近的玩家用）
     AudioManager& audio();            // 音量由設定／暫停選單控制，這裡只負責播放
+    ResourceManager& resources();     // 技能自己畫圖時用（例：神秘人地上問號）
     enum GlowColor { TELEPORT_GLOW, DASH_GLOW };
     // 在地上放一圈一次性光效；owner 是造成光效的玩家（Bob 隱形時對手那側不畫）
     void addEffectSprite(const Vec2& ground, GlowColor glow, const CrownPlayer* owner);
@@ -68,6 +69,7 @@ protected:
     void updateGame(double dt) override;
     void drawGame() override;
     ControlsSheet controlsSheet() const override;   // 開場按鍵說明（計畫 010）
+    bool supportsDemoMode() const override { return true; }   // 按 0 切換 Demo 模式（計畫 014）
 
 private:
     // 一場遊戲的三個階段

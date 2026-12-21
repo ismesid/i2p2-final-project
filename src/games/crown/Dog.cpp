@@ -4,14 +4,19 @@
 #include "core/ResourceManager.h"
 #include "games/crown/CrownConfig.h"
 #include "games/crown/CrownGame.h"
+#include "games/crown/CrownPlayer.h"
+#include "utils/Random.h"
 
 #include <allegro5/allegro.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 Dog::Dog(CrownGame& game, ResourceManager& resources, int index)
     : WanderingNpc(game, CrownConfig::DOG_SPEED, CrownConfig::DOG_FEET_W, CrownConfig::DOG_FEET_H),
-      run(CrownConfig::DOG_ANIMATION_FPS) {
+      run(CrownConfig::DOG_ANIMATION_FPS),
+      resources(resources) {
     const char* format = (index == 0) ? CrownConfig::DOG1_FRAME_FORMAT : CrownConfig::DOG2_FRAME_FORMAT;
     for (int f = 0; f < CrownConfig::DOG_FRAME_COUNT; ++f) {
         char path[96];
@@ -26,6 +31,7 @@ bool Dog::hasAppeared() const { return appearedOnce; }
 void Dog::appearAt(const Vec2& feet) {
     pos = feet;
     present = true;
+    justAppeared = true;
     appearedOnce = true;
     respawnTimer = 0;
     stuckCount = 0;
@@ -34,6 +40,10 @@ void Dog::appearAt(const Vec2& feet) {
 }
 
 void Dog::update(double dt) {
+    // 腳印在狗消失後也要繼續淡出，所以每幀都更新
+    for (DogFootprint& footprint : footprints) footprint.update(dt);
+    while (!footprints.empty() && footprints.front().isDone()) footprints.pop_front();
+
     if (!present) {
         // 消失中：倒數完在地圖邊緣重生（首次出現前 respawnTimer = 0，由 CrownGame 安排）
         if (respawnTimer > 0) {
@@ -46,6 +56,43 @@ void Dog::update(double dt) {
     WanderingNpc::update(dt);
     if ((pos - before).length() > 0) stuckCount = 0;   // 有走動就不算「連續」卡住
     run.update(dt);
+    if (!justAppeared) updateFootprints(before);
+    justAppeared = false;
+    updateBark(dt);
+}
+
+void Dog::updateFootprints(const Vec2& before) {
+    const Vec2 step = pos - before;
+    const double moved = step.length();
+    if (moved <= 0) return;
+    walkedSinceFootprint += moved;
+    if (walkedSinceFootprint < CrownConfig::FOOTPRINT_SPACING) return;
+    walkedSinceFootprint = 0;
+
+    // 左右腳交錯：往移動方向的垂直方向偏一點
+    const Vec2 dir = step * (1.0 / moved);
+    const Vec2 side(-dir.y, dir.x);
+    leftFoot = !leftFoot;
+    const double offset = leftFoot ? CrownConfig::FOOTPRINT_SIDE : -CrownConfig::FOOTPRINT_SIDE;
+    footprints.emplace_back(pos + side * offset, std::atan2(dir.y, dir.x));
+    if (static_cast<int>(footprints.size()) > CrownConfig::FOOTPRINT_MAX) footprints.pop_front();
+}
+
+void Dog::updateBark(double dt) {
+    // 每 1.6～2.4 秒叫一聲，音量依「離最近玩家的距離」：音量 = (1 − 距離/700)²
+    // 平方讓遠處幾乎聽不到、靠近才明顯變大，玩家可以聽聲辨位
+    barkTimer -= dt;
+    if (barkTimer > 0) return;
+    barkTimer = game.random().real(CrownConfig::BARK_MIN_SECONDS, CrownConfig::BARK_MAX_SECONDS);
+    const double d = std::min((game.player(1).position() - pos).length(), (game.player(2).position() - pos).length());
+    const double closeness = std::max(0.0, 1.0 - d / CrownConfig::BARK_MAX_DIST);
+    const double volume = closeness * closeness;
+    if (volume >= CrownConfig::BARK_MIN_VOLUME) game.audio().playSfx(CrownConfig::SFX_DOG, volume);
+}
+
+void Dog::drawFootprints() const {
+    ALLEGRO_BITMAP* image = resources.bitmap(CrownConfig::DOG_FOOTPRINT_IMAGE);
+    for (const DogFootprint& footprint : footprints) footprint.draw(image);
 }
 
 void Dog::think(double dt) {
@@ -67,7 +114,7 @@ void Dog::onBlocked() {
 void Dog::onTouchPlayer(CrownPlayer& /*player*/) {
     // 碰到玩家：在附近掉一個道具箱，自己消失 5 秒
     game.spawnItemNear(pos);
-    game.audio().playSfx(CrownConfig::SFX_DOG);   // 【新設計】舊作依距離循環的狗叫，簡化成碰到時叫一聲
+    game.audio().playSfx(CrownConfig::SFX_DOG);   // 碰到時照舊叫一聲（最大音量）；平常的叫聲見 updateBark()
     present = false;
     respawnTimer = CrownConfig::DOG_RESPAWN_SECONDS;
 }

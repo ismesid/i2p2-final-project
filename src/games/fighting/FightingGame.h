@@ -35,6 +35,8 @@ protected:
     void updateGame(double dt) override;
     void drawGame() override;
     ControlsSheet controlsSheet() const override;   // 開場按鍵說明（計畫 010）
+    bool supportsDemoMode() const override { return true; }   // 按 0 切換 Demo 模式（計畫 014）
+    void onDemoModeChanged(bool on) override;                 // 關掉 Demo 時兩人能量歸零
 
 private:
     // MapSelect：自由模式進場先選地圖（只畫卡片，角色還沒建立）
@@ -78,6 +80,7 @@ private:
     static int lastMapChoice;   // 自由模式上次選的地圖：選地圖游標預設停在這裡
 
     FightingMap map;
+    FightingMap previews[2];   // 選地圖畫面的兩張預覽（湖畔、頂樓），建構時載入圖片
     int mapIndex = MAP_LAKESIDE;
     int mapCursor = MAP_LAKESIDE;
     FightingHud hud;

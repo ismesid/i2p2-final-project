@@ -22,6 +22,7 @@ public:
     double cooldownRatio() const;          // 0 = 可用，1 = 剛開始冷卻
     double cooldownRemaining() const;
     const std::string& iconPath() const;
+    void resetCooldown();                  // 冷卻立即歸零（Demo 模式每幀呼叫，計畫 014）
 
 protected:
     virtual bool canActivate() const;      // 預設：冷卻好且擁有者沒有暈眩

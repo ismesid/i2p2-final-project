@@ -37,4 +37,6 @@ private:
     Vec2 dashDir;
     double dashTimer = 0;
     double markTimer = 0;
+    static constexpr float MARK_W = 110;   // 地上問號畫出來的寬度
+    double pulseTimer = 0;   // 地上問號的脈動
 };

@@ -222,14 +222,14 @@ void StoryActor::draw(ResourceManager& res, bool dimmed) const {
     else if (dimmed) tint = al_map_rgb_f(0.5f, 0.5f, 0.56f);
     al_draw_tinted_scaled_bitmap(bmp, tint, 0, 0, w, h, left, top, dw, dh, flip ? ALLEGRO_FLIP_HORIZONTAL : 0);
 
-    // 舉著蝸牛殼：殼畫在頭上
-    if (pose == ActorPose::Shell && !isWalking()) {
+    // 抱著蝸牛殼（計畫 013 M3）：有抱殼圖時殼已經在圖裡；沒有就在胸前（腰部高度）補畫，不再畫在頭上
+    if (pose == ActorPose::Shell && !frameShowsShell()) {
         ALLEGRO_BITMAP* shellBmp = res.bitmap("assets/images/objects/snail_shell.png");
         float sw = static_cast<float>(al_get_bitmap_width(shellBmp));
         float sh = static_cast<float>(al_get_bitmap_height(shellBmp));
-        float shellScale = 90.0f / std::max(sw, sh);
-        float bobbing = 4 * static_cast<float>(std::sin(clock * 4));
-        al_draw_scaled_bitmap(shellBmp, 0, 0, sw, sh, posX - sw * shellScale / 2, top - sh * shellScale + 10 + bobbing,
+        float shellScale = 70.0f / std::max(sw, sh);
+        float cy = FEET_Y + offsetY - dh * 0.42f;
+        al_draw_scaled_bitmap(shellBmp, 0, 0, sw, sh, posX + offsetX - sw * shellScale / 2, cy - sh * shellScale / 2,
                               sw * shellScale, sh * shellScale, 0);
     }
 
@@ -346,7 +346,11 @@ ActorPose StoryActor::currentPose() const { return pose; }
 // ═════════════════════════ PlayerActor ═════════════════════════
 
 PlayerActor::PlayerActor(CharacterId id, float homeX)
-    : StoryActor(CharacterInfo::get(id).key(), CharacterInfo::get(id).displayName(), homeX), characterId(id) {}
+    : StoryActor(CharacterInfo::get(id).key(), CharacterInfo::get(id).displayName(), homeX),
+      characterId(id),
+      hasCarryFrames(CharacterInfo::get(id).hasAllFrames("carry")) {}   // 和搶蝸牛殼同一個規則：16 張都在才用
+
+bool PlayerActor::frameShowsShell() const { return hasCarryFrames; }
 
 std::string PlayerActor::blipSound() const { return "assets/audio/sfx/story_blip_" + key() + ".wav"; }
 
@@ -369,14 +373,18 @@ ALLEGRO_BITMAP* PlayerActor::stageFrame(ResourceManager& res, bool& flip) const 
     if (isWalking()) {
         flip = false;
         const char* dir = walkDirection() > 0 ? "right" : "left";
-        return res.bitmap(folder + "walk_" + dir + "_" + std::to_string(walkFrame()) + ".png");
+        // 抱著殼走路：用抱殼走路圖（計畫 013 M3）
+        const char* kind = (currentPose() == ActorPose::Shell && hasCarryFrames) ? "carry_" : "walk_";
+        return res.bitmap(folder + kind + dir + "_" + std::to_string(walkFrame()) + ".png");
     }
     // 站著：用對打的側身影格（原圖面向右；站右邊的人翻轉成面向左）
     flip = !facingRight();
     switch (currentPose()) {
     case ActorPose::Win: return res.bitmap(folder + "fight_ult_2.png");
     case ActorPose::Lose: return res.bitmap(folder + "fight_hit_0.png");
-    case ActorPose::Shell: return res.bitmap(folder + "fight_idle_0.png");
+    // 抱殼站著：抱殼走路圖的第 0 格（面向右，站右邊的人照上面的規則翻轉）；沒有抱殼圖就用對打站姿，殼在 draw() 補畫
+    case ActorPose::Shell:
+        return res.bitmap(folder + (hasCarryFrames ? "carry_right_0.png" : "fight_idle_0.png"));
     default: return res.bitmap(folder + "fight_idle_" + std::to_string(idleFrame()) + ".png");
     }
 }

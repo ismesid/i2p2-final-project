@@ -1,7 +1,11 @@
 #include "core/Game.h"
 
+#include "core/AssetPaths.h"
+
 #include "scenes/SceneFactory.h"
 #include "scenes/TitleScene.h"
+#include "ui/CooldownIcon.h"
+#include "ui/UiDraw.h"
 
 #include <allegro5/allegro_acodec.h>
 #include <allegro5/allegro_font.h>
@@ -26,6 +30,9 @@ Game::~Game() {
     // 先刪場景、停音樂、釋放素材，最後才關閉 Allegro 的視窗與事件
     sceneManager.shutdown();
     audioManager.stopBgm();
+    // UiDraw／CooldownIcon 記住的框圖片即將被釋放，先清掉指標
+    UiDraw::setPanelFrame(nullptr);
+    CooldownIcon::setSlotFrame(nullptr);
     resourceManager.clear();
     if (queue) al_destroy_event_queue(queue);
     if (timer) al_destroy_timer(timer);
@@ -51,6 +58,10 @@ bool Game::init() {
     if (!audioOk) std::fprintf(stderr, "音效初始化失敗，遊戲將靜音執行\n");
 
     setupAssetDirectory();
+    // 存檔路徑 save/ 是相對於專案根目錄，所以要在切換資料夾之後才讀
+    saveManager.load();
+    audioManager.setBgmVolume(saveManager.bgmVolume());
+    audioManager.setSfxVolume(saveManager.sfxVolume());
 
     al_set_new_window_title("King of the House");
     al_set_new_display_flags(options.screenshot ? ALLEGRO_WINDOWED : ALLEGRO_FULLSCREEN_WINDOW);
@@ -77,7 +88,18 @@ bool Game::init() {
         al_register_event_source(queue, al_get_keyboard_event_source());
         al_register_event_source(queue, al_get_mouse_event_source());
     }
+    loadUiFrames();
     return true;
+}
+
+// 像素風面板框、技能格框（計畫 013 M3）：建立視窗後才能載入圖片
+// ResourceManager 找不到檔案會回傳洋紅方塊，所以先確認檔案存在；缺檔就傳 nullptr，退回原本的圓角框
+void Game::loadUiFrames() {
+    auto loadIfExists = [this](const char* path) -> ALLEGRO_BITMAP* {
+        return al_filename_exists(path) ? resourceManager.bitmap(path) : nullptr;
+    };
+    UiDraw::setPanelFrame(loadIfExists(AssetPaths::FRAME_PANEL));
+    CooldownIcon::setSlotFrame(loadIfExists(AssetPaths::FRAME_SLOT));
 }
 
 // 素材路徑基準：找到含有 assets/ 的資料夾並切換過去
@@ -257,6 +279,7 @@ AudioManager& Game::audio() { return audioManager; }
 SceneManager& Game::scenes() { return sceneManager; }
 GameSession& Game::session() { return gameSession; }
 Random& Game::random() { return randomGenerator; }
+SaveManager& Game::save() { return saveManager; }
 
 bool Game::isDebugDraw() const { return options.debugDraw; }
 bool Game::isScreenshotMode() const { return options.screenshot; }

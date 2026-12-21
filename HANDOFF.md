@@ -3,9 +3,46 @@
 > 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
 > 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-最後更新：2026-12-21（session 6：PR #13 合併、計畫 013 撰寫與審查）
+最後更新：2026-12-21（session 8：計畫 013 M3 完成待審查，M4 開始）
 
-## ★★ 計畫 013 Demo 前打磨（2026-12-21 session 6）— **新 session 從這裡開始**
+## ★★★ session 8 進度（2026-12-21 晚）— **新 session 從這裡開始**
+分支 `plan/013-demo-polish`（主 repo 資料夾），授權照舊「一路做完」（記憶 `autonomous-013-loop`）。
+
+### 已完成
+| 里程碑 | commit | 程式審查 |
+|---|---|---|
+| M1 設定、排行榜、結算角色名、BGM 音量 | `36b2748`、`8398593` | 通過 0 🔴 |
+| M2 暈眩、狗腳印＋狗叫、神秘人問號、拿掉頭上 P1/P2（搶殼） | `7e3c7a0`、`3cef215` | 通過 0 🔴 |
+| **M3 美術**（九宮格框、拉桿美術、抱殼、劇情抱殼、結算抱殼＋跳舞、CREDITS） | `a0f4fe3`、**`dcbe9ba`**（已 commit，**還沒 push**） | **審查未完成**（見下） |
+
+- M3 內容（`dcbe9ba`）：`Game::loadUiFrames()` 設 frame_panel/frame_slot；`VolumeSlider` 用 slider_*.png（ART_SCALE 2，缺檔退回程式畫）；`TopDownCharacter` 加 `carry[4]`/`setCarrying()`，放大招或缺圖時胸前畫殼、背對時身後畫 1.7 倍殼讓殼邊露出；`SnailShell` 持有時不畫；`CrownConfig::SHELL_HELD_*`；**★ 新共用介面 `CharacterInfo::hasAllFrames(kind)`**（PR 要標註）；`StoryActor` POSE shell 用 carry 圖（`frameShowsShell()` 虛擬函式）；`ResultScene` 搶殼勝者 carry_left 往左走、對打勝者 `dance_0..3`（縮放用 walk_right_0 高度，缺圖退回翻轉＋彈跳＋擠壓）。
+- 已截圖驗證：所有 UiDraw::panel 呼叫處（Settings、Leaderboard、About、CharacterSelect、ModeSelect、Result、搶殼／第三關／對打暫停選單、ControlsGuide、DialogBox、搶殼技能格）、4 角色 4 方向抱殼＋大招胸前殼、劇情左右兩側抱殼、結算走路→跳舞大小一致、**缺檔退回 4 種都正常**（測完已把檔名改回）。
+- **M3 程式審查**：獨立子代理（Opus）跑到一半撞 5 小時用量上限（20:40 重置），已在 session 8 叫它續跑；**新 session 收不到它的結果 → 重開一個新的獨立審查子代理**：範圍 `git diff 3cef215..dcbe9ba` 的 src/ 與 CREDITS，照 `docs/templates/review_template.md`，結果貼 013 文末 → 有 🔴 就修 → commit＋push。子代理只用 Sonnet／Opus 5.5。
+
+### M4 對打 HUD（剛開始）
+- **已產生、未 commit**：`assets/images/ui/icons/fight_<student|roachy|bob|mystery>_<heavy|skill>.png`（50x50，自帶金框；腳本 `reference/013-art/proc_icons.py`，已目視確認 OK）。
+- 規格：計畫 013 §3.6（血條 hp_frame 左右鏡像＋頭像、延遲紅條 hp_lag、hp_fill 依比例裁切＋tint 漸紅、能量條 energy_frame/fill/full、timer_frame、nameplate、回合點用 snail_shell 縮小、`CooldownIcon` 兩格＋`keyLabel(player, Action2/Action3)`、dimmed＝能量不足、flash＝冷卻剛好（在 `FightingHud::update()` 判斷，上一幀 ratio>0 這一幀 ≤0；重攻擊另要能量夠）、`PlatformCharacter` 加 `heavyCooldownRemaining()`／`skillCooldownRemaining()`、缺檔退回程式畫法）。同時拿掉 `FightingHud::drawHeadLabel`（頭上 P1/P2）。
+- 素材量測（原圖像素）：`hp_frame` 242x40，左端圓形頭像框約 x2–36、y1–38（內部是**不透明深色**，頭像要畫在框上面並限制在圓內，或先畫頭像再蓋框需挖空），長條內部 x41–234、y13–27（深色不透明）；`hp_fill`／`hp_lag` 220x12（可見 x1–218、y1–11）；`energy_frame` 196x19 內部 x7–189 y6–15；`energy_fill/full` 196x11；`timer_frame` 47x31（內部深色）；`nameplate` 94x15。建議 HUD 用 2 倍像素：hp_frame 484x80，左邊 x=20、右邊鏡像 x=776，計時框在中央。
+- 現有程式 `src/games/fighting/FightingHud.cpp`（BAR_W 460、BAR_Y 34、MARGIN 40；HP 從靠中間那側減少）。
+- 完成後：截圖（夕陽、夜景兩張地圖）→ 獨立審查 → 更新 fighting.md §6 → commit＋push。
+
+### M4 之後
+- M6 對打地圖：`WORLD_VIEW_SCALE 0.85`、頂樓 v2 → 湖畔 v2（素材 `gen_roof_*`、`gen_lake_*` 未後處理），fighting.md §5/§7。
+- 最後：Plan.md 決策紀錄（排行榜改「單場勝利時間」、Settings/Leaderboard 改由 A 做、Plan.md:70 分工敘述）、計畫 014 條目、README 截圖、PR（標註 ★ 共用介面：SaveManager、InputManager::mouseHeld、VolumeSlider、PauseMenu、MiniGame、UiDraw、CooldownIcon、DialogBox、**CharacterInfo::hasAllFrames**；告知組員 B：Settings/Leaderboard、supply BGM 音量、暫停選單/ControlsGuide/DialogBox 外觀、StoryActor）。
+- **GPT 額度快沒了 → 不要重生圖**，有問題用後處理修。生成圖在 `reference/013-art/gen_<name>/`。
+
+### 計畫 014 Demo 模式（按 0 切換、無冷卻、招式無限）
+- `docs/plans/014-demo-mode.md`：審查 3 輪，**第 3 輪通過**（0 🔴，🟢 已併入計畫）。
+- **等組員 A 核准才能寫 code**。核准後在 013 分支另開一個 commit `feat: 計畫 014 Demo 模式`。
+
+### 截圖小抄
+- Git Bash：`export PATH="/c/msys64/ucrt64/bin:$PATH"`（沒加會 exit 127）。
+- 新增的 `--set`：crown `stun=1|2`；result `outcome=…`、`game=crown|fighting|dandori`；leaderboard `tab=`。截圖模式不寫存檔。
+- 用 Python 改原始碼要 `newline=''`，不然會變 CRLF（HANDOFF.md 本身是 CRLF）。
+
+---
+
+## ★★ 計畫 013 Demo 前打磨（2026-12-21 session 6）— 計畫背景
 - **計畫檔**：`docs/plans/013-demo-polish.md`。**組員 A 已核准**（2026-12-21，AI 審查 3 輪，不跑第 4 輪）。
 - **授權：一路做完**。不停下等試玩，每個里程碑只簡短回報；自己截圖驗證，並找獨立子代理做程式審查；只有重大設計改變或程式審查 3 輪未過才停下來問。見記憶 `autonomous-013-loop`。
 - **Demo 12/24** → 全部里程碑都做。搶蝸牛殼和對打頭上的 P1／P2 都拿掉。

@@ -120,9 +120,9 @@ void CrownHud::drawStatusIcons(const CrownPlayer& player, float x, bool growRigh
 }
 
 void CrownHud::drawStatusIcon(const char* iconPath, float x, double seconds, bool showSeconds) {
+    // 計畫 013：拿掉外框，只畫圖示和秒數（秒數有描邊，在任何背景上都看得清楚）
     const float s = STATUS_ICON_SIZE;
-    UiDraw::panel(x, STATUS_ICON_Y, s, s, al_premul_rgba(20, 16, 24, 200), al_map_rgb(200, 190, 175));
-    UiDraw::fitImage(resources.bitmap(iconPath), x + s / 2, STATUS_ICON_Y + s / 2, s - 6, s - 6,
+    UiDraw::fitImage(resources.bitmap(iconPath), x + s / 2, STATUS_ICON_Y + s / 2, s - 2, s - 2,
                      al_map_rgb(255, 255, 255));
     if (!showSeconds) return;
     // 剩餘秒數（一位小數）寫在圖示正下方
