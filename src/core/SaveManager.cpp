@@ -40,6 +40,14 @@ std::vector<std::string> split(const std::string& line) {
 }
 
 double clamp01(double v) { return std::clamp(v, 0.0, 1.0); }
+
+// 把文字轉成數字；整段都是合法數字才回傳 true（"abc"、空字串、"1.2x" 都算失敗）
+bool parseNumber(const std::string& text, double& out) {
+    if (text.empty()) return false;
+    char* end = nullptr;
+    out = std::strtod(text.c_str(), &end);
+    return end != text.c_str() && *end == '\0';
+}
 }  // namespace
 
 SaveManager::SaveManager(bool readOnly) : readOnly(readOnly) {}
@@ -56,10 +64,11 @@ void SaveManager::loadSettings() {
         size_t eq = line.find('=');
         if (eq == std::string::npos) continue;
         std::string key = line.substr(0, eq);
-        // atof 遇到壞資料回傳 0，不會丟例外；再夾在 0~1 之間
-        double value = clamp01(std::atof(line.substr(eq + 1).c_str()));
-        if (key == "bgm") bgm = value;
-        if (key == "sfx") sfx = value;
+        // 數字壞掉就跳過這行，保留預設值（不會變成 0% 靜音）；超出範圍就夾在 0~1 之間
+        double value = 0;
+        if (!parseNumber(line.substr(eq + 1), value)) continue;
+        if (key == "bgm") bgm = clamp01(value);
+        if (key == "sfx") sfx = clamp01(value);
     }
 }
 
@@ -74,9 +83,12 @@ void SaveManager::loadLeaderboard() {
         LeaderboardEntry e;
         if (!gameFromKey(parts[0], e.game)) continue;
         if (!CharacterInfo::fromKey(parts[1], e.winner)) continue;
-        e.seconds = std::atof(parts[2].c_str());
-        e.score = std::atoi(parts[3].c_str());
+        double score = 0;
+        if (!parseNumber(parts[2], e.seconds) || !parseNumber(parts[3], score)) continue;
+        e.score = static_cast<int>(score);
         e.date = parts[4];
+        // 不合理的紀錄（用時 ≤ 0 會永遠排第 1）也跳過
+        if (usesScore(e.game) ? e.score < 0 : e.seconds <= 0) continue;
         records.push_back(e);
     }
 }

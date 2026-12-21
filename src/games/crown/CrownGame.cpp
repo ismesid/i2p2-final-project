@@ -141,6 +141,7 @@ void CrownGame::flashHudIcon(const CrownPlayer& player, const char* iconPath) {
 CrownPlayer& CrownGame::player(int index) { return players[index == 1 ? 0 : 1]; }
 
 AudioManager& CrownGame::audio() { return game.audio(); }
+ResourceManager& CrownGame::resources() { return game.resources(); }
 
 void CrownGame::addEffectSprite(const Vec2& ground, GlowColor glow, const CrownPlayer* owner) {
     // 瞬移光是青色、Mystery 衝刺光是紫色
@@ -226,6 +227,9 @@ void CrownGame::applyDebugOption(const std::string& key, const std::string& valu
     } else if (key == "holder") {
         // holder=1|2：開局殼直接給該玩家（同撿起，不啟動搶奪冷卻）
         if (value == "1" || value == "2") snailShell.giveTo(players[value == "1" ? 0 : 1]);
+    } else if (key == "stun") {
+        // stun=1|2：該玩家暈眩 3 秒（截圖驗收暈眩動畫用，計畫 013）
+        if (value == "1" || value == "2") players[value == "1" ? 0 : 1].stun(3);
     } else if (key == "dogdelay") {
         double seconds;
         if ((input >> seconds) && (input >> std::ws).eof() && std::isfinite(seconds) && seconds >= 0) {
@@ -511,6 +515,7 @@ bool CrownGame::isHiddenFrom(int ownerIndex, int viewer) const {
 
 void CrownGame::drawWorld(int viewer) {
     campusMap.drawGround();
+    for (const Dog& dog : dogs) dog.drawFootprints();   // 腳印在地面層：畫在所有角色與地標下面
 
     // 地標已按接地線排好；物件 sortY 在接地線上方（y 較小）就先畫，讓地標蓋住它
     const std::vector<GameObject*> drawOrder = buildDrawOrder(viewer);

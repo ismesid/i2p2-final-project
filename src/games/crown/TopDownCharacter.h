@@ -14,7 +14,8 @@ public:
     static constexpr double FEET_W = 50;      // 腳底碰撞框
     static constexpr double FEET_H = 28;
     static constexpr double BASE_SPEED = 300; // 每秒移動像素
-    static constexpr double STUN_ICON_SIZE = 40;  // 頭上暈眩星星的大小
+    static constexpr float STUN_STAR_SCALE = 2.0f;     // 暈眩漩渦放大倍率（原圖 15×12）
+    static constexpr double STUN_SWAY_DEGREES = 8;     // 暈眩時左右搖晃的角度
 
     TopDownCharacter(int playerIndex, CharacterId id, InputManager& input, ResourceManager& resources,
                      TopDownWorld& world);
@@ -36,7 +37,7 @@ public:
 
 protected:
     void updateControl(double dt) override;
-    // 頭上額外放了東西時，P1／P2 標記要往上移多少；預設 0，CrownPlayer 持殼時覆寫
+    // 頭上額外放了東西時，暈眩漩渦要往上移多少；預設 0，CrownPlayer 持殼時覆寫
     virtual double headDecorationHeight() const { return 0; }
     // 這一幀能不能用鍵盤移動；預設「有開啟輸入且沒有暈眩」，CrownPlayer 會再加上技能造成的鎖定
     virtual bool canMoveByInput() const;
@@ -57,6 +58,8 @@ protected:
     ALLEGRO_BITMAP* currentFrame() const;
 
 private:
+    // 暈眩漩渦：front = false 畫頭後面那半圈、true 畫前面那半圈
+    void drawStunStars(float centerX, float headTop, float spriteW, bool front) const;
     // moveBy() 的一軸：能整步就整步，否則一次 1 px 貼過去；回傳是否走完整步
     bool moveAxis(double amount, bool horizontal);
 
@@ -70,5 +73,5 @@ private:
     double alpha = 1.0;
     double scale = 1.0;   // 見 drawScale()
     double ultPoseTimer = 0;
-    double stunSpin = 0;      // 暈眩星星的晃動
+    double stunSpin = 0;      // 暈眩動畫的計時
 };

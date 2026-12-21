@@ -1,6 +1,9 @@
 #pragma once
 
 #include "entities/Animation.h"
+#include "games/crown/DogFootprint.h"
+
+#include <deque>
 #include "games/crown/WanderingNpc.h"
 
 class ResourceManager;
@@ -14,6 +17,8 @@ public:
 
     void update(double dt) override;   // 消失中：倒數重生；在場上：照基底亂跑 + 動畫
     void draw() override;
+    // 腳印畫在地面層（角色下面），由 CrownGame::drawWorld() 在畫完地面後呼叫
+    void drawFootprints() const;
     bool isPresent() const override;
     void onTouchPlayer(CrownPlayer& player) override;
 
@@ -25,10 +30,18 @@ protected:
     void onBlocked() override;
 
 private:
+    void updateFootprints(double dt, const Vec2& before);
+    void updateBark(double dt);
+
     Animation run;
     bool present = false;
     bool appearedOnce = false;
     double respawnTimer = 0;   // > 0：消失中，倒數到 0 就在邊緣重生
     double turnTimer = 0;      // 倒數到 0 就隨機換方向
     int stuckCount = 0;        // 連續撞牆幾次
+    ResourceManager& resources;
+    std::deque<DogFootprint> footprints;   // deque：新的加在後面、舊的從前面丟掉
+    double walkedSinceFootprint = 0;
+    bool leftFoot = false;                 // 左右腳交錯
+    double barkTimer = 0;
 };

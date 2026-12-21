@@ -95,6 +95,7 @@ void ResultScene::applyDebugOption(const std::string& key, const std::string& va
     } else {
         return;
     }
+    recordRank = -1;   // 截圖除錯改了結果：建構時記的那筆不算（截圖模式本來就不寫檔）
     setupCharacters();
     game.session().lastResult = result;
 }

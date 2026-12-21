@@ -9,7 +9,6 @@
 
 #include <allegro5/allegro_primitives.h>
 
-#include <cmath>
 
 namespace {
 const float PANEL_W = 520;
@@ -118,8 +117,6 @@ void PauseMenu::draw(ResourceManager& resources, const AudioManager& audio) cons
         case RESUME: label = "Resume"; break;
         case RESTART: label = "Restart"; break;
         case CONTROLS: label = "Controls"; break;
-        case BGM: label = "Music Volume"; break;
-        case SFX: label = "Sound Volume"; break;
         default: label = exitText; break;
         }
 

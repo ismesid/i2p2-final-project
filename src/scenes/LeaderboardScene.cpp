@@ -19,7 +19,7 @@ const float PANEL_Y = 40;
 const float PANEL_W = 960;
 const float PANEL_H = 540;
 const float TAB_Y = PANEL_Y + 100;
-const float TAB_W = 280;
+const float TAB_W = 290;
 const float TAB_H = 50;
 const float HEADER_Y = PANEL_Y + 180;
 const float ROW_Y = PANEL_Y + 230;
@@ -28,7 +28,7 @@ const float ROW_H = 52;
 const float COL_RANK = PANEL_X + 110;
 const float COL_NAME = PANEL_X + 190;
 const float COL_VALUE = PANEL_X + 620;
-const float COL_DATE = PANEL_X + 850;
+const float COL_DATE = PANEL_X + 800;
 }  // namespace
 
 LeaderboardScene::LeaderboardScene(Game& game, bool backToLobby)

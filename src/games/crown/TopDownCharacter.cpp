@@ -4,7 +4,6 @@
 #include "core/InputManager.h"
 #include "core/ResourceManager.h"
 #include "games/crown/CrownConfig.h"
-#include "ui/UiDraw.h"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -143,41 +142,53 @@ double TopDownCharacter::headTopY() const {
     return frame ? pos.y - al_get_bitmap_height(frame) * scale : pos.y;
 }
 
+void TopDownCharacter::drawStunStars(float centerX, float headTop, float spriteW, bool front) const {
+    // 3 顆暈眩漩渦沿著頭頂的橢圓繞圈；橢圓後半圈（sin < 0）畫在頭後面並變淡，看起來像繞著頭轉
+    ALLEGRO_BITMAP* star = resources.bitmap(CrownConfig::STUN_STAR_IMAGE);
+    const float starW = al_get_bitmap_width(star) * STUN_STAR_SCALE;
+    const float starH = al_get_bitmap_height(star) * STUN_STAR_SCALE;
+    const float radiusX = spriteW * 0.32f;
+    const float radiusY = 8;
+    const float a = static_cast<float>(alpha);
+    for (int k = 0; k < 3; ++k) {
+        const double theta = stunSpin * 4.5 + k * 2 * ALLEGRO_PI / 3;
+        const bool isFront = std::sin(theta) >= 0;
+        if (isFront != front) continue;
+        const float x = centerX + static_cast<float>(std::cos(theta)) * radiusX;
+        const float y = headTop + 4 + static_cast<float>(std::sin(theta)) * radiusY;
+        const float fade = front ? a : a * 0.45f;
+        al_draw_tinted_scaled_bitmap(star, al_map_rgba_f(fade, fade, fade, fade), 0, 0, al_get_bitmap_width(star),
+                                     al_get_bitmap_height(star), x - starW / 2, y - starH / 2, starW, starH, 0);
+    }
+}
+
 void TopDownCharacter::draw() {
     ALLEGRO_BITMAP* frame = currentFrame();
     if (!frame) return;
 
-    // 圖片底部對齊腳底
     float srcW = al_get_bitmap_width(frame);
     float srcH = al_get_bitmap_height(frame);
     float w = srcW * static_cast<float>(scale);
     float h = srcH * static_cast<float>(scale);
     float a = static_cast<float>(alpha);
-    al_draw_tinted_scaled_bitmap(frame, al_map_rgba_f(a, a, a, a), 0, 0, srcW, srcH, pos.x - w / 2, pos.y - h, w, h, 0);
 
-    // 頭上由下往上依序是：蝸牛殼（持殼時，由 SnailShell 畫）→ 暈眩星星 → P1／P2 標記，三者不重疊
-    const float headTop = pos.y - h;
-    const float shellSpace = static_cast<float>(headDecorationHeight());
-    const float starSize = static_cast<float>(STUN_ICON_SIZE);
-    float stackTop = headTop - shellSpace;   // 目前已經堆到哪個高度
-
-    // 暈眩中：頭頂上方畫暈眩星星並左右晃動
+    // 暈眩動畫（計畫 013）：以腳底為軸左右搖晃 ±8°，再加一點上下晃動
+    float angle = 0;
+    float bob = 0;
     if (isStunned()) {
-        ALLEGRO_BITMAP* dizzy = resources.bitmap(AssetPaths::ICON_DIZZY);
-        float sway = static_cast<float>(std::sin(stunSpin * 8) * 6);
-        UiDraw::fitImage(dizzy, pos.x + sway, stackTop - 2 - starSize / 2, starSize, starSize,
-                         al_map_rgba_f(a, a, a, a));
-        stackTop -= starSize + 2;
+        angle = static_cast<float>(std::sin(stunSpin * 6) * STUN_SWAY_DEGREES * ALLEGRO_PI / 180);
+        bob = static_cast<float>(-std::abs(std::sin(stunSpin * 6)) * 3);
     }
+    // 頭上：持殼時殼在頭頂（由 SnailShell 畫），暈眩漩渦再往上
+    const float headTop = pos.y - h - static_cast<float>(headDecorationHeight());
 
-    // 最上面：P1 / P2 標記
-    ALLEGRO_COLOR color = playerIndex() == 1 ? al_map_rgba_f(0.3f * a, 0.6f * a, 1.0f * a, a)
-                                             : al_map_rgba_f(1.0f * a, 0.3f * a, 0.3f * a, a);
-    float tipY = stackTop - 8;
-    al_draw_filled_triangle(pos.x - 10, tipY - 14, pos.x + 10, tipY - 14, pos.x, tipY, color);
-    ALLEGRO_FONT* font = resources.font(AssetPaths::FONT_CHINESE, 20);
-    UiDraw::outlinedText(font, color, al_map_rgba_f(0, 0, 0, a), pos.x, tipY - 40, ALLEGRO_ALIGN_CENTRE,
-                         playerIndex() == 1 ? "P1" : "P2", 2);
+    if (isStunned()) drawStunStars(static_cast<float>(pos.x), headTop, w, false);   // 後半圈先畫
+    // 圖片底部中心對齊腳底（旋轉的軸心也在腳底）
+    al_draw_tinted_scaled_rotated_bitmap(frame, al_map_rgba_f(a, a, a, a), srcW / 2, srcH, static_cast<float>(pos.x),
+                                         static_cast<float>(pos.y) + bob, static_cast<float>(scale),
+                                         static_cast<float>(scale), angle, 0);
+    if (isStunned()) drawStunStars(static_cast<float>(pos.x), headTop, w, true);
+    // 頭上的 P1／P2 標記已拿掉（組員 A 2026-12-21）：兩位玩家用分割畫面與 HUD 分辨
 }
 
 bool TopDownCharacter::canMoveByInput() const { return inputEnabled && !isStunned(); }
