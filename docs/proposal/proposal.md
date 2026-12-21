@@ -9,21 +9,17 @@
 
 ## 1. 遊戲架構
 
-![遊戲架構](images/architecture.png)
-
-<img src="images/menu.jpg" width="60%">
-
-*主選單*
+<img src="images/architecture.png" width="85%">
 
 ## 2. 角色（4 位，三款遊戲共用）
 
-<img src="images/characters.png" width="80%">
+<img src="images/characters.png" width="55%">
 
 Student 學生（平衡型）、Roachy 蟑螂（控場型）、Bob（射手型）、Mystery 神秘人（突進型）。每位角色在兩款動作遊戲中有各自的技能，見第 3、4 節。
 
 ## 3. 小遊戲一：搶蝸牛殼（俯視角）
 
-<img src="images/crown.jpg" width="75%">
+<img src="images/crown.jpg" width="58%">
 
 *遊戲畫面：左右分割畫面，各自跟隨 P1、P2*
 
@@ -44,7 +40,7 @@ Student 學生（平衡型）、Roachy 蟑螂（控場型）、Bob（射手型�
 
 ## 4. 小遊戲二：蝸牛殼保衛戰（橫向對打）
 
-<img src="images/fighting.jpg" width="75%">
+<img src="images/fighting.jpg" width="58%">
 
 *遊戲畫面：宿舍頂樓*
 
@@ -64,7 +60,7 @@ Student 學生（平衡型）、Roachy 蟑螂（控場型）、Bob（射手型�
 
 ## 5. 小遊戲三：宿舍物資爭奪戰（Dorm Supply Showdown）
 
-<img src="images/supply.jpg" width="75%">
+<img src="images/supply.jpg" width="58%">
 
 *遊戲畫面：左右分割畫面，角落為小地圖*
 
@@ -77,7 +73,7 @@ Student 學生（平衡型）、Roachy 蟑螂（控場型）、Bob（射手型�
 
 ## 6. 系統功能
 
-<img src="images/story.jpg" width="75%">
+<img src="images/story.jpg" width="50%">
 
 *故事模式劇情*
 
@@ -86,10 +82,6 @@ Student 學生（平衡型）、Roachy 蟑螂（控場型）、Bob（射手型�
 - **自由模式**：大廳任選小遊戲，結算後可 Restart。
 - **設定**：音樂、音效音量拉桿，設定會存檔；遊戲中暫停選單也能調整。
 - **本地排行榜**：三款遊戲分頁，各列前 5 名（搶蝸牛殼與對打比獲勝用時，物資爭奪戰比分數）。
-
-<img src="images/leaderboard.jpg" width="55%">
-
-*本地排行榜（畫面為測試紀錄）*
 
 - **其他**：開場按鍵說明、ESC 暫停（繼續／重新開始／按鍵說明／音量／回大廳）、各場景 BGM 與音效、全螢幕。
 - **Demo 模式**：遊戲中按 0 開關，招式沒有冷卻、對打能量全滿，方便展示；開過的場次不記排行榜。
