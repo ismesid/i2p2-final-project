@@ -5,6 +5,12 @@
 
 最後更新：2026-12-21（session 8：計畫 013 M3 完成待審查，M4 開始）
 
+## ★★★★ session 9（2026-12-21 深夜）— **新 session 從這裡開始**
+- 已完成並推上 main：README／proposal 現況版（`96e4342`）、proposal 縮成 5 頁（`6fd73db`）。013／014 已由 PR #15 合併，本地 013 分支已刪。
+- **進行中：計畫 015 排行榜輸入名字**（`docs/plans/015-leaderboard-name.md`）。組員 A 已同意兩個決定（只有進前 5 才問、故事結束後顯示排行榜），授權：**AI 審查通過即開工、一路做完，程式用 Sonnet 子代理寫**。
+- 下一步：讀 015 文末審查紀錄 → 有 🔴 就修計畫並找**新的**獨立子代理重審（3 輪未過問組員 A）→ 通過後開分支 `plan/015-leaderboard-name`，Sonnet 子代理實作（照 §4、§5 截圖自驗）→ 新的獨立子代理程式審查 → 更新 README §5.11/§5.12、Plan.md 計畫清單 → PR（標註 ★ 共用介面 SaveManager／InputManager／GameSession／NameInput，告知組員 B）。
+- README §9 分工敘述（劇情、設定、排行榜實際由 A 做）仍待組員 A 決定。
+
 ## ★★★ session 8 進度（2026-12-21 晚）— **新 session 從這裡開始**
 分支 `plan/013-demo-polish`（主 repo 資料夾），授權照舊「一路做完」（記憶 `autonomous-013-loop`）。
 
