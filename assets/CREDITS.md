@@ -31,6 +31,7 @@
 | `images/story/portrait_*.png` | 本組以 GPT 圖像模型生成（prompt 由 Claude 撰寫並驗收），以吳是悅原圖為參考（原作者同意）；後處理為「一張底圖＋嘴／眼差異貼片」對齊成 3×3 表情表 | 同吳是悅授權 | 故事模式五位角色立繪（計畫 012） |
 | `images/characters/*/carry_*.png`、`dance_*.png` | 本組以 GPT 圖像模型生成（prompt 由 Claude 撰寫並驗收），以吳是悅原作 `walk_*` 圖為基準（原作者同意）；後處理鎖原圖色盤、去背、裁成和 `walk_*` 相同畫布並對齊腳底，蝸牛殼改為藍紫色，Mystery 頭部直接貼回吳是悅原圖 | 同吳是悅授權 | 搶蝸牛殼抱殼走路（4 方向 × 4 格）、對打結算勝方跳舞（4 格）（計畫 013） |
 | `images/ui/frame_panel.png`、`frame_slot.png`、`slider_*.png`、`images/ui/fighting/*.png`、`images/effects/mystery_mark.png` | 本組以 GPT 圖像模型生成（prompt 由 Claude 撰寫並驗收），風格參考本專題紅色按鈕與吳是悅原作 UI；後處理切片、去背、挖空框內部、縮成原生像素尺寸 | 同吳是悅授權 | 像素風面板九宮格框、技能格框、音量拉桿、對打 HUD 血條／能量條／計時框／名牌、神秘人地上問號（計畫 013） |
+| `images/maps/fighting/roof_left.png`、`roof_right.png`、`gondola.png`、`roof_water_tank.png`、`roof_laundry.png`、`roof_ac_rack.png`、`roof_antenna_deck.png`、`deco_ac_unit.png`、`deco_railing.png`、`lake_ground.png`、`lake_pavilion.png`、`lake_dock.png`、`lake_boat.png`、`lake_willow.png`、`deco_reed.png`、`deco_lamp.png`、`deco_rock.png` | 本組以 GPT 圖像模型生成（prompt 由 Claude 撰寫並驗收），風格參考本組對打背景圖 `lakeside_bg.png`／`rooftop_bg.png`；湖畔涼亭另以 Wikimedia Commons 的成功湖涼亭實景照片作**外觀參考**（AI 重新繪製，未直接使用照片，照片出處見計畫 012 的校園場景那一列）；後處理去洋紅背景、切物件、縮成像素格（1 美術像素＝2 世界像素）、水塔與涼亭柱子刪掉可重複的中段、樓身下緣補成漸暗色、右側樓用左側樓水平鏡像 | 本專題使用 | 對打地圖平台與裝飾（宿舍頂樓兩棟樓、吊籃、水塔、晾衣架、冷氣機架、天線台；成功湖畔湖心島、涼亭、木棧板、小船、柳枝、路燈、蘆葦、石頭）（計畫 013 M6）；`tile_*.png` 保留作缺檔時的退回畫法 |
 | `audio/sfx/story_blip_*.wav` | 本組自製（ffmpeg 方波合成，5 種音高） | 自製 | 劇情打字音（計畫 012） |
 | `fonts/cubic_11.ttf` | 俐方體 11 號（Cubic 11） | SIL Open Font License 1.1 | |
 | `fonts/manaspace.ttf` | Manaspace，codeman38 | 免費字型（待確認授權文字） | |

@@ -328,17 +328,22 @@ void FightingHud::drawTimer(ResourceManager& res, double timeLeft, bool overtime
 }
 
 void FightingHud::drawOffscreenArrow(const PlatformCharacter& p) const {
+    // bodyRect 是世界座標，HUD 卻是用螢幕座標畫（不跟著世界縮放，箭頭才不會變小）：
+    // 「出畫面」用世界大小判斷（世界剛好塞滿螢幕），畫之前再把角色位置乘上 WORLD_VIEW_SCALE 換成螢幕座標
     Rect b = p.bodyRect();
-    const float W = Game::SCREEN_W;
-    const float H = Game::SCREEN_H;
-    bool outside = b.right() < 0 || b.x > W || b.bottom() < 0 || b.y > H;
+    bool outside = b.right() < 0 || b.x > WORLD_W || b.bottom() < 0 || b.y > WORLD_H;
     if (!outside) return;
 
+    const float W = Game::SCREEN_W;
+    const float H = Game::SCREEN_H;
+    const float targetX = static_cast<float>(b.center().x * WORLD_VIEW_SCALE);   // 角色在螢幕座標的位置（可能在畫面外）
+    const float targetY = static_cast<float>(b.center().y * WORLD_VIEW_SCALE);
+
     // 箭頭放在畫面邊緣、最靠近角色的位置，尖端指向角色（上緣避開 HUD）
-    float cx = std::clamp(static_cast<float>(b.center().x), 40.0f, W - 40);
-    float cy = std::clamp(static_cast<float>(b.center().y), 160.0f, H - 40);
-    float dx = static_cast<float>(b.center().x) - cx;
-    float dy = static_cast<float>(b.center().y) - cy;
+    float cx = std::clamp(targetX, 40.0f, W - 40);
+    float cy = std::clamp(targetY, 160.0f, H - 40);
+    float dx = targetX - cx;
+    float dy = targetY - cy;
     float len = std::sqrt(dx * dx + dy * dy);
     if (len < 1) return;
     dx /= len;
