@@ -41,6 +41,9 @@ ResultScene::ResultScene(Game& game) : Scene(game), result(game.session().lastRe
 }
 
 void ResultScene::setupCharacters() {
+    if (game.session().mode == GameMode::Story)
+        menu.button(NEXT).setLabel(result.game == GameId::Dandori ? "Continue" : "Next Stage");
+    if (result.supply) return;
     winnerWalk = Animation(8);
     winnerHalfWidth = 0;
     walkTimer = 0;
@@ -80,6 +83,13 @@ void ResultScene::applyDebugOption(const std::string& key, const std::string& va
         if (value == "dandori" || value == "knitting") result.game = GameId::Dandori;
     } else {
         return;
+    }
+    // 僅供 result 截圖入口預覽，正式遊戲直接傳入實際統計。
+    result.supply.reset();
+    if (result.game == GameId::Dandori) {
+        const int p1 = result.outcome == Outcome::P2Win ? 85 : 120;
+        const int p2 = result.outcome == Outcome::P1Win ? 85 : 120;
+        result.supply = SupplyResult{{p1, p2}, {8, 7}, {3, 5}};
     }
     setupCharacters();
     game.session().lastResult = result;
@@ -161,9 +171,40 @@ void ResultScene::drawWinner(CharacterId id, const char* label, ALLEGRO_FONT* fo
                          ALLEGRO_ALIGN_CENTRE, label, TAG_OUTLINE);
 }
 
+void ResultScene::drawSupplyResult(const SupplyResult& stats) {
+    auto& res = game.resources();
+    auto* title = res.font(AssetPaths::FONT_NUMBER, 48);
+    auto* number = res.font(AssetPaths::FONT_NUMBER, 76);
+    auto* label = res.font(AssetPaths::FONT_CHINESE, 28);
+    const auto gold = al_map_rgb(255, 218, 105);
+    const auto white = al_map_rgb(255, 248, 231);
+    const auto ink = al_map_rgb(27, 19, 33);
+    UiDraw::outlinedText(title, gold, ink, 640, 36, ALLEGRO_ALIGN_CENTRE, headline(), 4);
+    for (int i = 0; i < 2; ++i) {
+        const float x = i == 0 ? 360 : 920;
+        const auto team = i == 0 ? al_map_rgb(120, 188, 255) : al_map_rgb(255, 146, 146);
+        const bool won = stats.scores[i] > stats.scores[1 - i];
+        UiDraw::panel(x - 248, 126, 496, 426, al_premul_rgba(24, 20, 36, 235), won ? gold : team);
+        al_draw_text(title, team, x, 148, ALLEGRO_ALIGN_CENTRE, i == 0 ? "P1" : "P2");
+        drawCharacter(i == 0 ? result.p1Char : result.p2Char, nullptr, x - 132, 370, false);
+        al_draw_text(label, white, x + 70, 221, ALLEGRO_ALIGN_CENTRE, "得分");
+        UiDraw::outlinedText(number, won ? gold : white, ink, x + 70, 262,
+                             ALLEGRO_ALIGN_CENTRE, std::to_string(stats.scores[i]), 3);
+        al_draw_text(label, white, x - 176, 410, 0, "搬運件數");
+        al_draw_textf(label, white, x + 176, 410, ALLEGRO_ALIGN_RIGHT, "%d", stats.delivered[i]);
+        al_draw_text(label, white, x - 176, 467, 0, "新增精靈");
+        al_draw_textf(label, white, x + 176, 467, ALLEGRO_ALIGN_RIGHT, "+%d", stats.newWorkers[i]);
+    }
+}
+
 void ResultScene::draw() {
     ResourceManager& res = game.resources();
     UiDraw::coverScreen(res.bitmap(AssetPaths::MENU_BACKGROUND), al_map_rgba_f(0.45f, 0.45f, 0.5f, 1));
+    if (result.supply) {
+        drawSupplyResult(*result.supply);
+        menu.draw(res);
+        return;
+    }
 
     ALLEGRO_FONT* big = res.font(AssetPaths::FONT_NUMBER, 48);
     ALLEGRO_COLOR gold = al_map_rgb(255, 215, 90);

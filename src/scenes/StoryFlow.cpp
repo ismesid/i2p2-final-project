@@ -35,6 +35,8 @@ bool hasWinner(Outcome o) { return o == Outcome::P1Win || o == Outcome::P2Win; }
 void StoryFlow::start(Game& game) {
     GameSession& s = game.session();
     s.mode = GameMode::Story;
+    s.lastResult = GameResult{};
+    s.skipNextControlsGuide = false;
     for (Outcome& o : s.storyOutcomes) o = Outcome::Draw;
     goToStep(game, 0);
 }
@@ -61,14 +63,15 @@ std::vector<std::string> StoryFlow::scenesForStep(int step, const Outcome outcom
         return {hasWinner(outcomes[0]) ? "after1" : "after1_draw"};
     case 4: {
         // 只看第二關：平手 → draw；勝方和第一關一樣 → 守住；否則（含第一關平手）→ 搶走
-        std::string first;
-        if (!hasWinner(outcomes[1])) first = "after2_draw";
-        else if (outcomes[1] == outcomes[0]) first = "after2_defend";
-        else first = "after2_steal";
-        return {first, "after2_common"};
+        if (!hasWinner(outcomes[1])) return {"after2_draw", "after2_common"};
+        const bool defended = outcomes[1] == outcomes[0];
+        return {defended ? "after2_defend" : "after2_steal", "after2_waitlist", "after2_common"};
     }
     case 6:
-        return {hasWinner(outcomes[2]) ? "ending_win" : "ending_draw", "ending_common"};
+        if (!hasWinner(outcomes[2])) return {"ending_draw", "ending_common"};
+        if (hasWinner(outcomes[0]) && outcomes[0] == outcomes[1] && outcomes[2] != outcomes[0])
+            return {"ending_win", "ending_comeback", "ending_common"};
+        return {"ending_win", "ending_common"};
     default:
         return {};
     }
@@ -85,7 +88,7 @@ int StoryFlow::stepFromName(const std::string& name) {
     if (name == "prologue") return 0;
     if (name == "after1") return 2;
     if (name == "after2") return 4;
-    if (name == "ending") return 6;
+    if (name == "ending" || name == "comeback") return 6;
     return -1;
 }
 

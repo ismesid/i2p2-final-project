@@ -24,11 +24,25 @@ std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game&
     if (name == "mode") return std::make_unique<ModeSelectScene>(game);
     if (name == "lobby") return std::make_unique<LobbyScene>(game);
     if (name == "charselect") return std::make_unique<CharacterSelectScene>(game);
-    if (name == "story") {
+    // D11-B 舊截圖名稱也走 012 的劇本與勝負判斷。
+    std::string preview;
+    if (game.isScreenshotMode()) {
+        if (name == "story-prologue") preview = "prologue";
+        if (name == "story-after-crown") preview = "after1";
+        if (name == "story-after-fighting") preview = "after2";
+        if (name == "story-ending") preview = "ending";
+        if (name == "story-comeback") preview = "comeback";
+    }
+    if (name == "story" || !preview.empty()) {
         // 劇情（計畫 012）：預設播序章，可用 --set scene=／outcome1..3=／skipto= 指定
         GameSession& s = game.session();
         s.mode = GameMode::Story;
-        return std::make_unique<StoryScene>(game, StoryFlow::scenesForStep(0, s.storyOutcomes), Outcome::Draw);
+        auto scene = std::make_unique<StoryScene>(game, StoryFlow::scenesForStep(0, s.storyOutcomes), Outcome::Draw);
+        if (!preview.empty()) {
+            scene->applyDebugOption("scene", preview);
+            scene->applyDebugOption("outcome", "p1win");
+        }
+        return scene;
     }
     if (name == "crown") return createMiniGame(GameId::Crown, game);
     if (name == "fighting") return createMiniGame(GameId::Fighting, game);

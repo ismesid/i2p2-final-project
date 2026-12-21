@@ -93,9 +93,25 @@ void SupplyCarryItem::applyPosition(const Vec2& position, bool trackMovement) {
 
 bool SupplyCarryItem::movedLastUpdate() const { return moved; }
 
+double SupplyCarryItem::artDiameter() const {
+    using Config = SupplyGameConfig;
+    const bool small = rules.requiredWorkers == Config::SMALL.requiredWorkers;
+    const bool seed = rewardWorkers > 0;
+    const double radius = seed && small ? Config::SMALL_SEED_RADIUS : Config::ITEM_HALF_SIZE;
+    // The original art spans about 19 pixels per 24-pixel cell. Keep that
+    // visible size as the scoring-item baseline after trimming transparent edges.
+    const double visibleFraction = seed ? (small ? 21.0 : 22.0) / 24 : 19.0 / 24;
+    double scale = 1.15;
+    if (rules.requiredWorkers == Config::MEDIUM.requiredWorkers) scale = 1.30;
+    if (rules.requiredWorkers == Config::LARGE.requiredWorkers) scale = 1.45 * 1.10 * 1.5;
+    if (rules.requiredWorkers == Config::GIANT.requiredWorkers) scale = 1.60 * 1.15 * 2.0;
+    return 2 * radius * Config::ITEM_ART_SCALE * visibleFraction * scale;
+}
+
 void SupplyCarryItem::draw() const {
+    const double halfSize = artDiameter() / 2;
     if (rewardWorkers > 0) {
-        const float radius = rules.requiredWorkers == SupplyGameConfig::SMALL.requiredWorkers ? SupplyGameConfig::SMALL_SEED_RADIUS : SupplyGameConfig::ITEM_HALF_SIZE;
+        const float radius = halfSize;
         al_draw_filled_circle(pos.x, pos.y, radius, al_map_rgb(145, 224, 124));
         al_draw_circle(pos.x, pos.y, radius, al_map_rgb(40, 72, 32), SupplyGameConfig::ITEM_OUTLINE_WIDTH);
         return;
@@ -106,7 +122,6 @@ void SupplyCarryItem::draw() const {
     else if (rules.requiredWorkers == SupplyGameConfig::MEDIUM.requiredWorkers) fill = al_map_rgb(180, 220, 235);
     else fill = al_map_rgb(220, 190, 235);
 
-    constexpr double halfSize = SupplyGameConfig::ITEM_HALF_SIZE;
     al_draw_filled_rectangle(static_cast<float>(pos.x - halfSize), static_cast<float>(pos.y - halfSize),
                              static_cast<float>(pos.x + halfSize), static_cast<float>(pos.y + halfSize), fill);
     al_draw_rectangle(static_cast<float>(pos.x - halfSize), static_cast<float>(pos.y - halfSize),

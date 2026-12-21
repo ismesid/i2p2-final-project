@@ -10,17 +10,18 @@
 class InputManager;
 class ResourceManager;
 struct ALLEGRO_BITMAP;
-struct ALLEGRO_FONT;
 
 class SupplyCaptain : public GameObject {
 public:
-    SupplyCaptain(int playerIndex, InputManager& input, ALLEGRO_FONT* labelFont, const Vec2& spawn);
+    SupplyCaptain(int playerIndex, InputManager& input, const Vec2& spawn);
 
     void loadCharacterArt(ResourceManager& resources, CharacterId character);
     void update(double dt) override;
     void draw() override;
 
     Vec2 facingDirection() const;
+    Rect artBounds() const;
+    ALLEGRO_BITMAP* portraitFrame() const;
 
     int availableWorkers() const;
     int storedWorkers() const;
@@ -32,7 +33,8 @@ public:
 private:
     int playerIndex;
     InputManager& input;
-    ALLEGRO_FONT* labelFont;
+    ALLEGRO_BITMAP* currentSprite() const;
+    float artScale = 1.0f;
     Vec2 facing;
     std::array<std::array<ALLEGRO_BITMAP*, 4>, 4> walkFrames{};
     double walkTime = 0;

@@ -20,6 +20,7 @@
 #include <limits>
 #include <sstream>
 #include <string_view>
+#include <utility>
 
 #ifndef SUPPLY_BUILD_COMMIT
 #define SUPPLY_BUILD_COMMIT "unknown"
@@ -32,9 +33,15 @@ namespace {
 // Allow for accumulated error when adding 60 Hz steps to the elapsed clock.
 constexpr double CLOCK_TOLERANCE = 1e-9;
 constexpr float HUD_INSET = 16;
-constexpr float HUD_HEIGHT = 60;
-constexpr double MINIMAP_WIDTH = 168;
-constexpr double MINIMAP_PADDING = 8;
+constexpr float HUD_HEIGHT = 82;
+constexpr float CLOCK_HEIGHT = 38;
+constexpr float FEATURED_TOP = HUD_INSET + CLOCK_HEIGHT + 8;
+constexpr float FEATURED_HEIGHT = 48;
+constexpr float TEAM_PANEL_WIDTH = 282;
+constexpr float FEATURED_PANEL_WIDTH = 126;
+constexpr double MINIMAP_SCALE = 0.8;
+constexpr double MINIMAP_WIDTH = 168 * MINIMAP_SCALE;
+constexpr double MINIMAP_PADDING = 8 * MINIMAP_SCALE;
 ALLEGRO_COLOR minimapTeamColor(int index) {
     return index == 0 ? al_map_rgb(120, 188, 255) : al_map_rgb(255, 146, 146);
 }
@@ -67,27 +74,14 @@ constexpr const char* DELIVERY_SOUND = "assets/audio/sfx/supply_delivery.wav";
 constexpr const char* SEED_SOUND = "assets/audio/sfx/supply_seed.wav";
 constexpr const char* REFRESH_SOUND = "assets/audio/sfx/supply_refresh.wav";
 
-void drawLabel(ALLEGRO_FONT* font, ALLEGRO_COLOR color, float x, float y, int align, const char* text) {
-    al_draw_text(font, al_map_rgb(24, 32, 34), x + 1, y + 2, align, text);
-    al_draw_text(font, color, x, y, align, text);
+ALLEGRO_COLOR hudTeamColor(int player) {
+    return player == 0 ? al_map_rgb(90, 160, 255) : al_map_rgb(255, 95, 95);
 }
 
-void drawSupplyPanel(const Rect& panel, ALLEGRO_COLOR accent) {
-    const auto dark = al_premul_rgba(24, 34, 34, 238);
-    al_draw_filled_rectangle(panel.x + 3, panel.y + 5, panel.right() + 3, panel.bottom() + 5,
-                             al_premul_rgba(12, 18, 21, 140));
-    al_draw_filled_rectangle(panel.x, panel.y, panel.right(), panel.bottom(), dark);
-    al_draw_rectangle(panel.x, panel.y, panel.right(), panel.bottom(), accent, 2);
-    al_draw_filled_rectangle(panel.x, panel.y, panel.x + 7, panel.y + 3, accent);
-    al_draw_filled_rectangle(panel.right() - 7, panel.bottom() - 3, panel.right(), panel.bottom(), accent);
-}
-
-void drawCrown(const Vec2& pos) {
-    const float x = pos.x;
-    const float y = pos.y - 68;
-    const auto dark = al_map_rgb(77, 50, 37);
+void drawCrown(float x, float y) {
     const auto gold = al_map_rgb(255, 211, 73);
-    al_draw_filled_rectangle(x - 13, y + 3, x + 13, y + 14, dark);
+    al_draw_filled_rounded_rectangle(x - 16, y - 4, x + 16, y + 18, 4, 4,
+                                    al_premul_rgba(12, 11, 16, 245));
     al_draw_filled_rectangle(x - 10, y + 7, x + 10, y + 12, gold);
     al_draw_filled_rectangle(x - 10, y + 3, x - 6, y + 8, gold);
     al_draw_filled_rectangle(x - 2, y, x + 2, y + 8, gold);
@@ -95,29 +89,45 @@ void drawCrown(const Vec2& pos) {
     al_draw_filled_rectangle(x - 2, y + 8, x + 2, y + 11, al_map_rgb(172, 106, 57));
 }
 
-void drawSupplyIcon(const SupplyCarryItem& item, ALLEGRO_BITMAP* atlas) {
-    using Config = SupplyGameConfig;
-    static constexpr std::array<std::string_view, 12> atlasOrder{{
-        Config::ERASER.name, Config::KEY.name, Config::HANGER.name, Config::NOODLES.name,
-        Config::MUG.name, Config::HAIR_DRYER.name, Config::TEXTBOOK.name, Config::BACKPACK.name,
-        Config::MATTRESS.name, Config::SUITCASE.name, Config::SMALL_SEED.name, Config::MEDIUM_SEED.name
-    }};
-    const auto entry = std::find(atlasOrder.begin(), atlasOrder.end(), item.name());
-    if (!atlas || entry == atlasOrder.end()) {
-        item.draw();
-        return;
-    }
+// Inclusive alpha bounds in the original 144 × 48 supply atlas.
+const std::array<std::pair<std::string_view, Rect>, 12> SUPPLY_ART{{
+    {SupplyGameConfig::ERASER.name, {4, 5, 17, 16}},
+    {SupplyGameConfig::KEY.name, {27, 3, 19, 19}},
+    {SupplyGameConfig::HANGER.name, {50, 3, 20, 17}},
+    {SupplyGameConfig::NOODLES.name, {75, 4, 19, 16}},
+    {SupplyGameConfig::MUG.name, {100, 5, 20, 15}},
+    {SupplyGameConfig::HAIR_DRYER.name, {122, 6, 20, 15}},
+    {SupplyGameConfig::TEXTBOOK.name, {3, 27, 18, 19}},
+    {SupplyGameConfig::BACKPACK.name, {27, 26, 18, 20}},
+    {SupplyGameConfig::MATTRESS.name, {50, 27, 20, 19}},
+    {SupplyGameConfig::SUITCASE.name, {75, 28, 18, 18}},
+    {SupplyGameConfig::SMALL_SEED.name, {101, 26, 15, 21}},
+    {SupplyGameConfig::MEDIUM_SEED.name, {123, 26, 19, 22}}
+}};
 
-    const int index = static_cast<int>(entry - atlasOrder.begin());
-    constexpr int cellSize = 24;
-    constexpr int columns = 6;
-    const float radius = item.workerReward() > 0 && item.requiredWorkers() == Config::SMALL.requiredWorkers
-        ? Config::SMALL_SEED_RADIUS : Config::ITEM_HALF_SIZE;
-    const auto center = item.position();
-    al_draw_filled_ellipse(center.x, center.y + radius * .78, radius * .86, radius * .27,
-                          al_premul_rgba(13, 23, 19, 145));
-    al_draw_scaled_bitmap(atlas, (index % columns) * cellSize, (index / columns) * cellSize,
-                         cellSize, cellSize, center.x - radius, center.y - radius, 2 * radius, 2 * radius, 0);
+Rect iconSource(std::string_view name) {
+    for (const auto& entry : SUPPLY_ART) {
+        if (entry.first == name) return entry.second;
+    }
+    return {};
+}
+
+Rect iconBounds(const Rect& source, const Vec2& center, double diameter) {
+    const double scale = diameter / std::max(source.w, source.h);
+    const double width = source.w * scale;
+    const double height = source.h * scale;
+    return {center.x - width / 2, center.y - height / 2, width, height};
+}
+
+void drawIcon(ALLEGRO_BITMAP* atlas, const Rect& source, const Rect& bounds) {
+    al_draw_scaled_bitmap(atlas, source.x, source.y, source.w, source.h,
+                          bounds.x, bounds.y, bounds.w, bounds.h, 0);
+}
+Rect itemArtBounds(const SupplyCarryItem& item, ALLEGRO_BITMAP* atlas, const Rect& source) {
+    const Vec2 position = item.position();
+    const double diameter = item.artDiameter();
+    return atlas && source.w > 0 ? iconBounds(source, position, diameter)
+                                : Rect(position.x - diameter / 2, position.y - diameter / 2, diameter, diameter);
 }
 
 const Vec2 BASE_POSITIONS[] = {
@@ -130,10 +140,8 @@ SupplyGame::SupplyGame(Game& game)
     : MiniGame(game, GameId::Dandori),
       world(0, 0, SupplyGameConfig::WORLD_W, SupplyGameConfig::WORLD_H),
       captains{SupplyCaptain(1, game.input(),
-                              game.resources().font(AssetPaths::FONT_NUMBER, 20),
                               Vec2(SupplyGameConfig::P1_SPAWN_X, SupplyGameConfig::P1_SPAWN_Y)),
                SupplyCaptain(2, game.input(),
-                              game.resources().font(AssetPaths::FONT_NUMBER, 20),
                               Vec2(SupplyGameConfig::P2_SPAWN_X, SupplyGameConfig::P2_SPAWN_Y))},
       cameras{SupplyCamera(Rect(0, 0, Game::SCREEN_W / 2.0, Game::SCREEN_H)),
               SupplyCamera(Rect(Game::SCREEN_W / 2.0, 0, Game::SCREEN_W / 2.0, Game::SCREEN_H))} {
@@ -643,12 +651,7 @@ void SupplyGame::finishMatch() {
     result.elapsedSeconds = elapsed;
     result.score = std::max(scores[0], scores[1]);
     result.restartSeed = matchSeed;
-    auto pairText = [](const std::array<int, 2>& values) {
-        return std::to_string(values[0]) + " : " + std::to_string(values[1]);
-    };
-    result.stats = {{"Score", pairText(scores)},
-                    {"Delivered", pairText(deliveredItems)},
-                    {"New workers", pairText(seedWorkersEarned)}};
+    result.supply = SupplyResult{scores, deliveredItems, seedWorkersEarned};
     if (game.isDebugDraw()) writeDebugEvent("match_finished", elapsed, snapshot());
     finish(result);
 }
@@ -719,71 +722,78 @@ void SupplyGame::drawWorld(int viewer) {
     std::snprintf(p1BaseText, sizeof(p1BaseText), "P1 Base  %d", captains[0].storedWorkers());
     std::snprintf(p2BaseText, sizeof(p2BaseText), "P2 Base  %d", captains[1].storedWorkers());
     al_draw_text(font, al_map_rgb(255, 255, 255), SupplyGameConfig::P1_BASE_X,
-                 SupplyGameConfig::P1_BASE_Y - 12, ALLEGRO_ALIGN_CENTRE, p1BaseText);
+                 SupplyGameConfig::P1_BASE_Y - 58, ALLEGRO_ALIGN_CENTRE, p1BaseText);
     al_draw_text(font, al_map_rgb(255, 255, 255), SupplyGameConfig::P2_BASE_X,
-                 SupplyGameConfig::P2_BASE_Y - 12, ALLEGRO_ALIGN_CENTRE, p2BaseText);
+                 SupplyGameConfig::P2_BASE_Y + 40, ALLEGRO_ALIGN_CENTRE, p2BaseText);
 
     ALLEGRO_FONT* itemFont = game.resources().font(AssetPaths::FONT_NUMBER, 16);
+    const int index = viewer - 1;
+    const Rect view = cameras[index].worldView(captains[index].position(), world, SupplyGameConfig::CAMERA_ZOOM);
+    const Rect visibleWorld = view.inflated(10);
     for (const SupplyCarryItem& item : items) {
-        drawSupplyIcon(item, supplyIcons);
-        if (isFeatured(item)) drawCrown(item.position());
         const Vec2 position = item.position();
-        char itemName[64];
-        if (item.workerReward() > 0) {
-            std::snprintf(itemName, sizeof(itemName), "%s +%d", item.name().c_str(), item.workerReward());
+        const Rect source = iconSource(item.name());
+        const Rect bounds = itemArtBounds(item, supplyIcons, source);
+        if (!visibleWorld.overlaps(bounds)) continue;
+        const bool hasArt = supplyIcons && source.w > 0;
+        if (hasArt) {
+            al_draw_filled_ellipse(position.x, bounds.bottom() - 1, bounds.w * .44, std::max(4.0, bounds.h * .06),
+                                  al_premul_rgba(13, 23, 19, 145));
+            drawIcon(supplyIcons, source, bounds);
         } else {
-            std::snprintf(itemName, sizeof(itemName), "%s", item.name().c_str());
-        }
-        const auto nameColor = item.workerReward() > 0 ? al_map_rgb(224, 249, 186) : al_map_rgb(255, 247, 221);
-        UiDraw::outlinedText(itemFont, nameColor, al_map_rgb(24, 32, 34), position.x, position.y - 42,
-                             ALLEGRO_ALIGN_CENTRE, itemName, 1);
-
-        const int p1Assigned = item.assignedWorkers(1);
-        const int p2Assigned = item.assignedWorkers(2);
-        char itemText[64];
-        if (p1Assigned > 0 && p2Assigned > 0) {
-            std::snprintf(itemText, sizeof(itemText), "%d", p1Assigned);
-            drawLabel(font, al_map_rgb(100, 170, 255), item.position().x - 30,
-                         item.position().y + 24, ALLEGRO_ALIGN_RIGHT, itemText);
-            std::snprintf(itemText, sizeof(itemText), ":%d / %d",
-                          p2Assigned, item.requiredWorkers());
-            drawLabel(font, al_map_rgb(255, 100, 100), item.position().x - 22,
-                         item.position().y + 24, 0, itemText);
-        } else if (p1Assigned > 0) {
-            std::snprintf(itemText, sizeof(itemText), "%d / %d",
-                          p1Assigned, item.requiredWorkers());
-            drawLabel(font, al_map_rgb(100, 170, 255), item.position().x,
-                         item.position().y + 24, ALLEGRO_ALIGN_CENTRE, itemText);
-        } else if (p2Assigned > 0) {
-            std::snprintf(itemText, sizeof(itemText), "%d / %d",
-                          p2Assigned, item.requiredWorkers());
-            drawLabel(font, al_map_rgb(255, 100, 100), item.position().x,
-                         item.position().y + 24, ALLEGRO_ALIGN_CENTRE, itemText);
-        } else {
-            std::snprintf(itemText, sizeof(itemText), "0 / %d", item.requiredWorkers());
-            drawLabel(font, al_map_rgb(255, 255, 255), item.position().x,
-                         item.position().y + 24, ALLEGRO_ALIGN_CENTRE, itemText);
+            item.draw();
         }
 
-        if (lockedItemIds[1] == item.id()) {
-            al_draw_rectangle(static_cast<float>(item.position().x - 23),
-                              static_cast<float>(item.position().y - 23),
-                              static_cast<float>(item.position().x + 23),
-                              static_cast<float>(item.position().y + 23),
-                              al_map_rgb(70, 150, 255), 3);
-        }
-        if (lockedItemIds[2] == item.id()) {
-            al_draw_rectangle(static_cast<float>(item.position().x - 28),
-                              static_cast<float>(item.position().y - 28),
-                              static_cast<float>(item.position().x + 28),
-                              static_cast<float>(item.position().y + 28),
-                              al_map_rgb(255, 100, 100), 3);
+        const bool p1Locked = lockedItemIds[1] == item.id();
+        const bool p2Locked = lockedItemIds[2] == item.id();
+        for (int player = 0; player < 2; ++player) {
+            if (!(player == 0 ? p1Locked : p2Locked)) continue;
+            const Rect frame = bounds.inflated(player == 1 && p1Locked ? 8 : 4);
+            al_draw_rectangle(frame.x, frame.y, frame.right(), frame.bottom(), hudTeamColor(player), 2);
         }
     }
 
     captains[viewer == 1 ? 0 : 1].draw();
     captains[viewer == 1 ? 1 : 0].draw();
-    drawAvailableCounts(game.resources().font(AssetPaths::FONT_NUMBER, 16), viewer);
+
+    // 數量與王冠最後畫，隊長經過時仍能看見。預留雙方選取框的空間。
+    const auto outline = al_map_rgb(15, 10, 20);
+    for (const SupplyCarryItem& item : items) {
+        const Vec2 position = item.position();
+        const Rect bounds = itemArtBounds(item, supplyIcons, iconSource(item.name()));
+        if (!visibleWorld.overlaps(bounds.inflated(40))) continue;
+        if (isFeatured(item)) drawCrown(position.x, bounds.y - 31);
+
+        const int p1Assigned = item.assignedWorkers(1);
+        const int p2Assigned = item.assignedWorkers(2);
+        const bool contested = p1Assigned > 0 && p2Assigned > 0;
+        const auto white = al_map_rgb(255, 255, 255);
+        const std::string p1 = std::to_string(p1Assigned);
+        const std::string p2 = std::to_string(p2Assigned);
+        const std::string requirement = " / " + std::to_string(item.requiredWorkers());
+        const std::string text = (contested ? p1 + ":" + p2 : std::to_string(p1Assigned + p2Assigned)) + requirement;
+        const double workersWidth = al_get_text_width(font, text.c_str());
+        const float workersX = position.x - workersWidth / 2;
+        const float workersY = bounds.bottom() + 15;
+        al_draw_filled_rectangle(workersX - 4, workersY - 3, workersX + workersWidth + 4,
+                                 workersY + al_get_font_line_height(font) + 3, al_premul_rgba(19, 26, 32, 210));
+
+        if (contested) {
+            float x = workersX;
+            UiDraw::outlinedText(font, hudTeamColor(0), outline, x, workersY, 0, p1, 1);
+            x += al_get_text_width(font, p1.c_str());
+            UiDraw::outlinedText(font, white, outline, x, workersY, 0, ":", 1);
+            x += al_get_text_width(font, ":");
+            UiDraw::outlinedText(font, hudTeamColor(1), outline, x, workersY, 0, p2, 1);
+            x += al_get_text_width(font, p2.c_str());
+            UiDraw::outlinedText(font, white, outline, x, workersY, 0, requirement, 1);
+        } else {
+            const auto color = p1Assigned > 0 ? hudTeamColor(0) : p2Assigned > 0 ? hudTeamColor(1) : white;
+            UiDraw::outlinedText(font, color, outline, position.x, workersY, ALLEGRO_ALIGN_CENTRE, text, 1);
+        }
+    }
+
+    drawAvailableCounts(itemFont, viewer, view);
 
     if (game.isDebugDraw()) {
         al_draw_rectangle(world.x, world.y, world.right(), world.bottom(),
@@ -799,72 +809,20 @@ void SupplyGame::drawWorld(int viewer) {
     }
 }
 
-void SupplyGame::drawAvailableCounts(ALLEGRO_FONT* font, int viewer) const {
-    int clipX, clipY, clipW, clipH;
-    al_get_clipping_rectangle(&clipX, &clipY, &clipW, &clipH);
-    ALLEGRO_TRANSFORM inverse = *al_get_current_transform();
-    al_invert_transform(&inverse);
-    float left = clipX + 4;
-    float top = clipY;
-    float safeX = left;
-    float safeTop = clipY + HUD_INSET + HUD_HEIGHT + 4;
-    float right = clipX + clipW - 4;
-    float bottom = clipY + clipH - 4;
-    if (game.isDebugDraw()) bottom = std::min(bottom, debugPanelTop(items.size()) - 8);
-    al_transform_coordinates(&inverse, &left, &top);
-    al_transform_coordinates(&inverse, &safeX, &safeTop);
-    al_transform_coordinates(&inverse, &right, &bottom);
-
-    const Rect minimap = minimapBounds(viewer - 1).inflated(4);
-    float mapLeft = minimap.x;
-    float mapTop = minimap.y;
-    float mapRight = minimap.right();
-    float mapBottom = minimap.bottom();
-    al_transform_coordinates(&inverse, &mapLeft, &mapTop);
-    al_transform_coordinates(&inverse, &mapRight, &mapBottom);
-    const Rect mapInWorld(mapLeft, mapTop, mapRight - mapLeft, mapBottom - mapTop);
-    auto avoidMinimap = [&](Rect& badge) {
-        if (badge.overlaps(mapInWorld)) {
-            badge.x = viewer == 1 ? mapInWorld.right() : mapInWorld.x - badge.w;
-        }
-    };
-
-    std::array<std::string, 2> labels;
-    std::array<Rect, 2> badges;
-    std::array<bool, 2> visible{};
+void SupplyGame::drawAvailableCounts(ALLEGRO_FONT* font, int viewer, const Rect& view) const {
     const double height = al_get_font_line_height(font) + 6;
-    if (bottom - height < safeTop) return;
-    const Rect view(left, top, right - left, bottom - top);
-    constexpr double captainRadius = SupplyGameConfig::CAPTAIN_RADIUS;
-    for (std::size_t i = 0; i < captains.size(); ++i) {
-        const Vec2 pos = captains[i].position();
-        if (!view.inflated(captainRadius).contains(pos.x, pos.y)) continue;
-
-        visible[i] = true;
-        labels[i] = std::to_string(captains[i].availableWorkers());
-        const double width = al_get_text_width(font, labels[i].c_str()) + 8;
-        const double above = pos.y - captainRadius - height - 4;
-        const double labelY = above >= safeTop ? above : pos.y + captainRadius + 4;
-        badges[i] = Rect(std::clamp(pos.x - width / 2, static_cast<double>(left), right - width),
-                         std::clamp(labelY, static_cast<double>(safeTop), bottom - height), width, height);
-        avoidMinimap(badges[i]);
-    }
-
     const int own = viewer - 1;
-    const int other = 1 - own;
-    if (visible[own] && visible[other] && badges[other].overlaps(badges[own])) {
-        const double above = badges[own].y - height - 4;
-        badges[other].y = above >= safeTop ? above : badges[own].bottom() + 4;
-        avoidMinimap(badges[other]);
-    }
+    for (int i : {1 - own, own}) {
+        const SupplyCaptain& captain = captains[i];
+        const std::string label = std::to_string(captain.availableWorkers());
+        const double width = al_get_text_width(font, label.c_str()) + 8;
+        const double center = captain.position().x;
+        const double headY = captain.position().y - SupplyGameConfig::CAPTAIN_ART_HEIGHT;
+        const Rect badge(center - width / 2, headY - height - 5, width, height);
+        if (!view.overlaps(badge)) continue;
 
-    const ALLEGRO_COLOR teamColors[] = {al_map_rgb(120, 188, 255), al_map_rgb(255, 146, 146)};
-    for (int i : {other, own}) {
-        if (!visible[i]) continue;
-        const Rect& badge = badges[i];
         al_draw_filled_rectangle(badge.x, badge.y, badge.right(), badge.bottom(), al_map_rgb(19, 26, 32));
-        al_draw_text(font, teamColors[i], badge.center().x, badge.y + 3,
-                     ALLEGRO_ALIGN_CENTRE, labels[i].c_str());
+        al_draw_text(font, hudTeamColor(i), center, badge.y + 3, ALLEGRO_ALIGN_CENTRE, label.c_str());
     }
 }
 
@@ -934,45 +892,91 @@ void SupplyGame::drawCarryDebug(ALLEGRO_FONT* font) const {
 }
 
 void SupplyGame::drawHud() const {
-    const ALLEGRO_COLOR white = al_map_rgb(245, 248, 250);
-    const ALLEGRO_COLOR gold = al_map_rgb(255, 215, 90);
-    const ALLEGRO_COLOR teamColors[] = {al_map_rgb(120, 188, 255), al_map_rgb(255, 146, 146)};
-    ALLEGRO_FONT* scoreFont = game.resources().font(AssetPaths::FONT_NUMBER, 24);
-    ALLEGRO_FONT* detailFont = game.resources().font(AssetPaths::FONT_NUMBER, 16);
-    constexpr float teamWidth = 220;
+    const auto white = al_map_rgb(245, 248, 250);
+    const auto gold = al_map_rgb(255, 215, 90);
+    const auto goldBorder = al_map_rgb(230, 190, 120);
+    const auto outline = al_map_rgb(15, 10, 20);
+    const auto background = al_premul_rgba(20, 16, 24, 210);
+    auto& resources = game.resources();
+    auto* nameFont = resources.font(AssetPaths::FONT_CHINESE, 18);
+    auto* scoreFont = resources.font(AssetPaths::FONT_NUMBER, 24);
+    auto* detailFont = resources.font(AssetPaths::FONT_NUMBER, 16);
+    const CharacterId characters[] = {game.session().p1Char, game.session().p2Char};
+    constexpr float portraitSize = 48;
 
     for (int i = 0; i < 2; ++i) {
-        const float x = i == 0 ? HUD_INSET : Game::SCREEN_W - HUD_INSET - teamWidth;
-        const float center = x + teamWidth / 2;
-        drawSupplyPanel(Rect(x, HUD_INSET, teamWidth, HUD_HEIGHT), teamColors[i]);
-        al_draw_textf(scoreFont, teamColors[i], center, 22, ALLEGRO_ALIGN_CENTRE,
-                      "P%d Score %d", i + 1, scores[i]);
-        al_draw_textf(detailFont, white, center, 50, ALLEGRO_ALIGN_CENTRE,
-                      "Ready %d   Base %d", captains[i].availableWorkers(), captains[i].storedWorkers());
-    }
+        const float x = i == 0 ? HUD_INSET : Game::SCREEN_W - HUD_INSET - TEAM_PANEL_WIDTH;
+        const auto color = hudTeamColor(i);
+        UiDraw::panel(x, HUD_INSET, TEAM_PANEL_WIDTH, HUD_HEIGHT, background, color);
 
-    const float center = Game::SCREEN_W / 2.0f;
-    const int left = secondsLeft(SupplyGameConfig::MATCH_END_TIME, elapsed);
-    const bool finalSeconds = left <= SupplyGameConfig::COUNTDOWN_WARNING_SECONDS;
-    const ALLEGRO_COLOR clockColor = finalSeconds ? al_map_rgb(255, 154, 99) : white;
-    constexpr float clockWidth = 350;
-    drawSupplyPanel(Rect(center - clockWidth / 2, HUD_INSET, clockWidth, HUD_HEIGHT), clockColor);
-    al_draw_textf(scoreFont, clockColor, center, 21, ALLEGRO_ALIGN_CENTRE,
-                  "%02d:%02d", left / 60, left % 60);
-
-    if (elapsed < SupplyGameConfig::SECOND_REFRESH_TIME) {
-        const int next = secondsLeft(nextBoundary(elapsed), elapsed);
-        if (featuredName.empty()) {
-            al_draw_textf(detailFont, gold, center, 50, ALLEGRO_ALIGN_CENTRE,
-                          "Refresh %d:%02d", next / 60, next % 60);
-        } else {
-            al_draw_textf(detailFont, gold, center, 50, ALLEGRO_ALIGN_CENTRE,
-                          "%s x2 | Refresh %d:%02d", featuredName.c_str(), next / 60, next % 60);
+        if (auto* portrait = captains[i].portraitFrame()) {
+            const float w = al_get_bitmap_width(portrait);
+            const float h = al_get_bitmap_height(portrait) / 2.0f;
+            const float scale = portraitSize / std::max(w, h);
+            al_draw_scaled_bitmap(portrait, 0, 0, w, h,
+                                  x + 9 + (portraitSize - w * scale) / 2,
+                                  HUD_INSET + (HUD_HEIGHT - h * scale) / 2, w * scale, h * scale, 0);
         }
-    } else if (!featuredName.empty()) {
-        al_draw_textf(detailFont, gold, center, 50, ALLEGRO_ALIGN_CENTRE,
-                      "%s x2", featuredName.c_str());
+
+        char name[64], score[32], workers[48];
+        const auto& character = CharacterInfo::get(characters[i]);
+        std::snprintf(name, sizeof(name), "P%d %s", i + 1, character.displayName().c_str());
+        std::snprintf(score, sizeof(score), "Score %d", scores[i]);
+        std::snprintf(workers, sizeof(workers), "Ready %d   Base %d",
+                      captains[i].availableWorkers(), captains[i].storedWorkers());
+        const float textX = x + 66;
+        UiDraw::outlinedText(nameFont, color, outline, textX, HUD_INSET + 4, 0, name);
+        UiDraw::outlinedText(scoreFont, white, outline, textX, HUD_INSET + 27, 0, score);
+        UiDraw::outlinedText(detailFont, white, outline, textX, HUD_INSET + 59, 0, workers);
     }
+
+    constexpr float center = Game::SCREEN_W / 2.0f;
+    constexpr float clockWidth = 112;
+    const int left = secondsLeft(SupplyGameConfig::MATCH_END_TIME, elapsed);
+    char clock[16];
+    std::snprintf(clock, sizeof(clock), "%02d:%02d", left / 60, left % 60);
+    UiDraw::panel(center - clockWidth / 2, HUD_INSET, clockWidth, CLOCK_HEIGHT,
+                  background, goldBorder);
+    const auto clockColor = left <= SupplyGameConfig::COUNTDOWN_WARNING_SECONDS ? al_map_rgb(255, 184, 87) : gold;
+    UiDraw::outlinedText(scoreFont, clockColor, outline, center, HUD_INSET + 6, ALLEGRO_ALIGN_CENTRE, clock);
+
+    if (!featuredName.empty()) {
+        const float middle = FEATURED_TOP + FEATURED_HEIGHT / 2;
+        UiDraw::panel(center - FEATURED_PANEL_WIDTH / 2, FEATURED_TOP, FEATURED_PANEL_WIDTH, FEATURED_HEIGHT,
+                      background, goldBorder);
+        drawCrown(center - 39, middle - 7);
+        const Rect source = iconSource(featuredName);
+        if (supplyIcons && source.w > 0) {
+            drawIcon(supplyIcons, source, iconBounds(source, {center, middle}, 34));
+        } else {
+            const std::string initial = featuredName.substr(0, 1);
+            UiDraw::outlinedText(scoreFont, white, outline, center, middle - 13, ALLEGRO_ALIGN_CENTRE, initial);
+        }
+        const float multiplierX = center + 33;
+        al_draw_line(multiplierX - 5, middle - 5, multiplierX + 5, middle + 5, gold, 2);
+        al_draw_line(multiplierX - 5, middle + 5, multiplierX + 5, middle - 5, gold, 2);
+        UiDraw::outlinedText(scoreFont, gold, outline, multiplierX + 9, middle - 13, 0, "2");
+    }
+}
+
+void SupplyGame::drawSelectedItemHint(const SupplyCarryItem& item, int team) const {
+    constexpr float width = 216;
+    constexpr float height = 56;
+    const float center = (team - 0.5f) * Game::SCREEN_W / 2;
+    const float top = minimapBounds(team - 1).bottom() - height;
+    const auto outline = al_map_rgb(15, 10, 20);
+    const int workers = item.workerReward();
+    const bool seed = workers > 0;
+    const long long points = static_cast<long long>(item.points()) * (isFeatured(item) ? 2 : 1);
+    const std::string reward = seed ? "+" + std::to_string(workers) + (workers == 1 ? " Worker" : " Workers")
+                                    : "+" + std::to_string(points) + " Points";
+    const auto rewardColor = seed ? al_map_rgb(172, 232, 138) : al_map_rgb(255, 215, 90);
+    auto& resources = game.resources();
+    UiDraw::panel(center - width / 2, top, width, height, al_premul_rgba(20, 16, 24, 195), hudTeamColor(team - 1));
+    UiDraw::outlinedText(resources.font(AssetPaths::FONT_NUMBER, 16), al_map_rgb(245, 248, 250), outline,
+                         center, top + 5, ALLEGRO_ALIGN_CENTRE, item.name(), 1);
+    UiDraw::outlinedText(resources.font(AssetPaths::FONT_NUMBER, 22), rewardColor, outline,
+                         center, top + 26, ALLEGRO_ALIGN_CENTRE, reward, 1);
 }
 
 Rect SupplyGame::minimapBounds(int viewer) const {
@@ -993,7 +997,8 @@ int SupplyGame::drawMinimap(int viewer) const {
                     map.y + (position.y - world.y) * scale);
     };
 
-    drawSupplyPanel(panel, minimapTeamColor(viewer));
+    UiDraw::panel(panel.x, panel.y, panel.w, panel.h,
+                  al_premul_rgba(20, 16, 24, 210), minimapTeamColor(viewer));
     if (courtyardArt) {
         al_draw_tinted_scaled_bitmap(courtyardArt, al_map_rgb(104, 126, 117),
                                     0, 0, al_get_bitmap_width(courtyardArt), al_get_bitmap_height(courtyardArt),
@@ -1004,8 +1009,8 @@ int SupplyGame::drawMinimap(int viewer) const {
 
     const Rect visible = cameras[viewer].worldView(captains[viewer].position(), world,
                                                   SupplyGameConfig::CAMERA_ZOOM);
-    const Vec2 viewStart = project({visible.x, visible.y});
-    const Vec2 viewEnd = project({visible.right(), visible.bottom()});
+    const Vec2 viewStart = project({std::max(world.x, visible.x), std::max(world.y, visible.y)});
+    const Vec2 viewEnd = project({std::min(world.right(), visible.right()), std::min(world.bottom(), visible.bottom())});
     al_draw_rectangle(viewStart.x, viewStart.y, viewEnd.x, viewEnd.y,
                       al_map_rgb(167, 190, 170), 1);
 
@@ -1023,23 +1028,24 @@ int SupplyGame::drawMinimap(int viewer) const {
         const ALLEGRO_COLOR fill = item.workerReward() > 0 ? al_map_rgb(172, 232, 138) :
                                    giant ? al_map_rgb(224, 187, 247) : al_map_rgb(240, 232, 200);
         if (item.workerReward() > 0) {
-            al_draw_filled_triangle(marker.x - 3, marker.y, marker.x, marker.y - 3,
-                                   marker.x + 3, marker.y, fill);
-            al_draw_filled_triangle(marker.x - 3, marker.y, marker.x + 3, marker.y,
-                                   marker.x, marker.y + 3, fill);
+            constexpr double radius = 3 * MINIMAP_SCALE;
+            al_draw_filled_triangle(marker.x - radius, marker.y, marker.x, marker.y - radius,
+                                   marker.x + radius, marker.y, fill);
+            al_draw_filled_triangle(marker.x - radius, marker.y, marker.x + radius, marker.y,
+                                   marker.x, marker.y + radius, fill);
         } else {
-            al_draw_filled_circle(marker.x, marker.y, giant ? 3.5 : 2.5, fill);
+            al_draw_filled_circle(marker.x, marker.y, (giant ? 3.5 : 2.5) * MINIMAP_SCALE, fill);
         }
         ++markersDrawn;
         if (isFeatured(item)) {
-            al_draw_circle(marker.x, marker.y, 4.5, al_map_rgb(255, 215, 90), 1.5);
+            al_draw_circle(marker.x, marker.y, 4.5 * MINIMAP_SCALE, al_map_rgb(255, 215, 90), 1.5);
         }
     }
 
     // A larger outline keeps both colors visible when the captains overlap.
     for (int i : {1 - viewer, viewer}) {
         const Vec2 captain = project(captains[i].position());
-        const double radius = i == viewer ? 3.5 : 5;
+        const double radius = (i == viewer ? 3.5 : 5) * MINIMAP_SCALE;
         al_draw_filled_circle(captain.x, captain.y, radius, minimapTeamColor(i));
         al_draw_circle(captain.x, captain.y, radius, al_map_rgb(25, 31, 34), 1);
     }
@@ -1051,10 +1057,10 @@ int SupplyGame::drawMinimap(int viewer) const {
 
         const Vec2 marker = project(item.position());
         const Vec2 direction = (BASE_POSITIONS[owner - 1] - item.position()).normalized();
-        const Vec2 tip = marker + direction * 16;
-        const Vec2 neck = tip - direction * 6;
-        const Vec2 side(-direction.y * 3.5, direction.x * 3.5);
-        const Vec2 start = marker + direction * 6;
+        const Vec2 tip = marker + direction * (16 * MINIMAP_SCALE);
+        const Vec2 neck = tip - direction * (6 * MINIMAP_SCALE);
+        const Vec2 side = Vec2(-direction.y, direction.x) * (3.5 * MINIMAP_SCALE);
+        const Vec2 start = marker + direction * (6 * MINIMAP_SCALE);
         const ALLEGRO_COLOR arrow = minimapTeamColor(owner - 1);
         al_draw_line(start.x, start.y, neck.x, neck.y, arrow, 2);
         al_draw_filled_triangle(tip.x, tip.y, neck.x + side.x, neck.y + side.y,
@@ -1143,7 +1149,7 @@ void SupplyGame::recordDebugFrame(const std::array<int, 2>& markers) {
 }
 
 void SupplyGame::drawGame() {
-    al_clear_to_color(al_map_rgb(20, 24, 28));
+    al_clear_to_color(al_map_rgb(33, 48, 42));
 
     const ALLEGRO_TRANSFORM screenTransform = *al_get_current_transform();
     int clipX, clipY, clipW, clipH;
@@ -1163,6 +1169,10 @@ void SupplyGame::drawGame() {
 
     drawHud();
     const std::array<int, 2> markers{drawMinimap(0), drawMinimap(1)};
+    for (int team = 1; team <= 2; ++team) {
+        if (lockedItemIds[team] == 0) continue;
+        if (const SupplyCarryItem* item = findItem(lockedItemIds[team])) drawSelectedItemHint(*item, team);
+    }
 
     if (game.isDebugDraw()) {
         drawCarryDebug(game.resources().font(AssetPaths::FONT_NUMBER, 16));

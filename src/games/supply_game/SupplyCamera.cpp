@@ -20,8 +20,13 @@ SupplyCamera::SupplyCamera(const Rect& view) : view(view) {}
 Rect SupplyCamera::worldView(const Vec2& target, const Rect& world, double zoom) const {
     const double halfWidth = view.w / (2 * zoom);
     const double halfHeight = view.h / (2 * zoom);
-    const double x = cameraCenter(target.x, world.x, world.w, halfWidth);
-    const double y = cameraCenter(target.y, world.y, world.h, halfHeight);
+    // The enlarged art extends above its feet. Allow the view to pan past
+    // the courtyard border without moving the captain or changing the zoom.
+    constexpr double sidePadding = 64;
+    constexpr double topPadding = 276;
+    constexpr double bottomPadding = 140;
+    const double x = cameraCenter(target.x, world.x - sidePadding, world.w + 2 * sidePadding, halfWidth);
+    const double y = cameraCenter(target.y, world.y - topPadding, world.h + topPadding + bottomPadding, halfHeight);
     return {x - halfWidth, y - halfHeight, 2 * halfWidth, 2 * halfHeight};
 }
 

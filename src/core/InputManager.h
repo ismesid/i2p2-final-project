@@ -30,7 +30,7 @@ public:
     bool backPressed() const;     // ESC
     bool anyKeyPressed() const;
 
-    // 僅除錯用：直接查某個 Allegro 按鍵這一幀是否剛按下
+    // 查詢指定實體按鍵這一幀是否剛按下（例如劇情的 Space）
     bool wasKeyPressed(int keycode) const;
 
     // 滑鼠
