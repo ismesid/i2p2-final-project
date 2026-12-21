@@ -191,6 +191,10 @@ static int parseWorkerCount(const std::string& value) {
 
 void SupplyGame::applyDebugOption(const std::string& key, const std::string& value) {
     if (isPaused()) return;
+    if (key == "demo") {   // 截圖除錯：--set demo=1 直接開啟 Demo 模式（計畫 014）
+        game.session().demoMode = (value == "1");
+        return;
+    }
 
     if (key == "dandoriseed") {
         const int seed = parseWorkerCount(value);
@@ -631,6 +635,16 @@ void SupplyGame::handleCarryInput() {
 }
 
 void SupplyGame::updateGame(double dt) {
+    // Demo 模式：按 1 → P1 直接獲勝、按 2 → P2 直接獲勝（快速展示結算；開過 Demo 的場次不寫排行榜）
+    if (isDemoMode()) {
+        InputManager& in = game.input();
+        if (in.wasKeyPressed(ALLEGRO_KEY_1) || in.wasKeyPressed(ALLEGRO_KEY_PAD_1)) demoWinner = 1;
+        if (in.wasKeyPressed(ALLEGRO_KEY_2) || in.wasKeyPressed(ALLEGRO_KEY_PAD_2)) demoWinner = 2;
+        if (demoWinner != 0) {
+            finishMatch();
+            return;
+        }
+    }
     const int before = secondsLeft(SupplyGameConfig::MATCH_END_TIME, elapsed);
     advanceWorld(dt, true);
     if (elapsed >= SupplyGameConfig::MATCH_END_TIME) return;
@@ -646,6 +660,7 @@ void SupplyGame::finishMatch() {
     result.game = gameId();
     if (scores[0] > scores[1]) result.outcome = Outcome::P1Win;
     else if (scores[1] > scores[0]) result.outcome = Outcome::P2Win;
+    if (demoWinner != 0) result.outcome = (demoWinner == 1) ? Outcome::P1Win : Outcome::P2Win;   // Demo 指定勝方
     result.p1Char = game.session().p1Char;
     result.p2Char = game.session().p2Char;
     result.elapsedSeconds = elapsed;
