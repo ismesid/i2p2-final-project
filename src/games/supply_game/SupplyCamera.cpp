@@ -1,4 +1,4 @@
-#include "games/dandori/DandoriCamera.h"
+#include "games/supply_game/SupplyCamera.h"
 
 #include "utils/Vec2.h"
 
@@ -15,9 +15,9 @@ double cameraCenter(double target, double start, double size, double halfVisible
 
 }
 
-DandoriCamera::DandoriCamera(const Rect& view) : view(view) {}
+SupplyCamera::SupplyCamera(const Rect& view) : view(view) {}
 
-Rect DandoriCamera::worldView(const Vec2& target, const Rect& world, double zoom) const {
+Rect SupplyCamera::worldView(const Vec2& target, const Rect& world, double zoom) const {
     const double halfWidth = view.w / (2 * zoom);
     const double halfHeight = view.h / (2 * zoom);
     const double x = cameraCenter(target.x, world.x, world.w, halfWidth);
@@ -25,7 +25,7 @@ Rect DandoriCamera::worldView(const Vec2& target, const Rect& world, double zoom
     return {x - halfWidth, y - halfHeight, 2 * halfWidth, 2 * halfHeight};
 }
 
-void DandoriCamera::apply(const Vec2& target, const Rect& world, double zoom) const {
+void SupplyCamera::apply(const Vec2& target, const Rect& world, double zoom) const {
     const Rect visible = worldView(target, world, zoom);
 
     ALLEGRO_TRANSFORM transform;

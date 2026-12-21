@@ -2,7 +2,7 @@
 
 #include "core/Game.h"
 #include "games/crown/CrownGame.h"
-#include "games/dandori/DandoriGame.h"
+#include "games/supply_game/SupplyGame.h"
 #include "games/fighting/FightingGame.h"
 #include "scenes/AboutScene.h"
 #include "scenes/CharacterSelectScene.h"
@@ -51,7 +51,7 @@ std::unique_ptr<Scene> SceneFactory::createMiniGame(GameId id, Game& game) {
     game.session().currentGame = id;
     if (id == GameId::Crown) return std::make_unique<CrownGame>(game);
     if (id == GameId::Fighting) return std::make_unique<FightingGame>(game);
-    if (id == GameId::Dandori) return std::make_unique<DandoriGame>(game);
+    if (id == GameId::Dandori) return std::make_unique<SupplyGame>(game);
 
     // 尚未完成的小遊戲：佔位畫面，確認後回大廳
     std::string title = gameName(id);

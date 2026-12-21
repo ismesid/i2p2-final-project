@@ -27,8 +27,10 @@ OPT_FLAGS := -O2
 endif
 ifeq ($(OS),Windows_NT)
 TARGET := $(BUILD_DIR)/game.exe
+BUILD_NULL := NUL
 else
 TARGET := $(BUILD_DIR)/game
+BUILD_NULL := /dev/null
 endif
 
 # Allegro 需要的模組
@@ -48,6 +50,28 @@ DEPS := $(OBJS:.o=.d)
 .PHONY: all run clean
 
 all: $(TARGET)
+
+# Only SupplyGame embeds this provenance. A new stamp forces that object to
+# rebuild when HEAD or dirty status changes, even without source edits.
+GIT_SHORT := $(shell git rev-parse --short HEAD 2>$(BUILD_NULL))
+SUPPLY_BUILD_COMMIT := $(if $(GIT_SHORT),$(GIT_SHORT),unknown)
+SUPPLY_BUILD_DIRTY := $(if $(GIT_SHORT),$(if $(strip $(shell git status --porcelain --untracked-files=normal 2>$(BUILD_NULL))),1,0),0)
+SUPPLY_BUILD_STAMP := $(BUILD_DIR)/.supply-build-$(SUPPLY_BUILD_COMMIT)-$(SUPPLY_BUILD_DIRTY)
+SUPPLY_GAME_OBJECT := $(BUILD_DIR)/obj/games/supply_game/SupplyGame.o
+
+$(SUPPLY_GAME_OBJECT): override CXXFLAGS += -DSUPPLY_BUILD_COMMIT=\"$(SUPPLY_BUILD_COMMIT)\" -DSUPPLY_BUILD_DIRTY=$(SUPPLY_BUILD_DIRTY)
+$(SUPPLY_GAME_OBJECT): $(SUPPLY_BUILD_STAMP)
+
+$(SUPPLY_BUILD_STAMP):
+ifeq ($(OS),Windows_NT)
+	@if not exist "$(subst /,\,$(BUILD_DIR))" mkdir "$(subst /,\,$(BUILD_DIR))"
+	@if exist "$(subst /,\,$(BUILD_DIR))\.supply-build-*" del /q "$(subst /,\,$(BUILD_DIR))\.supply-build-*"
+	@type nul > "$(subst /,\,$@)"
+else
+	@mkdir -p "$(BUILD_DIR)"
+	@rm -f "$(BUILD_DIR)"/.supply-build-*
+	@touch "$@"
+endif
 
 # Rebuild objects from older manual builds that did not generate header dependencies.
 MISSING_DEPS := $(filter-out $(wildcard $(DEPS)),$(DEPS))

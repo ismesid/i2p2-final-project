@@ -32,3 +32,5 @@
 | `audio/sfx/story_blip_*.wav` | 本組自製（ffmpeg 方波合成，5 種音高） | 自製 | 劇情打字音（計畫 012） |
 | `fonts/cubic_11.ttf` | 俐方體 11 號（Cubic 11） | SIL Open Font License 1.1 | |
 | `fonts/manaspace.ttf` | Manaspace，codeman38 | 免費字型（待確認授權文字） | |
+| `images/maps/supply_game/courtyard.png`、`images/objects/supply_game/supplies.png` | 本專題原創程式繪製像素圖 | 自製 | 第三關宿舍庭院與十二種物資圖示 |
+| `audio/bgm/supply_courtyard.wav`、`audio/sfx/supply_*.wav` | 本專題原創合成旋律及音效 | 自製 | 第三關循環背景、派遣、召回、交付、種子及刷新 |

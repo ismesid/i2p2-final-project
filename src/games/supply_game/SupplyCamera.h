@@ -2,9 +2,9 @@
 
 #include "utils/Rect.h"
 
-class DandoriCamera {
+class SupplyCamera {
 public:
-    explicit DandoriCamera(const Rect& view);
+    explicit SupplyCamera(const Rect& view);
     Rect worldView(const Vec2& target, const Rect& world, double zoom) const;
     void apply(const Vec2& target, const Rect& world, double zoom) const;
 

@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | D3-R 至 D8（含 D8-R）已由組員驗收通過。D9-A 至 D9-C 已完成。D9-R 第二輪平衡調整待組員試玩驗收。 |
+| 狀態 | D3-R 至 D8（含 D8-R）已由組員驗收通過。D9-A 至 D9-C 已完成。D9-R 已隨 PR #9 合併。D9-R2 的 17 點、600 淨空及末輪補貨補充通過 macOS 回歸與獨立程式碼審查，待組員實機驗收。 |
 | 負責組員 | 組員 B |
 | 撰寫 AI | Codex／VS Code Copilot |
 | 建立日期 | 2026-12-14 |
@@ -17,7 +17,7 @@
 
 要做：
 
-- 建立 `src/games/dandori/` 專用場景及類別。
+- 第三關實作集中於 `src/games/supply_game/` 專用場景及類別。
 - 重用 `Scene`、`MiniGame`、`SceneManager`、`InputManager`、`ResourceManager`、`AudioManager`、角色素材、左右分割鏡頭概念與結算框架。
 - 實作 2880×2160 世界、雙視口、隊長、物品、兩隊搬運與基地結算。
 - 精靈全面改為數量式管理：隊長 available/stored、物品 assigned[2]，不建立精靈實體或狀態機。
@@ -39,17 +39,17 @@
 
 | 路徑 | 類別／職責 |
 |---|---|
-| `src/games/dandori/DandoriGame.h/.cpp` | 場景主流程、邊界時間、update/draw、結算、暫停繼承 |
-| `src/games/dandori/DandoriConfig.h` | 世界、速度、半徑、物品表、刷新與分數等集中常數 |
-| `src/games/dandori/DandoriCaptain.h/.cpp` | 隊長移動、兩隊基地進入、角色素材與相同能力 |
-| `src/games/dandori/DandoriWorker.h/.cpp` | D2-R 刪除；不再保留個別精靈實體、座標、state、隊形或移動任務 |
-| `src/games/dandori/DandoriCarryItem.h/.cpp` | 保留物品 ID/座標/重量；移除 reserved/attached 站位，改為 assignedWorkers[2]；不做搬運結算前的移動 |
-| `src/games/dandori/DandoriBase.h/.cpp` | 保存 storedWorkers，隊長進入領取區時轉回 availableWorkers（後續 D5/D2-R 視使用介面拆分） |
-| `src/games/dandori/DandoriBase.h/.cpp` | 計分區、領取區、精靈回收與勝方基地等待 |
-| `src/games/dandori/DandoriSpawner.h/.cpp` | 配對生成點、activeItemId、新 ID、刷新與占用偏移 |
-| `src/games/dandori/DandoriSpecial.h/.cpp` | 特選類別、王冠、雙倍分數規則 |
-| `src/games/dandori/DandoriCamera.h/.cpp` | 重用單世界左右鏡頭、限制世界邊界 |
-| `src/games/dandori/DandoriHud.h/.cpp` | 分數、時間、特選、精靈數、小地圖與鎖定提示 |
+| `src/games/supply_game/SupplyGame.h/.cpp` | 場景主流程、邊界時間、update/draw、結算、暫停繼承 |
+| `src/games/supply_game/SupplyGameConfig.h` | 世界、速度、半徑、物品表、刷新與分數等集中常數 |
+| `src/games/supply_game/SupplyCaptain.h/.cpp` | 隊長移動、兩隊基地進入、角色素材與相同能力 |
+| `src/games/supply_game/DandoriWorker.h/.cpp` | D2-R 刪除；不再保留個別精靈實體、座標、state、隊形或移動任務 |
+| `src/games/supply_game/SupplyCarryItem.h/.cpp` | 保留物品 ID/座標/重量；移除 reserved/attached 站位，改為 assignedWorkers[2]；不做搬運結算前的移動 |
+| `src/games/supply_game/DandoriBase.h/.cpp` | 保存 storedWorkers，隊長進入領取區時轉回 availableWorkers（後續 D5/D2-R 視使用介面拆分） |
+| `src/games/supply_game/DandoriBase.h/.cpp` | 計分區、領取區、精靈回收與勝方基地等待 |
+| `src/games/supply_game/SupplySpawner.h/.cpp` | 配對生成點、activeItemId、新 ID、刷新與占用偏移 |
+| `src/games/supply_game/DandoriSpecial.h/.cpp` | 特選類別、王冠、雙倍分數規則 |
+| `src/games/supply_game/SupplyCamera.h/.cpp` | 重用單世界左右鏡頭、限制世界邊界 |
+| `src/games/supply_game/DandoriHud.h/.cpp` | 分數、時間、特選、精靈數、小地圖與鎖定提示 |
 
 預計修改：
 
@@ -83,12 +83,12 @@
 精靈使用：
 
 ```cpp
-struct DandoriCaptainWorkers {
+struct SupplyCaptainWorkers {
     int availableWorkers;
     int storedWorkers;
 };
 
-struct DandoriCarryItem {
+struct SupplyCarryItem {
     std::uint32_t id;
     Vec2 position;
     int weight;
@@ -144,7 +144,7 @@ D5：基地結算、精靈回收與原子清理。
 D6：種子獎勵與領取守恆。
 D7：刷新、特選、固定 seed 與邊界測試。
 D8：完整 180 秒 MVP、精簡 HUD 與結果畫面。
-D9：對稱配置與數值平衡。D9-A 擴圖、D9-B 重排 33 點、D9-C 加入小地圖；D9-R 採 23 點及分級容量和速度。
+D9：對稱配置與數值平衡。D9-A 擴圖、D9-B 重排 33 點、D9-C 加入小地圖；D9-R 採 23 點及分級容量和速度；D9-R2 採中央競爭種子與場次固定抽選，試玩補充採 17 點、600 淨空及末輪限制。
 D10：正式美術、音效、HUD、小地圖。
 D11：故事、自由模式、結算、排行榜整合。
 D12：最終回歸、跨平台、獨立審查與 PR。
@@ -153,23 +153,19 @@ D12：最終回歸、跨平台、獨立審查與 PR。
 
 ## 8. 物品資料與 HUD 驗收基準
 
-D9-R 物品數值表
+D9-R2 物品數值表
 
 | 類型 | 初始點 | W | 單方上限 | 速度係數 | 分數 | 精靈獎勵 |
 |---|---:|---:|---:|---:|---:|---:|
-| Eraser 橡皮擦 | 2 | 1 | 2 | 1.10 | 10 | 0 |
-| Key 鑰匙 | 2 | 1 | 2 | 1.10 | 10 | 0 |
-| Hanger 衣架 | 2 | 1 | 2 | 1.10 | 10 | 0 |
-| Instant Noodles 泡麵 | 2 | 5 | 15 | 1.00 | 30 | 0 |
-| Mug 馬克杯 | 2 | 5 | 15 | 1.00 | 30 | 0 |
-| Hair Dryer 吹風機 | 2 | 5 | 15 | 1.00 | 30 | 0 |
-| Textbook 原文書 | 2 | 10 | 25 | 0.85 | 60 | 0 |
-| Backpack 背包 | 2 | 10 | 25 | 0.85 | 60 | 0 |
-| Mattress／Suitcase 床墊／行李箱 | 1 | 20 | 30 | 0.70 | 150 | 0 |
-| Small Seed 小型種子 | 4 | 1 | 2 | 1.10 | 0 | +2 |
-| Medium Seed 中型種子 | 2 | 5 | 15 | 1.00 | 0 | +5 |
+| 橡皮擦／鑰匙／衣架 | 三選二，各一對 | 1 | 2 | 1.10 | 10 | 0 |
+| 泡麵 | 2 | 5 | 15 | 1.00 | 30 | 0 |
+| 馬克杯／吹風機 | 隨機一對 | 5 | 15 | 1.00 | 30 | 0 |
+| 原文書與背包 | 各 1，位置可互換 | 10 | 25 | 0.85 | 60 | 0 |
+| 床墊／行李箱 | 隨機一件 | 20 | 30 | 0.70 | 150 | 0 |
+| 小型種子 | 4 | 1 | 2 | 1.10 | 0 | +2 |
+| 中型種子 | 2 | 5 | 15 | 1.00 | 0 | +5 |
 
-23 點的[正式座標與對稱配對](../design/dandori.md#d9-r-正式生成座標與物資數值)由 11 組旋轉對稱點與一個中央巨型點構成。
+17 點的[正式座標與對稱配對](../design/dandori.md#d9-r2-正式生成座標與物資數值)由八組旋轉對稱點與一個中央巨型點構成。每場配置在刷新時維持。60 秒補貨包含已交付的小型得分物；120 秒略過該類型，末輪也排除該類型成為特選。
 
 | 設定 | 目前值 |
 |---|---:|
@@ -597,3 +593,90 @@ D2-R 独立只讀程式審查已通過；狀態為等待組員實機驗收。此
 - 兩場開局均為每隊 10 隻，60／120／180 秒兩隊各為 19／23／32 隻。小、中型分別含同級種子。按首次取得有效搬運權計，同兩場小／中／大／巨型開始搬運次數為 30／16／4／0 與 24／10／5／2。seed 0 未移動巨型物資。seed 104 在 82.98 秒出現 20 比 20，84.00 秒開始由 P2 搬運，106.93 秒交付。兩場兩次刷新均回到 23 件，未出現全地圖資源空窗。
 - 各區利用率用交付件數除以該區三輪有供應的名義點數。依序區分中央巨型、距任一基地中心不超過 700 的基地附近、距地圖邊界不超過 500 的外圍，以及其餘內部。seed 0 基地附近／外圍／內部／中央為 12/12、20/30、18/24、0/3，兩側三角形各 25/33。seed 104 為 8/12、14/30、16/24、1/3，兩側三角形各 19/33。此分區只用於統計。
 - 截圖、配置圖、JSON Lines、回放輸入及測試位於 `/tmp/dandori-d9r/`，證據包為 `/tmp/dandori-d9r-evidence.zip`。人工雙人試玩、真實系統視窗縮放及 Windows/MSYS2 驗證待完成。
+### D9-R2 同步 main、十九點物資與中性命名
+
+使用者核准在 D9 內實作本節及後續中央種子補充。正式名稱維持宿舍物資爭奪戰（Dorm Supply Showdown）。
+
+- **D9-R2-A** 核對最新 `origin/main`、組員 A 的合併與 D9-R 行為。從該基準建立 `plan/009-supply-game-d9r2`，保留未提交的工作。只有缺少的第三關功能才選擇性移植，組員 A 的共用檔案從最新 main 延續。先測基準建置及第三關開局。
+- **D9-R2-B** 19 件由 9 組旋轉對稱生成點與中央一個巨型點構成。保留草圖座標與中央種子 (1760, 620)／(1120, 1540)。大型點的第一側 x 計畫由 2300 微調為 2320，使其與中型種子的距離由 389.10 增為 407.19 units，再生成其鏡像。以實際基地驗證。兩組小型種子共用現有種類，一組供開局發展、一組供中央爭奪。
+- 450 units 為生成淨空。名義座標與所有補貨候選點均需讓含描邊的物品本體避開淨空區。維持 80 計分、100 領取、原補貨偏移及延後刷新。
+- 場次 seed 先選巨型類型，再各選一組中型及大型類型。同組用相同類型至場次結束。特選從場次配置的得分類型抽選，三輪不重複，與物品仍否在場無關。維持原 D9-R 速度、容量、獎勵、D8-R 交付與 60／120／180 秒邊界。
+- **D9-R2-C** 內部類別及路徑改為 `SupplyGame`、`SupplyGameConfig`、`SupplyCamera`、`SupplyCaptain`、`SupplyCarryItem`、`SupplySpawner`（`src/games/supply_game/`）。共同場景只改具體類別依賴。外部遊戲 ID、故事路由、`dandori` 截圖場景與除錯鍵保留相容；既有文件路徑及歷史保留。
+- **D9-R2-D** 以多組 seed 檢查配置、特選、容量、速度與守恆，驗證補貨偏移與延後、交付與壞快取。Allegro 視窗完成整場重播、截圖與 JSON，比對中央種子取得、雙方爭奪、巨型資格及開運時間。獨立計畫與程式審查，分開提交平衡與命名。本輪停止於 D9，真人驗收再決定是否評估分輪減量。
+
+附件 §10–13 的回歸、完整 19 點及基地淨空配置圖、指定 Allegro 截圖、JSON、每輪與中央資源統計、正式 009／設計／決策更新及交付清單均適用，舊的 17 件、8 組以 19 件、9 組取代。補貨略過侵入淨空區的不安全偏移，無安全候選點則延後。確認組員 A 的既有變更；Windows 無環境時記為 Not Run；完成後保留本機獨立提交，等待試玩，未獲授權不合併 main、不進入 D10。
+
+獨立計畫審查第 2 輪通過。PR #9 的合併提交 `1c85dd6` 已包含 D9-R。基準三款遊戲 macOS 建置及開局擷取通過，組員 A 的決策表、根目錄整理與 Windows 除錯格式修正沿用。
+
+
+#### D9-R2-C 程式命名對照
+
+| 舊類別 | 新類別 |
+|---|---|
+| `DandoriGame` | `SupplyGame` |
+| `DandoriConfig` | `SupplyGameConfig` |
+| `DandoriCamera` | `SupplyCamera` |
+| `DandoriCaptain` | `SupplyCaptain` |
+| `DandoriCarryItem` | `SupplyCarryItem` |
+| `DandoriSpawner` | `SupplySpawner` |
+
+第三關原開發代稱 Dandori，現行實作集中於 `src/games/supply_game/`。HUD、小地圖及世界狀態仍在 `SupplyGame`。`SceneFactory` 改建立新具體類別，沿用 `GameId::Dandori`、既有故事／大廳進入點、`dandori`／`knitting` CLI 別名、除錯鍵及正式文件路徑。Makefile 維持遞迴來源掃描，無須另改 Windows 或 macOS 設定。
+
+#### D9-R2-D 回歸與對戰驗收
+
+- 新分支 `plan/009-supply-game-d9r2` 以 PR #9 的 `1c85dd6` 為起點。本機 main 快轉。舊分支的 D9-R 已完整合併，未移植舊版共用檔案。原本的未提交工作維持原樣，切換前另存 `/tmp/supply-d9r2/pre-switch-tracked.patch` 與 `pre-switch-untracked.tar`。`Plan.md` 只更新實作目錄。
+- macOS 基準與最終版皆乾淨建置。自動化驗證 128 組 seed、19 件、九組旋轉對稱、不同場次配置、3,939 組指派／速度／位移案例、補貨淨空與延後、特選從配置抽取、兩次刷新、D8-R 失效快取、同幀及連續交付、80／100 半徑、180 秒截止及重開。獨立程式審查通過，另測 150 組 seed 的全部八種選型搭配及兩側 18 個補貨偏移案例。
+- 以 Allegro 視窗實際執行並逐張檢查雙視角、小地圖、基地及外圍種子、中央物資、兩次刷新、結算及返回自由大廳。兩個舊截圖別名及大廳選角入口可進入第三關。故事路由的 C++ 回歸確認會進入 `SupplyGame`。搶蝸牛殼與對打均可建置及開啟。Windows/MSYS2 為 **Not Run**；真人對戰待組員確認。
+
+| 場次 | 60 秒累計交付／刷新前剩餘 | 120 秒累計交付／刷新前剩餘 | 180 秒累計交付／剩餘 | 精靈總數 P1 : P2（60／120／180 秒） | 最終比分 P1 : P2 |
+|---|---:|---:|---:|---|---:|
+| seed 0，各自搬運 | 14／5 | 30／3 | 48／1 | 14 : 14／23 : 23／32 : 32 | 370 : 370 |
+| seed 104，中央爭奪 | 10／9 | 27／2 | 44／2 | 21 : 17／28 : 28／42 : 32 | 420 : 290 |
+
+兩場起始與兩次刷新後皆為 19 件，全場沒有資源空窗。以距任一世界邊界 500 units 為外圍，兩場各完成 36/42、33/42 次外圍生成機會。除錯事件中，雙方同時派遣至同一物品的爭奪段落為 1、2 次，搬運權反轉為 0、2 次。穿越對角線進入對方半場的次數為 0 : 0、2 : 5，統計在對角線兩側留小幅緩衝避免反覆計次。
+
+seed 0 第一組中央種子各由兩隊搬回，均於 22.53 秒交付、26.77 秒領取。seed 104 的兩顆先在 5.92、11.35 秒形成 1 比 1，再由 P1 分別在 22.43、28.21 秒交付，兩顆獎勵於 30.17 秒領取。兩場後續刷新種子的交付／領取時間均保留在 JSON 摘要。
+
+seed 0 兩隊首次達精靈總數 20 為 65.64 秒，首次有 20 隻可派遣為 149.47 秒，巨型物品未開運。seed 104 的 P1／P2 首次總數達 20 為 41.88／87.33 秒，首次有 20 隻可派遣為 41.88／138.45 秒。巨型物品於 48.60 秒首次出現位移，於 71.52 秒由 P1 交付一次。
+
+配置圖、Allegro 截圖、逐事件 JSON、輸入回放及 C++ 測試位於 `/tmp/supply-d9r2/`，證據包為 `/tmp/supply-d9r2-evidence.zip`。
+
+### D9-R2 補充：17 點、600 淨空與末輪資源
+
+依使用者最新試玩決定移除距基地最近的小型得分配對 (950, 190)／(1930, 1970)。保留兩個小型得分配對位置，每場由三種類型無放回抽兩種。兩個對稱大型點各一件原文書與背包，由場次 seed 決定方向。基地附近小種子移至 (769, 568)／(2111, 1592)。兩組小種子及外圍中種子共六件；巨型點仍在中央。
+
+一般最短生成點距離為 407.19、巨型最短 520.86、邊距 150.00，最近生成中心距基地 650.004 units。所有出生候選使用 600 units 基地淨空及物品描邊檢查。60 秒沿用全類型補貨，120 秒保留存活的小型得分物，略過空點及先前延後的小型得分補貨。補貨與特選共用小型得分物判定，切換後才處理準時抵達的交付。
+
+獨立計畫與程式審查通過。macOS 乾淨建置、256 組配置 seed、5,376 組末輪特選歷史、3,921 組搬運數值與位移，以及兩側基地的描邊侵入、可用偏移、延後補貨、120 秒整小型交付 10 分、壞快取、領取、暫停、重開及終場截止均通過。以下指令可從專案根目錄執行公開生成器回歸。
+
+```sh
+g++ -std=c++17 -Isrc $(pkg-config --cflags allegro_primitives-5) \
+    tests/SupplySpawnerTests.cpp src/games/supply_game/SupplySpawner.cpp \
+    src/games/supply_game/SupplyCarryItem.cpp src/utils/Vec2.cpp \
+    $(pkg-config --libs allegro_primitives-5) -o /tmp/supply-spawner-tests
+/tmp/supply-spawner-tests
+```
+
+| Allegro 回放 | 60 秒累計交付／刷新前剩餘 | 120 秒累計交付／刷新前剩餘 | 180 秒累計交付／剩餘 | 最終比分 P1 : P2 |
+|---|---:|---:|---:|---:|
+| seed 0，各自搬運 | 12／5 | 28／1 | 40／1 | 370 : 370 |
+| seed 104，中央爭奪 | 9／8 | 23／3 | 36／0 | 540 : 340 |
+
+兩場於 60 秒補回 17 件、120 秒補回 13 件。另以未交付物品的情境確認 120 秒後可保留 17 件。兩場刷新前都未搬空。seed 104 的最後一件在 179.45 秒交付，終場資源空窗約 0.55 秒。實機畫面、JSON 及回歸資料包為 `/tmp/supply-density-evidence.zip`。Windows/MSYS2 為 **Not Run**，真人試玩待驗收。
+
+### D9-R2 啟動版本查核
+
+使用者已確認 D9 通過。重現差異時，專案的 `build/game` 與 `build/manual/game` 都是相同的舊執行檔，包含舊 `DandoriSpawner`。由大廳正常進入舊版第三關，可見基地附近的 Eraser 與 23 件物品。先前驗證用的獨立建置已使用 `32109a5` 的 `SupplySpawner`。故事、自由模式、直接啟動與重開已共用該生成器，雙小地圖也直接使用場上的物品。
+
+- `make run` 在 macOS 重新編譯並執行 `build/game`。Windows 使用 `mingw32-make run`。VS Code 的「編譯並執行遊戲」會執行同一個目標；F5 會先建置平台對應的除錯執行檔。
+- `--debug-draw` 在第三關顯示編譯時的 Git 短雜湊、dirty 狀態、名義生成點數、存活物品數及淨空半徑。開局及 60／120 秒前後的實際繪圖會在標準錯誤輸出 JSON。以環境變數 `SUPPLY_DIAGNOSTICS_DIR` 指向已存在的資料夾可同時存下對應畫面。
+- 指定 `--debug-draw --input` 時可在正式即時事件迴圈重播鍵盤操作，以相同的主選單、大廳、選角與初始化進入第三關。
+
+### D10 正式美術、音效、HUD、小地圖
+
+使用者核准在 D9 驗收後開始 D10。獨立計畫審查涵蓋美術、音效與啟動版本查核。
+
+1. 為宿舍庭院與全部物資加入原創像素素材，保留世界比例及原物品占用範圍。基地顯示計分圈與領取圈；兩位隊長沿用本場選用角色的四向行走圖，停下時回到該方向的靜止幀。缺少地圖或物資素材時仍可使用原幾何圖形遊玩。
+2. 沿用 HUD 位置及世界資料，更新隊色面板、金色特選王冠和雙小地圖底圖。種子以菱形標示，其他物品標記、鏡頭框及各隊搬運箭頭沿用即時世界資料。
+3. 使用共用音訊管理器播放獨立的庭院 BGM 與成功派遣、召回、得分交付、種子交付和補貨音效。離開場景時停止 BGM；音量沿用既有設定。來源登記於 `assets/CREDITS.md`。
+4. 驗收以 macOS 正式主程式、實機畫面及既有生成、搬運、補貨、結算回歸為準，並確認 Demo 畫面隱藏除錯資料。D10 完成後等待組員試玩，再進入 D11。

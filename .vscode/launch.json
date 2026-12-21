@@ -1,24 +1,36 @@
 {
-    // F5：編譯除錯版並用 gdb 啟動遊戲（可設中斷點、看變數；當掉時會停在出錯的那一行）
     "version": "0.2.0",
     "configurations": [
         {
             "name": "除錯遊戲",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/build/debug/game.exe",
-            "args": [],
+            "program": "${workspaceFolder}/build/debug/game",
+            "args": [
+                "--debug-draw"
+            ],
             "cwd": "${workspaceFolder}",
-            "environment": [
-                { "name": "PATH", "value": "C:\\msys64\\ucrt64\\bin;${env:PATH}" }
-            ],
             "externalConsole": false,
-            "MIMode": "gdb",
-            "miDebuggerPath": "C:\\msys64\\ucrt64\\bin\\gdb.exe",
-            "setupCommands": [
-                { "description": "美化顯示 STL 容器", "text": "-enable-pretty-printing", "ignoreFailures": true }
-            ],
-            "preLaunchTask": "編譯除錯版"
+            "MIMode": "lldb",
+            "preLaunchTask": "編譯除錯版",
+            "windows": {
+                "program": "${workspaceFolder}/build/debug/game.exe",
+                "MIMode": "gdb",
+                "miDebuggerPath": "C:\\msys64\\ucrt64\\bin\\gdb.exe",
+                "environment": [
+                    {
+                        "name": "PATH",
+                        "value": "C:\\msys64\\ucrt64\\bin;${env:PATH}"
+                    }
+                ],
+                "setupCommands": [
+                    {
+                        "description": "美化顯示 STL 容器",
+                        "text": "-enable-pretty-printing",
+                        "ignoreFailures": true
+                    }
+                ]
+            }
         }
     ]
 }
