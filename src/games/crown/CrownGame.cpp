@@ -145,7 +145,9 @@ AudioManager& CrownGame::audio() { return game.audio(); }
 void CrownGame::addEffectSprite(const Vec2& ground, GlowColor glow, const CrownPlayer* owner) {
     // 瞬移光是青色、Mystery 衝刺光是紫色
     const ALLEGRO_COLOR color = (glow == TELEPORT_GLOW) ? al_map_rgb(90, 230, 255) : al_map_rgb(190, 90, 255);
-    effectSprites.push_back(std::make_unique<EffectSprite>(ground, color, owner ? owner->playerIndex() : 0));
+    // 隱形技能期間（不管這一刻是隱形段還是現形段）造成的光效，整段都不讓對手看到，不然隱形就白費了
+    const bool secret = owner && owner->effectRemaining(StatusType::Invisible) > 0;
+    effectSprites.push_back(std::make_unique<EffectSprite>(ground, color, owner ? owner->playerIndex() : 0, secret));
 }
 
 void CrownGame::addSplash(const Vec2& feet, const CrownPlayer& owner) {
@@ -160,7 +162,46 @@ void CrownGame::addSplash(const Vec2& feet, const CrownPlayer& owner) {
     }
 }
 
+// ───────────────────────── 開場按鍵說明（計畫 010）─────────────────────────
+
+namespace {
+// 大招效果：只講按下去會發生什麼，不寫冷卻等規則
+std::string crownUltText(CharacterId id) {
+    switch (id) {
+    case CharacterId::Student: return "放出木牆擋路，撞到的人暈眩";
+    case CharacterId::Roachy: return "把附近的對手吸過來並暈眩";
+    case CharacterId::Bob: return "隱形，期間可瞬移兩次";
+    case CharacterId::Mystery: return "往前衝刺，再按一次瞬間回到原位";
+    }
+    return "";
+}
+
+std::vector<ControlRow> crownRows(CharacterId id) {
+    using Style = ControlRow::Style;
+    return {
+        {Style::Pad, {Action::Up, Action::Left, Action::Down, Action::Right}, "Move", "移動"},
+        {Style::Keys, {Action::Action1}, "Boost", "短時間跑得更快"},
+        {Style::Keys, {Action::Action2}, "Ultimate", crownUltText(id)},
+        {Style::Keys, {Action::Action3}, "Taunt", "頭上冒出嘲諷表情"},
+    };
+}
+}  // namespace
+
+ControlsSheet CrownGame::controlsSheet() const {
+    ControlsSheet sheet;
+    sheet.title = "Snail Scramble";
+    sheet.goal = "搶到蝸牛殼，累積持有 " + std::to_string(static_cast<int>(CrownConfig::WIN_HOLD_SECONDS)) +
+                 " 秒就贏！";
+    sheet.rows[0] = crownRows(game.session().p1Char);
+    sheet.rows[1] = crownRows(game.session().p2Char);
+    return sheet;
+}
+
 void CrownGame::applyDebugOption(const std::string& key, const std::string& value) {
+    if (key == "guide") {
+        if (value == "1") forceControlsGuide();
+        return;
+    }
     std::istringstream input(value);
     if (key == "view") {
         showOverview = (value == "map");
@@ -492,7 +533,8 @@ void CrownGame::drawWorld(int viewer) {
         if (!isHiddenFrom(splash->ownerIndex(), viewer)) splash->draw();
     }
     for (auto& sprite : effectSprites) {
-        if (!isHiddenFrom(sprite->ownerIndex(), viewer)) sprite->draw();
+        const bool secretFromViewer = sprite->isSecret() && viewer != 0 && viewer != sprite->ownerIndex();
+        if (!secretFromViewer && !isHiddenFrom(sprite->ownerIndex(), viewer)) sprite->draw();
     }
     for (auto& text : floatingTexts) {
         if (!isHiddenFrom(text->ownerIndex(), viewer)) text->draw();
@@ -530,10 +572,27 @@ void CrownGame::drawWorld(int viewer) {
     }
 }
 
+bool CrownGame::isUnderHudPanel(int viewer) const {
+    // 角色的世界座標框（頭頂到腳底）→ 用目前鏡頭的 transform 換成螢幕座標，再和面板範圍比較
+    const Rect panel = CrownHud::panelArea(viewer);
+    const ALLEGRO_TRANSFORM* t = al_get_current_transform();
+    for (const CrownPlayer& p : players) {
+        if (isHiddenFrom(p.playerIndex(), viewer)) continue;   // 隱形中的 Bob 對手本來就看不到
+        float left = static_cast<float>(p.position().x - CrownConfig::HUD_SEE_HALF_WIDTH);
+        float top = static_cast<float>(p.headTopY());
+        float right = static_cast<float>(p.position().x + CrownConfig::HUD_SEE_HALF_WIDTH);
+        float bottom = static_cast<float>(p.position().y);
+        al_transform_coordinates(t, &left, &top);
+        al_transform_coordinates(t, &right, &bottom);
+        if (panel.overlaps(Rect(left, top, right - left, bottom - top))) return true;
+    }
+    return false;
+}
+
 void CrownGame::drawHud() {
     // 中間的分隔線
     al_draw_filled_rectangle(VIEW_WIDTH - 2, 0, VIEW_WIDTH + 2, Game::SCREEN_H, al_map_rgb(30, 23, 28));
-    hud.drawPlayerPanels(players, elapsed);
+    hud.drawPlayerPanels(players, elapsed, hudSeeThrough);
     hud.drawClock(elapsed);
 
     if (phase == Phase::Countdown) hud.drawCountdown(countdownTimer);
@@ -560,6 +619,7 @@ void CrownGame::drawGame() {
             const double viewZoom = players[i].hasEffect(StatusType::Blind) ? zoom * CrownConfig::BLIND_ZOOM : zoom;
             cameras[i].apply(target, world, viewZoom);
             drawWorld(players[i].playerIndex());
+            hudSeeThrough[i] = isUnderHudPanel(players[i].playerIndex());
         }
     }
 

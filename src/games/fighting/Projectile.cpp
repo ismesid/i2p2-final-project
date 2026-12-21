@@ -6,6 +6,8 @@
 
 #include <allegro5/allegro_primitives.h>
 
+#include <algorithm>
+
 Projectile::Projectile(Character& owner, const AttackData& attack, const Vec2& center, int direction, double speed,
                        ProjectileType type, const FightingMap& map)
     : shooter(owner), data(attack), dir(direction), speed(speed), look(type), map(map) {
@@ -14,6 +16,13 @@ Projectile::Projectile(Character& owner, const AttackData& attack, const Vec2& c
 
 void Projectile::update(double dt) {
     pos.x += dir * speed * dt;
+    traveled += speed * dt;
+
+    // 飛超過射程 → 消失（每種飛行道具射程不同，見 FightingConfig）
+    if (traveled >= maxRange()) {
+        kill();
+        return;
+    }
 
     // 飛出畫面 → 消失
     if (pos.x < -60 || pos.x > Game::SCREEN_W + 60) {
@@ -26,6 +35,15 @@ void Projectile::update(double dt) {
             kill();
             return;
         }
+    }
+}
+
+double Projectile::maxRange() const {
+    switch (look) {
+    case ProjectileType::Pen: return FightingConfig::PEN_RANGE;
+    case ProjectileType::HeavyArrow: return FightingConfig::ARROW_RANGE;
+    case ProjectileType::Book:
+    default: return FightingConfig::BOOK_RANGE;
     }
 }
 
@@ -44,6 +62,21 @@ void Projectile::draw() {
     ALLEGRO_COLOR outline = al_map_rgb(40, 40, 50);
     ALLEGRO_COLOR team = PlatformCharacter::playerColor(shooter.playerIndex());
     double tipX = (dir > 0) ? b.right() : b.x;   // 筆尖在飛行方向那一端
+
+    // 重筆箭拖尾（計畫 011 U2）：箭身後面兩層漸淡的線（外層深藍、內層淡藍），長度不超過已飛的距離
+    if (look == ProjectileType::HeavyArrow) {
+        double tailX = (dir > 0) ? b.x : b.right();
+        double cy = b.center().y;
+        double len = std::min(traveled, 110.0);
+        const int STEPS = 6;
+        for (int i = 0; i < STEPS; ++i) {
+            double x0 = tailX - dir * len * i / STEPS;
+            double x1 = tailX - dir * len * (i + 1) / STEPS;
+            float a = 0.7f * (1 - static_cast<float>(i) / STEPS);   // 越後面越淡
+            al_draw_line(x0, cy, x1, cy, al_map_rgba_f(0.15f * a, 0.25f * a, 0.55f * a, a), 10);
+            al_draw_line(x0, cy, x1, cy, al_map_rgba_f(0.6f * a, 0.85f * a, a, a), 4);
+        }
+    }
 
     switch (look) {
     case ProjectileType::Pen:
@@ -68,3 +101,6 @@ void Projectile::draw() {
         break;
     }
 }
+
+void Projectile::setPierceGuard(bool pierce) { pierceGuard = pierce; }
+bool Projectile::piercesGuard() const { return pierceGuard; }

@@ -29,7 +29,15 @@ TopDownCharacter::TopDownCharacter(int playerIndex, CharacterId id, InputManager
             ult[d].addFrame(resources.bitmap(info.framePath("ult", DIR_NAMES[d], f)));
         }
     }
+    // 原圖高度不一樣（Bob 137、Mystery 155、Student／Roachy 169）→ 用「正面站立」那張算倍率，
+    // 同一個角色的所有影格都用同一個倍率，動畫才不會忽大忽小
+    ALLEGRO_BITMAP* stand = walk[DIR_DOWN].currentFrame();
+    if (stand && al_get_bitmap_height(stand) > 0) {
+        scale = CrownConfig::CHARACTER_DRAW_HEIGHT / al_get_bitmap_height(stand);
+    }
 }
+
+double TopDownCharacter::drawScale() const { return scale; }
 
 Rect TopDownCharacter::feetRect() const { return feetRectAt(pos); }
 
@@ -132,7 +140,7 @@ ALLEGRO_BITMAP* TopDownCharacter::currentFrame() const {
 
 double TopDownCharacter::headTopY() const {
     ALLEGRO_BITMAP* frame = currentFrame();
-    return frame ? pos.y - al_get_bitmap_height(frame) : pos.y;
+    return frame ? pos.y - al_get_bitmap_height(frame) * scale : pos.y;
 }
 
 void TopDownCharacter::draw() {
@@ -140,10 +148,12 @@ void TopDownCharacter::draw() {
     if (!frame) return;
 
     // 圖片底部對齊腳底
-    float w = al_get_bitmap_width(frame);
-    float h = al_get_bitmap_height(frame);
+    float srcW = al_get_bitmap_width(frame);
+    float srcH = al_get_bitmap_height(frame);
+    float w = srcW * static_cast<float>(scale);
+    float h = srcH * static_cast<float>(scale);
     float a = static_cast<float>(alpha);
-    al_draw_tinted_bitmap(frame, al_map_rgba_f(a, a, a, a), pos.x - w / 2, pos.y - h, 0);
+    al_draw_tinted_scaled_bitmap(frame, al_map_rgba_f(a, a, a, a), 0, 0, srcW, srcH, pos.x - w / 2, pos.y - h, w, h, 0);
 
     // 頭上由下往上依序是：蝸牛殼（持殼時，由 SnailShell 畫）→ 暈眩星星 → P1／P2 標記，三者不重疊
     const float headTop = pos.y - h;

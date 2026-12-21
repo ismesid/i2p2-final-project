@@ -9,14 +9,17 @@
 // 舊作的 teleport.png 其實是「傳送板」圖案，不適合當光效，所以這裡用圖形函式畫光圈。
 class EffectSprite : public GameObject {
 public:
-    EffectSprite(const Vec2& ground, ALLEGRO_COLOR color, int ownerIndex);
+    // secret = true：整段光效都不讓對手看到（Bob 在隱形技能期間瞬移，就算光效還沒消失就輪到現形也一樣）
+    EffectSprite(const Vec2& ground, ALLEGRO_COLOR color, int ownerIndex, bool secret = false);
 
     void update(double dt) override;
     void draw() override;
     int ownerIndex() const;
+    bool isSecret() const;
 
 private:
     ALLEGRO_COLOR color;
     double age = 0;
     int owner;
+    bool secret;
 };

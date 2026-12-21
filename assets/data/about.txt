@@ -1,9 +1,5 @@
 #King of the House
 清大 I2P2 2026 期末專題：雙人同機小遊戲合集（Allegro 5 + C++）
-#製作人員
-Linda：程式框架、場景系統、角色系統
-　負責小遊戲：Snail Scramble、Shell Showdown
-組員（姓名待補）：大廳、設定、排行榜、劇情系統、Winter Knitting
 #美術
 角色、屋頂地圖、介面：吳是悅（King of the House 原作繪者，經同意沿用）
 嘲諷表情：Kenney（kenney.nl，CC0）

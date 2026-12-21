@@ -699,7 +699,7 @@ macOS 視窗擷取 1280 × 720 的第一關與第三關，另以 960 × 540、12
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | D11-B 已實作並通過獨立審查，等待組員實機驗收 |
+| 狀態 | D11-C 已整合 012 並通過獨立複查，等待人工驗收。劇本與站位以文末 D11-C 定案為準。 |
 | 負責組員 | 組員 B |
 | 撰寫 | Codex |
 | 建立日期 | 2026-12-21 |
@@ -869,3 +869,35 @@ macOS 視窗擷取 1280 × 720 的第一關與第三關，另以 960 × 540、12
 - macOS 正式 `make -j8` 建置通過。實際從遊戲封面進選角與序章，擷取逐字、整句、下一句及二行換行，再以 ESC Skip 進第一關。用 `story-after-crown` 核對同角時的 P2 勝方與 P1 敗方，`story-after-fighting` 核對 P1 勝方與 P2 敗方，以及平手第六句接原共通旁白。已檢視 1280 × 720、960 × 540、1280 × 800 的實際窗口畫面。
 - Allegro 載入 Cubic 11 並核對 52 句的 276 個不同字元，全部有字形。視窗測試核對 Space 單次補完、再按換句、長按、滑鼠停在 Skip 時按 Space，以及滑鼠點擊 Skip。實際由第一關 P2 獲勝進轉場，再跑出第二關五回合 0 : 0 平手。進入平手對話及跳過到第三關時，既有結果仍為 Draw，兩位角色資料也正確保留。
 - 獨立程式審查通過。依意見移除重複引入，並記錄採用無黃色外框的立繪以及不同視窗與滑鼠驗證。指令、截圖及測試紀錄封裝在 `/tmp/supply-d11b-evidence.zip`。Windows/MSYS2 與使用者真人驗收待執行。留存 proposal PDF 版本差異依 D11-A 記錄。
+
+### D11-C 定案與驗收（2026-12-21）
+
+組員指定以 PR #12 的 012 為主線與程式基底，取代前文的 52 句全保留、蝸牛殼發言及守護者換位方案。正式劇本見 [scenes.txt](../../assets/data/story/scenes.txt) 與 [lines.txt](../../assets/data/story/lines.txt)。本次僅交付 D11-C。分支 `plan/009-d11-c` 從 `fac9eee` 整合 `origin/main@8a53532`，隔離原工作區中尚未提交的調整與 D11-D。
+
+#### 合併紀錄與 PR 注意事項
+
+| 檔案 | 實際處理 |
+|---|---|
+| ★ DebugOptions.cpp | 保留 012 的 story 參數，列出舊預覽名稱與 Space。InputManager.cpp 保留 Space 回放。 |
+| ★ SceneFactory.cpp | 採用 main 既有 SupplyGame 與 012 入口，五個舊預覽名稱導向同一播放器。 |
+| ★ StoryFlow.h | 保留 012 公開介面。 |
+| ★ StoryFlow.cpp | 沿用步驟表與每關 Next Stage 確認結果。新故事清除舊結果與略過說明旗標，保留選角。正式與預覽共用分支判斷。 |
+| ★ StoryScene.h | 完整沿用 012 類別。 |
+| ★ StoryScene.cpp | 保留 012 演出、音訊、特寫、分房、對話框和切場。右上角可點擊跳過，沿用 ESC、確認鍵及 Space。舊預覽 outcome 支援指定勝方。 |
+| ★ StoryScript.h | 保留資料檔解析介面，移除 D11-B 專用的 StoryDialogue 舊播放器。 |
+| ★ StoryScript.cpp | 解析器原樣保留，新增內容全放在劇本資料檔。 |
+
+★ 請組員 A 留意上述共用及故事程式。另在對打 BlockBurst.cpp 將區域結構的主色欄位 main 改名為 primary，避免 macOS Allegro 的入口巨集展開，顏色和行為不變。PR #13 造成的第三關與文件合併衝突以分支既有 D10-R1 為準，src/games/supply_game 與 fac9eee 無差異。沿用 main 的故事選角限制和固定站位。
+
+#### 劇本與結局
+
+- 保留序章、第一關後台詞及四角共 36 句。P1 左、P2 右，角色、輸入與視角固定。第一關勝方為守護者，另一方為挑戰者。第二關勝者與第一關相同走 defend，否則走 steal。兩者接 after2_waitlist，W/L 取第二關結果。平手在原對話後加入雙方同時候補的四句。三條路徑都接 after2_common，由校長借兩人各十隻精靈並說明三分鐘限制。
+- 第三關有勝負且前兩關同為另一人勝時，ending_win 後插入 ending_comeback。任一關平手皆不觸發。保留 ending_draw、ending_common、菜園 CG 與 THE END。
+- D11-E 盤點完成。012 已有豪華、破舊、普通三張房景、勝負分房、表情、片尾及回主選單，後續沿用 StoryScene 和現有素材。原規劃的雙方分數摘要及 Skip 直達摘要尚未具備，本次未新增 EndingScene、素材或結算功能。
+
+#### 驗收與審查
+
+- macOS Allegro 5.2.11，`make -j8 BUILD_DIR=/tmp/supply-d11c/build`。暫時 C++ 測試連結正式遊戲物件，以鍵盤事件從主選單、模式、雙人選角開始。場景切換關閉淡入淡出，恢復正常操作說明。逐段按 Space 播至菜園結局、THE END 與主選單。以現有除錯參數讓 P2 持殼，第一關實際更新 1922 幀後 P2 勝，第二關重開後 39769 幀平手，第三關 10800 幀平手。
+- 驗證暫停重開、第二關結算重開（注入一場暫時的 P1 勝）、說明一次性略過與下一關恢復、選角保留、舊結果清除、ESC、滑鼠跳過及自由模式結算回大廳。分支測試另枚舉三關 27 組結果，用指定勝負驗證雙方守住、搶走、候補、逆襲說話者與截圖。此部分為測試資料。
+- 截圖與測試暫存於 `/tmp/supply-d11c/`。可用 `--screenshot story 45 /tmp/comeback.png --set scene=ending --set outcome1=p1win --set outcome2=p1win --set outcome3=p2win --set skipto=3` 重現逆襲畫面。
+- 獨立程式審查通過。依建議限制只有 comeback 預覽可反推前兩關，避免舊 outcome 參數覆寫一般結局明確設定的勝者。修正後已重跑並通過獨立複查。Windows/MSYS2 及人工驗收待執行。

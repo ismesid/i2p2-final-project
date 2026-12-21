@@ -5,12 +5,9 @@
 
 #include <string>
 
-HitSpark::HitSpark(ResourceManager& res, const Vec2& where, bool guard, bool big)
-    : duration(guard ? 0.12 : 0.18), scale(big ? 1.5 : 1.0) {
+HitSpark::HitSpark(ResourceManager& res, const Vec2& where, bool big) : duration(0.18), scale(big ? 1.5 : 1.0) {
     pos = where;
-    const std::string prefix = guard ? FightingAssets::SPARK_GUARD : FightingAssets::SPARK_HIT;
-    const int count = guard ? 2 : 3;
-    for (int i = 0; i < count; ++i) frames.push_back(res.bitmap(prefix + std::to_string(i) + ".png"));
+    for (int i = 0; i < 3; ++i) frames.push_back(res.bitmap(FightingAssets::SPARK_HIT + std::to_string(i) + ".png"));
 }
 
 void HitSpark::update(double dt) {

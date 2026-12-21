@@ -32,6 +32,14 @@ CharacterSelectScene::CharacterSelectScene(Game& game) : Scene(game) {
         const CharacterInfo& info = CharacterInfo::get(CharacterInfo::fromIndex(i));
         for (int f = 0; f < 4; f++) walkAnims[i].addFrame(game.resources().bitmap(info.framePath("walk", "down", f)));
     }
+    // 故事模式：P2 游標一開始放在第二張卡，避免一開始就和 P1 撞在同一張
+    if (game.session().mode == GameMode::Story) p2Cursor = 1;
+}
+
+bool CharacterSelectScene::takenByOther(int player, int index) const {
+    if (game.session().mode != GameMode::Story) return false;
+    if (player == 1) return p2Confirmed && p2Cursor == index;
+    return p1Confirmed && p1Cursor == index;
 }
 
 void CharacterSelectScene::onEnter() { game.audio().playBgm(AssetPaths::BGM_LOBBY); }
@@ -69,8 +77,12 @@ void CharacterSelectScene::updatePlayer(int player, int& cursor, bool& confirmed
         if (in.wasPressed(player, Action::Left)) cursor = (cursor + CHARACTER_COUNT - 1) % CHARACTER_COUNT;
         if (in.wasPressed(player, Action::Right)) cursor = (cursor + 1) % CHARACTER_COUNT;
         if (in.wasPressed(player, Action::Action1)) {
-            confirmed = true;
-            game.audio().playSfx(AssetPaths::SFX_SELECT);
+            if (takenByOther(player, cursor)) {
+                game.audio().playSfx(AssetPaths::SFX_CLICK, 0.4);   // 被選走了：小聲的錯誤音
+            } else {
+                confirmed = true;
+                game.audio().playSfx(AssetPaths::SFX_SELECT);
+            }
         }
     } else if (in.wasPressed(player, Action::Action2)) {
         confirmed = false;   // 取消確認，可以重選
@@ -145,6 +157,17 @@ void CharacterSelectScene::drawCard(int index) {
                                   playerColor(2), 5);
         UiDraw::outlinedText(tagFont, playerColor(2), al_map_rgb(30, 10, 10), x + CARD_W - 8, CARD_Y + 6,
                              ALLEGRO_ALIGN_RIGHT, "P2", 2);
+    }
+
+    // 故事模式：另一位玩家已確認、自己的游標停在這張卡 → 標示「已被選走」
+    int takenBy = 0;
+    if (takenByOther(1, index) && p1Cursor == index && !p1Confirmed) takenBy = 1;
+    if (takenByOther(2, index) && p2Cursor == index && !p2Confirmed) takenBy = 2;
+    if (takenBy != 0) {
+        al_draw_filled_rounded_rectangle(x + 20, CARD_Y + 150, x + CARD_W - 20, CARD_Y + 192, 8, 8,
+                                         al_premul_rgba(0, 0, 0, 200));
+        UiDraw::outlinedText(tagFont, al_map_rgb(255, 120, 110), al_map_rgb(20, 0, 0), x + CARD_W / 2, CARD_Y + 158,
+                             ALLEGRO_ALIGN_CENTRE, "已被選走", 2);
     }
 }
 

@@ -132,10 +132,13 @@ void CrownPlayer::draw() {
     for (const Ghost& ghost : ghosts) {
         if (!ghost.frame) continue;
         const float k = static_cast<float>(CrownConfig::GHOST_ALPHA * (1.0 - ghost.age / CrownConfig::GHOST_SECONDS)) * a;
-        const float w = static_cast<float>(al_get_bitmap_width(ghost.frame));
-        const float h = static_cast<float>(al_get_bitmap_height(ghost.frame));
-        al_draw_tinted_bitmap(ghost.frame, al_map_rgba_f(0.5f * k, 0.8f * k, k, k),
-                              static_cast<float>(ghost.feet.x) - w / 2, static_cast<float>(ghost.feet.y) - h, 0);
+        const float srcW = static_cast<float>(al_get_bitmap_width(ghost.frame));
+        const float srcH = static_cast<float>(al_get_bitmap_height(ghost.frame));
+        const float w = srcW * static_cast<float>(drawScale());   // 殘影和本體一樣大
+        const float h = srcH * static_cast<float>(drawScale());
+        al_draw_tinted_scaled_bitmap(ghost.frame, al_map_rgba_f(0.5f * k, 0.8f * k, k, k), 0, 0, srcW, srcH,
+                                     static_cast<float>(ghost.feet.x) - w / 2, static_cast<float>(ghost.feet.y) - h, w,
+                                     h, 0);
     }
 
     // 2. 角色本體（殼、P 標記、暈眩星星由 CrownGame 接著畫在頭上）

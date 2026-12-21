@@ -11,6 +11,7 @@
 #include "scenes/ModeSelectScene.h"
 #include "scenes/PlaceholderScene.h"
 #include "scenes/ResultScene.h"
+#include "scenes/StoryFlow.h"
 #include "scenes/StoryScene.h"
 #include "scenes/TitleScene.h"
 
@@ -23,25 +24,29 @@ std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game&
     if (name == "mode") return std::make_unique<ModeSelectScene>(game);
     if (name == "lobby") return std::make_unique<LobbyScene>(game);
     if (name == "charselect") return std::make_unique<CharacterSelectScene>(game);
+    // D11-B 舊截圖名稱也走 012 的劇本與勝負判斷。
+    std::string preview;
+    if (game.isScreenshotMode()) {
+        if (name == "story-prologue") preview = "prologue";
+        if (name == "story-after-crown") preview = "after1";
+        if (name == "story-after-fighting") preview = "after2";
+        if (name == "story-ending") preview = "ending";
+        if (name == "story-comeback") preview = "comeback";
+    }
+    if (name == "story" || !preview.empty()) {
+        // 劇情（計畫 012）：預設播序章，可用 --set scene=／outcome1..3=／skipto= 指定
+        GameSession& s = game.session();
+        s.mode = GameMode::Story;
+        auto scene = std::make_unique<StoryScene>(game, StoryFlow::scenesForStep(0, s.storyOutcomes), Outcome::Draw);
+        if (!preview.empty()) {
+            scene->applyDebugOption("scene", preview);
+            scene->applyDebugOption("outcome", "p1win");
+        }
+        return scene;
+    }
     if (name == "crown") return createMiniGame(GameId::Crown, game);
     if (name == "fighting") return createMiniGame(GameId::Fighting, game);
     if (name == "dandori" || name == "knitting") return createMiniGame(GameId::Dandori, game);
-    if (game.isScreenshotMode()) {
-        const std::pair<const char*, StoryChapter> storyPreviews[] = {
-            {"story-prologue", StoryChapter::Prologue},
-            {"story-after-crown", StoryChapter::AfterCrown},
-            {"story-after-fighting", StoryChapter::AfterFighting},
-            {"story-ending", StoryChapter::Ending},
-            {"story-comeback", StoryChapter::EndingComeback},
-        };
-        for (const auto& preview : storyPreviews) {
-            if (name == preview.first) {
-                return std::make_unique<StoryScene>(game, preview.second, Outcome::P1Win, [&game]() {
-                    game.scenes().changeScene(std::make_unique<MainMenuScene>(game));
-                });
-            }
-        }
-    }
     if (name == "result") {
         // 截圖用的範例結果（可再用 --set outcome= 修改）
         GameResult& r = game.session().lastResult;
@@ -83,14 +88,14 @@ std::string SceneFactory::gameName(GameId id) {
 }
 
 std::unique_ptr<Scene> SceneFactory::createSettings(Game& game) {
-    return std::make_unique<PlaceholderScene>(game, "Settings", "音量設定與存檔由組員 B 實作。\n（遊戲中可按 ESC 在暫停選單調整音量）",
+    return std::make_unique<PlaceholderScene>(game, "Settings", "遊戲中按 ESC，可在暫停選單調整音樂與音效音量。",
                                               [&game]() {
                                                   game.scenes().changeScene(std::make_unique<MainMenuScene>(game));
                                               });
 }
 
 std::unique_ptr<Scene> SceneFactory::createLeaderboard(Game& game, bool backToLobby) {
-    return std::make_unique<PlaceholderScene>(game, "Leaderboard", "排行榜由組員 B 實作。", [&game, backToLobby]() {
+    return std::make_unique<PlaceholderScene>(game, "Leaderboard", "排行榜製作中，敬請期待！", [&game, backToLobby]() {
         if (backToLobby) {
             game.scenes().changeScene(std::make_unique<LobbyScene>(game));
         } else {

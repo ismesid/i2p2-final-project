@@ -60,6 +60,7 @@ constexpr double BODY_H = 90;
 constexpr double SPRITE_HEIGHT = 95;      // 角色圖片畫出來的高度（各角色依原圖高度縮放）
 constexpr double SKILL_ANIM_TIME = 0.3;   // 技能動畫最短時間
 constexpr double WALK_SPEED = 300;
+constexpr double LIGHT_ATTACK_MOVE_FACTOR = 0.6;   // 輕攻擊時可邊走，速度 ×0.6（試玩回饋 2026-12-16）
 constexpr double JUMP_SPEED = 850;        // 一段跳約 180 px（F1 試玩：原 750 太矮）
 constexpr double GRAVITY_UP = 2000;       // 上升時的重力
 constexpr double GRAVITY_FALL = 3000;     // 下落時的重力（×1.5，跳起來不飄）
@@ -85,17 +86,17 @@ inline constexpr AttackData LIGHT_ATTACK = {0.08, 0.10, 0.15, 5, 150, 0.20, 0.05
 
 // ── 角色專屬招式（計畫 006，fighting.md §3）──
 // Student 重攻擊：橫揮原文書，判定比較寬
-inline constexpr AttackData STUDENT_HEAVY = {0.20, 0.15, 0.35, 12, 450, 0.40, 0.12, 70, 40, 0, 0.15, true};
+inline constexpr AttackData STUDENT_HEAVY = {0.20, 0.15, 0.35, 12, 450, 0.40, 0.12, 220, 70, 0, 0.15, true};
 // Roachy 輕攻擊：前腳快速連拍（前搖短、傷害低）
 inline constexpr AttackData ROACHY_LIGHT = {0.06, 0.10, 0.15, 4, 150, 0.20, 0.05, 45, 30, 20, 0.10};
 // Roachy 重攻擊：拉人，判定寬 220
 inline constexpr AttackData ROACHY_PULL = {0.20, 0.15, 0.35, 12, 420, 0.40, 0.12, 220, 30, 0, 0.15, true};
 // Bob 輕攻擊：射筆（判定階段只有一瞬間，用來生成筆；筆的大小 28×6）。飛行道具命中 +10 能量
-inline constexpr AttackData BOB_PEN = {0.08, 0.05, 0.20, 4, 100, 0.20, 0.05, 28, 6, 10, 0.10};
+inline constexpr AttackData BOB_PEN = {0.08, 0.05, 0.20, 3, 100, 0.20, 0.05, 28, 6, 10, 0.10};
 // Bob 重攻擊：拉弓 0.20 s 後射重筆箭（大小 44×10）
 inline constexpr AttackData BOB_ARROW = {0.20, 0.05, 0.35, 12, 480, 0.40, 0.12, 44, 10, 0, 0.15, true};
 // Mystery 重攻擊：蓄力重拳（前搖較長、傷害較高）
-inline constexpr AttackData MYSTERY_HEAVY = {0.28, 0.15, 0.35, 14, 500, 0.40, 0.12, 60, 40, 0, 0.15, true};
+inline constexpr AttackData MYSTERY_HEAVY = {0.28, 0.15, 0.35, 14, 500, 0.40, 0.12, 220, 70, 0, 0.15, true};
 
 // ── 技能（§4）──
 // Student 技能：丟原文書（大小 30×24）；技能命中 +10 能量
@@ -106,6 +107,10 @@ inline constexpr AttackData DASH_STRIKE = {0, 0.25, 0, 15, 500, 0.40, 0.10, 30, 
 constexpr double PEN_SPEED = 900;
 constexpr double ARROW_SPEED = 1100;
 constexpr double BOOK_SPEED = 700;
+// 飛行道具射程上限（試玩回饋 2026-12-16：飛整個畫面太難躲）：飛超過這個距離就消失
+constexpr double PEN_RANGE = 450;     // Bob 筆：約 3 個身位
+constexpr double ARROW_RANGE = 650;   // Bob 重筆箭（大招）：遠一點，但不是全場
+constexpr double BOOK_RANGE = 500;    // Student 丟書
 constexpr int PEN_LIMIT = 1;              // Bob 的筆：場上同時最多 1 支
 
 constexpr double FLUTTER_SPEED = 450;     // Roachy 拍翅：往上 450 px/s
@@ -148,6 +153,42 @@ constexpr double GUARD_DAMAGE_RATIO = 0.2;  // 正面格擋只受 20% 傷害（�
 constexpr double GUARD_PUSHBACK = 25;       // 攻擊被擋下時，攻擊方被往後推開的距離（試玩：60 太遠，約半個身位）
 constexpr double GUARD_PUSHBACK_TIME = 0.1; // 推開用 0.1 秒滑過去，不是瞬移
 constexpr double GUARD_HITSTOP = 0.05;      // 格擋成功也有一點停頓
+
+// 格擋錨點：防守部位（書、交叉前腳、筆、舉起的手）相對腳底中心的位置（朝右；朝左時 x 取負）
+// 給格擋高光與擋下特效定位（計畫 011，由格擋影格的像素位置量出來）
+struct GuardAnchor {
+    double dx;
+    double dy;
+};
+inline GuardAnchor guardAnchorFor(CharacterId id) {
+    switch (id) {
+    case CharacterId::Student: return {26, -36};
+    case CharacterId::Roachy: return {13, -38};
+    case CharacterId::Bob: return {19, -39};
+    case CharacterId::Mystery:
+    default: return {16, -70};
+    }
+}
+constexpr double GUARD_GLINT_PERIOD = 0.4;   // 按住格擋時，高光每 0.4 秒閃一下
+constexpr double BLOCK_RECOIL_TIME = 0.1;    // 擋下時防守方畫面往後縮（只是繪製偏移）
+constexpr double BLOCK_RECOIL_PX = 3;
+
+// ── 大招演出（計畫 011）：凍結全場 → ①戰場內起手 → ②滿版插畫 → 恢復；試玩後再調 ──
+constexpr double ULT_WINDUP_STUDENT = 0.40;
+constexpr double ULT_WINDUP_ROACHY = 0.35;
+constexpr double ULT_WINDUP_BOB = 0.45;
+constexpr double ULT_WINDUP_MYSTERY = 0.50;
+constexpr double ULT_SCENE_STUDENT = 0.70;
+constexpr double ULT_SCENE_ROACHY = 0.65;
+constexpr double ULT_SCENE_BOB = 0.75;
+constexpr double ULT_SCENE_MYSTERY = 0.70;
+// 試玩回饋「太快看不清楚」（2026-12-16）：
+// 起手段整段放慢 2 倍（鏡頭拉近看小人物表演）；滿版段在標題打完後定格 0.9 秒讓插畫看清楚
+// 第二次回饋「還是太快」：起手 2→3 倍、滿版段整段放慢 1.5 倍、定格 0.9→1.2 秒
+constexpr double ULT_WINDUP_SLOW = 3.0;
+constexpr double ULT_SCENE_SLOW = 1.5;
+constexpr double ULT_SCENE_HOLD = 1.2;
+constexpr double ULT_WINDUP_ZOOM = 2.2;   // 起手時鏡頭放大倍率
 
 // ── 打擊感（§9）──
 constexpr double SHAKE_TIME = 0.15;       // 畫面震動（重攻擊命中、KO）
