@@ -32,7 +32,7 @@ struct SupplyGameConfig {
     static constexpr double CARRY_CONTEST_EXPONENT = 0.9;
 
     static constexpr double CAMERA_ZOOM = 1.0;
-    static constexpr float CAPTAIN_ART_HEIGHT = 169.0f;
+    static constexpr float CAPTAIN_ART_HEIGHT = 84.5f;
     static constexpr float ITEM_ART_SCALE = 1.2f;
 
     static constexpr double ITEM_LOCK_RADIUS = 180;

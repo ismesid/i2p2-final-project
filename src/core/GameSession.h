@@ -2,6 +2,7 @@
 
 #include "entities/CharacterInfo.h"
 
+#include <array>
 #include <optional>
 #include <string>
 #include <utility>
@@ -16,6 +17,13 @@ enum class GameId { Crown, Fighting, Dandori };
 // 一場遊戲的結果種類（對戰：勝／敗／平手；合作：成功／失敗）
 enum class Outcome { P1Win, P2Win, Draw, CoopClear, CoopFail };
 
+// 固定依 P1、P2 排列，結算和故事都能直接讀取原始數值。
+struct SupplyResult {
+    std::array<int, 2> scores{};
+    std::array<int, 2> delivered{};
+    std::array<int, 2> newWorkers{};
+};
+
 // 一場小遊戲結束時交給結算畫面（與之後的排行榜）的資料
 struct GameResult {
     GameId game = GameId::Crown;
@@ -27,6 +35,7 @@ struct GameResult {
     // 結算畫面顯示用的「標籤, 數值」，例如 {"P1 持有秒數", "30.0"}
     std::vector<std::pair<std::string, std::string>> stats;
     std::optional<unsigned> restartSeed; // Keeps a seeded match reproducible from its result screen.
+    std::optional<SupplyResult> supply;
 };
 
 // 跨場景共用的資料（模式、選了哪個角色、故事進度、最近一場結果）

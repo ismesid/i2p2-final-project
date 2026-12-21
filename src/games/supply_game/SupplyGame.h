@@ -31,9 +31,9 @@ protected:
 
 private:
     void drawWorld(int viewer);
-    void drawAvailableCounts(ALLEGRO_FONT* font, int viewer, const Rect& view,
-                             std::vector<Rect>& occupied) const;
+    void drawAvailableCounts(ALLEGRO_FONT* font, int viewer, const Rect& view) const;
     void drawHud() const;
+    void drawSelectedItemHint(const SupplyCarryItem& item, int team) const;
     Rect minimapBounds(int viewer) const;
     int drawMinimap(int viewer) const;
     void recordDebugFrame(const std::array<int, 2>& markers);

@@ -88,7 +88,7 @@ Rect SupplyCaptain::artBounds() const {
         const double h = al_get_bitmap_height(sprite) * artScale;
         return {pos.x - w / 2, pos.y - h, w, h};
     }
-    constexpr double radius = SupplyGameConfig::CAPTAIN_RADIUS * 1.2;
+    constexpr double radius = SupplyGameConfig::CAPTAIN_RADIUS * 0.6;
     return {pos.x - radius, pos.y - radius, 2 * radius, 2 * radius};
 }
 
@@ -96,8 +96,8 @@ void SupplyCaptain::draw() {
     const auto team = playerIndex == 1 ? al_map_rgb(90, 160, 255) : al_map_rgb(255, 95, 95);
     const Rect bounds = artBounds();
     if (auto* sprite = currentSprite()) {
-        al_draw_filled_ellipse(pos.x, pos.y, 38, 12, al_premul_rgba(16, 24, 24, 158));
-        al_draw_ellipse(pos.x, pos.y, 38, 12, team, 3);
+        al_draw_filled_ellipse(pos.x, pos.y, 19, 6, al_premul_rgba(16, 24, 24, 158));
+        al_draw_ellipse(pos.x, pos.y, 19, 6, team, 2);
         al_draw_scaled_bitmap(sprite, 0, 0, al_get_bitmap_width(sprite), al_get_bitmap_height(sprite),
                               bounds.x, bounds.y, bounds.w, bounds.h, 0);
     } else {

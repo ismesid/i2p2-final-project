@@ -103,8 +103,8 @@ double SupplyCarryItem::artDiameter() const {
     const double visibleFraction = seed ? (small ? 21.0 : 22.0) / 24 : 19.0 / 24;
     double scale = 1.15;
     if (rules.requiredWorkers == Config::MEDIUM.requiredWorkers) scale = 1.30;
-    if (rules.requiredWorkers == Config::LARGE.requiredWorkers) scale = 1.45;
-    if (rules.requiredWorkers == Config::GIANT.requiredWorkers) scale = 1.60;
+    if (rules.requiredWorkers == Config::LARGE.requiredWorkers) scale = 1.45 * 1.10 * 1.5;
+    if (rules.requiredWorkers == Config::GIANT.requiredWorkers) scale = 1.60 * 1.15 * 2.0;
     return 2 * radius * Config::ITEM_ART_SCALE * visibleFraction * scale;
 }
 
