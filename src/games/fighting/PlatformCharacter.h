@@ -53,6 +53,8 @@ public:
     bool isGuarding() const;
     double heavyCooldownRatio() const;        // 0 = 重攻擊冷卻好了，1 = 剛用完
     double skillCooldownRatio() const;        // 0 = 技能可用，1 = 剛用完
+    void refillForDemo();                     // Demo 模式（計畫 014）：能量補滿、重攻擊與技能冷卻歸零
+    void clearEnergyForDemoEnd();             // 關掉 Demo：能量歸零，要重新累積
     double heavyCooldownRemaining() const;    // 重攻擊冷卻剩幾秒（HUD 技能格顯示秒數，計畫 013）
     double skillCooldownRemaining() const;    // 技能冷卻剩幾秒
     // 這一幀發生的動作事件（給 FightingGame 播音效；角色本身不碰音效）

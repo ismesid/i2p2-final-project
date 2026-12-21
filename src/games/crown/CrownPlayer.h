@@ -18,6 +18,7 @@ public:
                 CrownGame& game, const Vec2& spawn);
 
     void update(double dt) override;   // Character 的更新 + 殘影、嘲諷計時
+    void clearCooldownsForDemo();      // Demo 模式（計畫 014）：所有技能與嘲諷的冷卻歸零
     void draw() override;              // 殘影 → 角色 → 嘲諷表情
 
     void resolveStuck();

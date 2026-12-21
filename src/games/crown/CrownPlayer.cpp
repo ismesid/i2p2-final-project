@@ -59,6 +59,13 @@ void CrownPlayer::update(double dt) {
     if (tauntCooldown > 0) tauntCooldown -= dt;
 }
 
+void CrownPlayer::clearCooldownsForDemo() {
+    for (int slot = 0; slot < SKILL_SLOTS; ++slot) {
+        if (Skill* s = skill(slot)) s->resetCooldown();
+    }
+    tauntCooldown = 0;
+}
+
 void CrownPlayer::updateControl(double dt) {
     TopDownCharacter::updateControl(dt);   // 方向鍵移動與動畫
     if (pulled) return;   // 被 Roachy 吸附中完全不能操作（連技能鍵也無效）

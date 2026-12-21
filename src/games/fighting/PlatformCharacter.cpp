@@ -401,6 +401,14 @@ void PlatformCharacter::fireProjectile(const AttackData& data, double speed, Pro
 
 double PlatformCharacter::heavyCooldownRatio() const { return std::max(0.0, heavyCooldown / HEAVY_COOLDOWN); }
 double PlatformCharacter::skillCooldownRatio() const { return mySkill ? mySkill->cooldownRatio() : 0; }
+void PlatformCharacter::refillForDemo() {
+    addEnergy(MAX_ENERGY - energy());
+    heavyCooldown = 0;
+    if (mySkill) mySkill->resetCooldown();
+}
+
+void PlatformCharacter::clearEnergyForDemoEnd() { addEnergy(-energy()); }
+
 double PlatformCharacter::heavyCooldownRemaining() const { return std::max(0.0, heavyCooldown); }
 double PlatformCharacter::skillCooldownRemaining() const { return mySkill ? mySkill->cooldownRemaining() : 0; }
 

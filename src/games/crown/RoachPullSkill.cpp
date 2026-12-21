@@ -13,6 +13,8 @@ RoachPullSkill::RoachPullSkill(CrownPlayer& owner, CrownGame& game)
 
 bool RoachPullSkill::isActive() const { return state != State::Idle; }
 
+bool RoachPullSkill::canActivate() const { return Skill::canActivate() && state == State::Idle; }
+
 bool RoachPullSkill::activate() {
     state = State::Charging;
     chargeTimer = CrownConfig::ROACH_CHARGE_SECONDS;

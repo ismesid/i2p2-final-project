@@ -47,6 +47,7 @@ ResultScene::ResultScene(Game& game) : Scene(game), result(game.session().lastRe
 void ResultScene::recordToLeaderboard() {
     // 只記錄有勝方的對戰；平手不記錄（計畫 013 §3.3）
     if (!isVersus(result.outcome)) return;
+    if (result.demoUsed) return;   // 開過 Demo 模式（計畫 014）的場次不算
     LeaderboardEntry entry;
     entry.game = result.game;
     entry.winner = (result.outcome == Outcome::P2Win) ? result.p2Char : result.p1Char;

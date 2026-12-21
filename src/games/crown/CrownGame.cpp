@@ -206,6 +206,8 @@ void CrownGame::applyDebugOption(const std::string& key, const std::string& valu
     std::istringstream input(value);
     if (key == "view") {
         showOverview = (value == "map");
+    } else if (key == "demo") {
+        game.session().demoMode = (value == "1");
     } else if (key == "zoom") {
         double requestedZoom;
         if ((input >> requestedZoom) && (input >> std::ws).eof() && std::isfinite(requestedZoom)) {
@@ -299,6 +301,10 @@ void CrownGame::updatePlaying(double dt) {
 
     // 順序見計畫 002 §3.9：玩家 → 物件 → 互動 → 卡牆保險 → 持有秒數與勝負
     for (CrownPlayer& player : players) player.update(dt);   // 含技能（加速、大招）
+    // Demo 模式（計畫 014）：在玩家更新「之後」清冷卻；放在前面的話，剛發動的那一幀圖示會閃一下滿冷卻
+    if (isDemoMode()) {
+        for (CrownPlayer& player : players) player.clearCooldownsForDemo();
+    }
     updateDogTimer(dt);
     for (Dog& dog : dogs) dog.update(dt);
     supervisor.update(dt);

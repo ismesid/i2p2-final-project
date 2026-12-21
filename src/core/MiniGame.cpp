@@ -1,10 +1,14 @@
 #include "core/MiniGame.h"
 
+#include "core/AssetPaths.h"
 #include "core/Game.h"
+#include "ui/UiDraw.h"
 #include "scenes/LobbyScene.h"
 #include "scenes/MainMenuScene.h"
 #include "scenes/ResultScene.h"
 #include "scenes/SceneFactory.h"
+
+#include <allegro5/allegro_primitives.h>
 
 #include <memory>
 
@@ -62,6 +66,13 @@ void MiniGame::update(double dt) {
             guide.update(game.input(), dt);
             return;
         }
+        // Demo 模式開關（計畫 014）：放在暫停、開場說明的 return 之後，那些時候按 0 不會切換
+        if (supportsDemoMode() &&
+            (game.input().wasKeyPressed(ALLEGRO_KEY_0) || game.input().wasKeyPressed(ALLEGRO_KEY_PAD_0))) {
+            game.session().demoMode = !game.session().demoMode;
+            onDemoModeChanged(game.session().demoMode);
+        }
+        if (isDemoMode()) demoUsedThisMatch = true;
         updateGame(dt);
         return;
     }
@@ -93,6 +104,7 @@ void MiniGame::update(double dt) {
 void MiniGame::draw() {
     initGuideOnce();   // 淡入期間只會呼叫 draw()，這裡也要初始化，說明才不會晚出現
     drawGame();
+    if (isDemoMode()) drawDemoLabel();   // 畫在說明、暫停選單之前，不會蓋住它們
     // 疊放順序：遊戲 →（開場說明）→ 暫停選單；從暫停選單打開的說明（查看模式）畫在最上層、不畫暫停選單
     bool viewing = guide.isOpen() && guide.mode() == ControlsGuide::Mode::View;
     if (guide.isOpen() && !viewing) guide.draw(game.resources());
@@ -104,10 +116,26 @@ void MiniGame::finish(const GameResult& result) {
     if (finished) return;
     finished = true;
     game.session().lastResult = result;
+    game.session().lastResult.demoUsed = demoUsedThisMatch;   // result 是 const 參考，改存好的那份
     game.scenes().changeScene(std::make_unique<ResultScene>(game));
 }
 
 GameId MiniGame::gameId() const { return id; }
+bool MiniGame::isDemoMode() const { return supportsDemoMode() && game.session().demoMode; }
+
+void MiniGame::drawDemoLabel() {
+    // 底部中間（上方中間是計時器）：深色圓角底＋黃字，讓觀眾知道現在是展示模式
+    ALLEGRO_FONT* font = game.resources().font(AssetPaths::FONT_NUMBER, 20);
+    const char* text = "DEMO MODE";
+    const float w = al_get_text_width(font, text) + 24.0f;
+    const float h = al_get_font_line_height(font) + 10.0f;
+    const float x = (Game::SCREEN_W - w) / 2;
+    const float y = Game::SCREEN_H - h - 16;
+    al_draw_filled_rounded_rectangle(x, y, x + w, y + h, 6, 6, al_map_rgba(20, 16, 24, 210));
+    al_draw_rounded_rectangle(x, y, x + w, y + h, 6, 6, al_map_rgb(255, 210, 80), 2);
+    UiDraw::outlinedText(font, al_map_rgb(255, 225, 100), al_map_rgb(15, 10, 20), Game::SCREEN_W / 2.0f, y + 5,
+                         ALLEGRO_ALIGN_CENTRE, text, 2);
+}
 bool MiniGame::isPaused() const { return paused; }
 
 void MiniGame::closePause() {

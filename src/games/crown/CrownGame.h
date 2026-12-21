@@ -69,6 +69,7 @@ protected:
     void updateGame(double dt) override;
     void drawGame() override;
     ControlsSheet controlsSheet() const override;   // 開場按鍵說明（計畫 010）
+    bool supportsDemoMode() const override { return true; }   // 按 0 切換 Demo 模式（計畫 014）
 
 private:
     // 一場遊戲的三個階段

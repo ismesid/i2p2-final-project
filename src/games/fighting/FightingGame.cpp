@@ -254,6 +254,16 @@ void FightingGame::updateWorld(double worldDt) {
             }
         }
     }
+    // Demo 模式（計畫 014）：角色更新之後補滿能量、清冷卻。Intro、Fighting、RoundOver 都會經過這裡；
+    // 大招演出期間不會呼叫 updateWorld()，自然跳過。選地圖時角色還沒建立，所以先檢查
+    if (isDemoMode() && players[0] && players[1]) {
+        for (auto& p : players) p->refillForDemo();
+    }
+}
+
+void FightingGame::onDemoModeChanged(bool on) {
+    if (on || !players[0] || !players[1]) return;   // 選地圖畫面（還沒有角色）關掉 Demo：什麼都不用做
+    for (auto& p : players) p->clearEnergyForDemoEnd();
 }
 
 void FightingGame::updateFighting(double dt) {
@@ -720,6 +730,10 @@ void FightingGame::applyDebugOption(const std::string& key, const std::string& v
     // guide 一定要放最前面：下面遇到不認得的 key 會直接開打（跳過選地圖），就拍不到「說明 → 選地圖」
     if (key == "guide") {
         if (value == "1") forceControlsGuide();
+        return;
+    }
+    if (key == "demo") {
+        game.session().demoMode = (value == "1");
         return;
     }
     if (key == "map") {

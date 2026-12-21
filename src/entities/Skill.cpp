@@ -14,6 +14,7 @@ void Skill::update(double dt) { cooldown.update(dt); }
 
 double Skill::cooldownRatio() const { return cooldown.ratio(); }
 double Skill::cooldownRemaining() const { return cooldown.remaining(); }
+void Skill::resetCooldown() { cooldown.reset(); }
 const std::string& Skill::iconPath() const { return icon; }
 
 bool Skill::canActivate() const { return cooldown.ready() && !owner.isStunned(); }
