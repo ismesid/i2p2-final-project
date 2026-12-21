@@ -57,6 +57,16 @@ struct Rope {
     Vec2 to;
 };
 
+// 支撐（程式畫的粗線）：讓懸空的平台看起來有東西撐著（天線台的鐵柱、冷氣機架的支架、柳枝的樹幹）
+// 只是裝飾，不參與碰撞（計畫 013 M6 程式審查 🟡1）
+struct Support {
+    enum class Kind { Steel, Wood };
+    Vec2 from;
+    Vec2 to;
+    float thickness;
+    Kind kind;
+};
+
 // 對打地圖：平台、出局邊界、出生點，以及背景繪製
 // 地圖只是「資料」，角色怎麼和平台碰撞寫在 PlatformCharacter
 class FightingMap {
@@ -98,6 +108,7 @@ private:
     std::vector<Platform> platformList;
     std::vector<Decoration> decorations;
     std::vector<Rope> ropes;
+    std::vector<Support> supports;
     Vec2 spawns[2];
     Rect safeArea;    // 在這個範圍內就不算場外
 };

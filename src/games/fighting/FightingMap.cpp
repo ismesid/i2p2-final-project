@@ -52,6 +52,9 @@ FightingMap FightingMap::lakeside() {
     // 柳樹粗枝（樹幹在外側）：從木棧板水平空隙 13、高低差 120
     m.platformList.push_back(makePlatform(Rect(200, 487, 160, 16), true, FightingAssets::LAKE_WILLOW, 6));
     m.platformList.push_back(makePlatform(Rect(mirrorX(200, 160), 487, 160, 16), true, FightingAssets::LAKE_WILLOW, 6, true));
+    // 柳枝的樹幹：從枝幹外側的斷口斜斜往下插進湖裡，看起來是長在湖邊的柳樹，不是飄在空中
+    m.supports.push_back({Vec2(209, 492), Vec2(190, WORLD_H), 14, Support::Kind::Wood});
+    m.supports.push_back({Vec2(mirrorX(209, 0), 492), Vec2(mirrorX(190, 0), WORLD_H), 14, Support::Kind::Wood});
 
     // 小船：在 y 697～737 之間上下浮動（左右兩艘同相位）；被打飛到場邊時可以踩它救回
     for (int side = 0; side < 2; ++side) {
@@ -113,6 +116,21 @@ FightingMap FightingMap::rooftop() {
     // 高處天線台：從水塔頂水平空隙 33、高低差 120；整張地圖最高的平台（螢幕 y ≈ 371，在 HUD 之下）
     m.platformList.push_back(makePlatform(Rect(120, 437, 130, 16), true, FightingAssets::ROOF_ANTENNA_DECK, 168));
     m.platformList.push_back(makePlatform(Rect(mirrorX(120, 130), 437, 130, 16), true, FightingAssets::ROOF_ANTENNA_DECK, 168, true));
+
+    // 支撐：天線台用兩根鐵柱加一根斜撐立在樓頂上（天線台 x 120～250 和樓頂 173～573 有重疊）；
+    // 冷氣機架用一根橫桿加一根斜撐鎖在樓的外牆（x = 173）。右半邊鏡像
+    const Support leftSupports[] = {
+        {Vec2(185, 452), Vec2(185, 690), 4, Support::Kind::Steel},
+        {Vec2(238, 452), Vec2(238, 690), 4, Support::Kind::Steel},
+        {Vec2(185, 560), Vec2(238, 640), 2, Support::Kind::Steel},
+        {Vec2(150, 622), Vec2(176, 622), 4, Support::Kind::Steel},
+        {Vec2(140, 648), Vec2(176, 676), 3, Support::Kind::Steel},
+    };
+    for (const Support& s : leftSupports) {
+        m.supports.push_back(s);
+        m.supports.push_back({Vec2(mirrorX(s.from.x, 0), s.from.y), Vec2(mirrorX(s.to.x, 0), s.to.y), s.thickness,
+                              s.kind});
+    }
 
     // 晾衣繩：從兩邊水塔頂拉到晾衣架兩端，讓晾衣架不是憑空懸著（畫在平台後面，水塔會蓋住繩子的端點）
     m.ropes.push_back({Vec2(655, 461), Vec2(425, 560)});
@@ -233,14 +251,20 @@ void FightingMap::drawPlatforms(ResourceManager& res) const {
     const ALLEGRO_COLOR ropeOutline = al_map_rgb(48, 32, 44);
     const ALLEGRO_COLOR ropeFill = al_map_rgb(214, 172, 120);
     for (const Rope& r : ropes) drawRope(r.from, r.to, ropeOutline, ropeFill, 6, 1.5f);
+    // 支撐（鐵柱、樹幹）：用同一個「深色外框＋本體」的畫法，顏色配合附近的圖（鐵件藍灰、柳樹深褐）
+    for (const Support& s : supports) {
+        const bool steel = (s.kind == Support::Kind::Steel);
+        drawRope(s.from, s.to, steel ? al_map_rgb(24, 24, 44) : al_map_rgb(45, 26, 22),
+                 steel ? al_map_rgb(118, 128, 168) : al_map_rgb(112, 70, 46), 0, s.thickness);
+    }
     for (const Platform& p : platformList) {
         if (!p.cables || !p.bitmap) continue;
-        // 吊籃的兩條吊索：從世界上緣垂下來，接在圖上兩個吊環的位置（離左右邊約 10 px、圖上緣往下 6 px）
+        // 吊籃的兩條吊索：從世界上緣再往上 20 px（畫面震動時上端不會露出空白）垂下來，接在圖上兩個吊環的位置（離左右邊約 10 px、圖上緣往下 6 px）
         const double attachY = p.box.y - p.imageTopOffset + 6;
         const ALLEGRO_COLOR cableOutline = al_map_rgb(24, 24, 44);
         const ALLEGRO_COLOR cableFill = al_map_rgb(150, 162, 206);
-        drawRope(Vec2(p.box.x + 10, 0), Vec2(p.box.x + 10, attachY), cableOutline, cableFill, 0, 2);
-        drawRope(Vec2(p.box.right() - 10, 0), Vec2(p.box.right() - 10, attachY), cableOutline, cableFill, 0, 2);
+        drawRope(Vec2(p.box.x + 10, -20), Vec2(p.box.x + 10, attachY), cableOutline, cableFill, 0, 2);
+        drawRope(Vec2(p.box.right() - 10, -20), Vec2(p.box.right() - 10, attachY), cableOutline, cableFill, 0, 2);
     }
 
     // 2. 裝飾物件（畫在平台後面）

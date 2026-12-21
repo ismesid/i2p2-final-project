@@ -24,9 +24,12 @@ using namespace FightingConfig;
 
 int FightingGame::lastMapChoice = FightingGame::MAP_LAKESIDE;
 
-FightingGame::FightingGame(Game& game) : MiniGame(game, GameId::Fighting), map(FightingMap::lakeside()) {
+FightingGame::FightingGame(Game& game)
+    : MiniGame(game, GameId::Fighting), map(FightingMap::lakeside()),
+      previews{FightingMap::lakeside(), FightingMap::rooftop()} {
     const GameSession& s = game.session();
     hud.loadArt(game.resources(), s.p1Char, s.p2Char);   // 角色整場不變，HUD 素材進場載入一次
+    for (FightingMap& m : previews) m.loadArt(game.resources());   // 選地圖的預覽圖（跟著場景，離開就釋放）
     if (s.mode == GameMode::Story) {
         // 故事模式：固定宿舍頂樓。P1 一律站左、P2 站右（和選角、劇情、HP 條位置一致）
         beginMatch(MAP_ROOFTOP);
@@ -56,13 +59,7 @@ void FightingGame::updateMapSelect() {
 void FightingGame::drawMapSelect() {
     // 兩張地圖各縮小 0.4 倍畫在卡片裡（直接呼叫 FightingMap 的繪製，不用另外做預覽圖）
     // 預覽跟遊戲中一樣分兩段畫：背景（螢幕座標）縮 0.4；平台（世界座標）縮 0.4 × WORLD_VIEW_SCALE，剛好塞滿卡片
-    static FightingMap previews[2] = {FightingMap::lakeside(), FightingMap::rooftop()};
-    static bool previewsLoaded = false;
     ResourceManager& res = game.resources();
-    if (!previewsLoaded) {
-        for (FightingMap& m : previews) m.loadArt(res);   // 圖片只解析一次
-        previewsLoaded = true;
-    }
     const float scale = 0.4f;
     const float cardW = Game::SCREEN_W * scale;
     const float cardH = Game::SCREEN_H * scale;
@@ -94,7 +91,7 @@ void FightingGame::drawMapSelect() {
         al_use_transform(&t);
         previews[i].drawPlatforms(res);
         al_use_transform(&old);
-        al_set_clipping_rectangle(0, 0, Game::SCREEN_W, Game::SCREEN_H);
+        al_reset_clipping_rectangle();
 
         bool selected = (i == mapCursor);
         ALLEGRO_COLOR border = selected ? al_map_rgb(255, 215, 70) : al_map_rgb(120, 120, 130);

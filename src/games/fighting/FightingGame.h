@@ -80,6 +80,7 @@ private:
     static int lastMapChoice;   // 自由模式上次選的地圖：選地圖游標預設停在這裡
 
     FightingMap map;
+    FightingMap previews[2];   // 選地圖畫面的兩張預覽（湖畔、頂樓），建構時載入圖片
     int mapIndex = MAP_LAKESIDE;
     int mapCursor = MAP_LAKESIDE;
     FightingHud hud;

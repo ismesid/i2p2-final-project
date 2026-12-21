@@ -146,7 +146,7 @@ inline MoveSet moveSetFor(CharacterId id) {
 // 世界大小用整數；縮放倍率由它算出來（要用 1280.0，否則兩個整數相除會變成 0）
 constexpr int WORLD_W = 1506;
 constexpr int WORLD_H = 847;
-constexpr double WORLD_VIEW_SCALE = 1280.0 / WORLD_W;   // ≈ 0.85；WORLD_H × 倍率 ≈ 720
+constexpr double WORLD_VIEW_SCALE = 1280.0 / WORLD_W;   // 1280 = Game::SCREEN_W；≈ 0.85，WORLD_H × 倍率 ≈ 720
 constexpr double MAP_ART_SCALE = 2.0;   // 地圖平台／裝飾圖：1 個美術像素 = 2 個世界像素（整數倍放大，最近鄰）
 
 // ── 宿舍頂樓（§5）──
