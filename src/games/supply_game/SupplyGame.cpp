@@ -32,6 +32,9 @@
 namespace {
 // Allow for accumulated error when adding 60 Hz steps to the elapsed clock.
 constexpr double CLOCK_TOLERANCE = 1e-9;
+constexpr int FRAMES_PER_SECOND = static_cast<int>(Game::FPS);
+constexpr int COUNTDOWN_FRAMES = 3 * FRAMES_PER_SECOND;
+constexpr int OPENING_FRAMES = COUNTDOWN_FRAMES + FRAMES_PER_SECOND / 2;
 constexpr float HUD_INSET = 16;
 constexpr float HUD_HEIGHT = 82;
 constexpr float CLOCK_HEIGHT = 38;
@@ -123,6 +126,41 @@ void drawIcon(ALLEGRO_BITMAP* atlas, const Rect& source, const Rect& bounds) {
     al_draw_scaled_bitmap(atlas, source.x, source.y, source.w, source.h,
                           bounds.x, bounds.y, bounds.w, bounds.h, 0);
 }
+
+void drawSupplyRules(ResourceManager& resources, const Rect& area, ALLEGRO_BITMAP* atlas) {
+    const char* rules[] = {
+        "派遣足夠的精靈，將物品搬回基地。",
+        "搬運種子可增加精靈，回到基地即可領取。",
+        "派遣更多精靈，可搶走對方正在搬運的物品。",
+        "王冠物品可獲得雙倍分數。"
+    };
+    auto* font = resources.font(AssetPaths::FONT_CHINESE, 18);
+    const auto gold = al_map_rgb(230, 190, 120);
+    UiDraw::panel(area.x, area.y, area.w, area.h, al_premul_rgba(22, 16, 16, 180), gold);
+    for (int i = 0; i < 4; ++i) {
+        const float x = area.x + (i % 2) * area.w / 2 + 40;
+        const float y = area.y + (i / 2 + 0.5) * area.h / 2;
+        if (i < 2 && atlas) {
+            const auto& supply = i == 0 ? SupplyGameConfig::BACKPACK : SupplyGameConfig::SMALL_SEED;
+            const Rect source = iconSource(supply.name);
+            drawIcon(atlas, source, iconBounds(source, {x, y}, 38));
+        } else if (i == 2) {
+            // 兩隊相向派遣
+            for (int team = 0; team < 2; ++team) {
+                const float side = team == 0 ? -1 : 1;
+                const auto color = hudTeamColor(team);
+                al_draw_line(x + side * 23, y, x + side * 12, y, color, 6);
+                al_draw_filled_triangle(x + side * 13, y - 10, x + side * 13, y + 10,
+                                        x + side * 2, y, color);
+            }
+        } else if (i == 3) {
+            drawCrown(x, y - 7);
+        }
+        al_draw_text(font, al_map_rgb(255, 245, 225), x + 36, y - al_get_font_line_height(font) / 2.0f,
+                     ALLEGRO_ALIGN_LEFT, rules[i]);
+    }
+}
+
 Rect itemArtBounds(const SupplyCarryItem& item, ALLEGRO_BITMAP* atlas, const Rect& source) {
     const Vec2 position = item.position();
     const double diameter = item.artDiameter();
@@ -189,8 +227,33 @@ static int parseWorkerCount(const std::string& value) {
     return static_cast<int>(count);
 }
 
+ControlsSheet SupplyGame::controlsSheet() const {
+    ControlsSheet sheet;
+    sheet.title = "Dorm Supply Showdown";
+    sheet.goal = "三分鐘內將物資搬回基地，分數較高者獲勝！";
+    for (auto& rows : sheet.rows) {
+        rows = {
+            {ControlRow::Style::Pad, {Action::Up, Action::Left, Action::Down, Action::Right}, "Move", "移動"},
+            {ControlRow::Style::Keys, {Action::Action1}, "Dispatch", "派遣一隻精靈搬運物品"},
+            {ControlRow::Style::Keys, {Action::Action2}, "Recall", "召回選取物品上的己方精靈"}
+        };
+    }
+    sheet.drawRules = [atlas = supplyIcons](ResourceManager& resources, const Rect& area) {
+        drawSupplyRules(resources, area, atlas);
+    };
+    return sheet;
+}
+
 void SupplyGame::applyDebugOption(const std::string& key, const std::string& value) {
     if (isPaused()) return;
+    if (game.isScreenshotMode() && key == "guide" && value == "1") {
+        forceControlsGuide();
+        return;
+    }
+    if (game.isScreenshotMode() && key == "countdown" && value == "0") {
+        openingFrame = OPENING_FRAMES + 1;
+        return;
+    }
     if (key == "demo") {   // 截圖除錯：--set demo=1 直接開啟 Demo 模式（計畫 014）
         game.session().demoMode = (value == "1");
         return;
@@ -635,6 +698,10 @@ void SupplyGame::handleCarryInput() {
 }
 
 void SupplyGame::updateGame(double dt) {
+    // MiniGame 只在準備完成、未暫停時呼叫。GO! 第一幀就開始更新世界。
+    if (openingFrame <= OPENING_FRAMES) ++openingFrame;
+    if (openingFrame <= COUNTDOWN_FRAMES) return;
+
     // Demo 模式：按 1 → P1 直接獲勝、按 2 → P2 直接獲勝（快速展示結算；開過 Demo 的場次不寫排行榜）
     if (isDemoMode()) {
         InputManager& in = game.input();
@@ -1163,6 +1230,17 @@ void SupplyGame::recordDebugFrame(const std::array<int, 2>& markers) {
     }
 }
 
+void SupplyGame::drawOpening() const {
+    if (openingFrame == 0 || openingFrame > OPENING_FRAMES) return;
+    const bool go = openingFrame > COUNTDOWN_FRAMES;
+    const std::string text = go ? "GO!" : std::to_string(3 - (openingFrame - 1) / FRAMES_PER_SECOND);
+    auto* font = game.resources().font(AssetPaths::FONT_NUMBER, 140);
+    const auto color = go ? al_map_rgb(104, 255, 116) : al_map_rgb(255, 221, 80);
+    UiDraw::outlinedText(font, color, al_map_rgb(0, 0, 0), Game::SCREEN_W / 2.0f,
+                         (Game::SCREEN_H - al_get_font_line_height(font)) / 2.0f,
+                         ALLEGRO_ALIGN_CENTRE, text, 5);
+}
+
 void SupplyGame::drawGame() {
     al_clear_to_color(al_map_rgb(33, 48, 42));
 
@@ -1193,4 +1271,5 @@ void SupplyGame::drawGame() {
         drawCarryDebug(game.resources().font(AssetPaths::FONT_NUMBER, 16));
         recordDebugFrame(markers);
     }
+    drawOpening();
 }

@@ -2,7 +2,9 @@
 
 #include "core/InputManager.h"
 #include "entities/CharacterInfo.h"
+#include "utils/Rect.h"
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -27,6 +29,8 @@ struct ControlsSheet {
     std::string title;                 // 小遊戲名稱
     std::string goal;                  // 遊戲目標一句話
     std::vector<ControlRow> rows[2];   // [0] = P1 這欄、[1] = P2 這欄（招式依各自的角色）
+    // 三列短表可在兩欄下方補充圖文規則。空白時沿用完整欄高。
+    std::function<void(ResourceManager&, const Rect&)> drawRules;
 
     bool empty() const { return title.empty(); }
 };

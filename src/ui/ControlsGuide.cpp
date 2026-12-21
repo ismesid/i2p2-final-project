@@ -16,6 +16,7 @@ const float PANEL_H = Game::SCREEN_H - 60;
 const float COLUMN_Y = 145;
 const float COLUMN_W = 530;
 const float COLUMN_H = 455;
+const float SHORT_COLUMN_H = 285;
 const float READY_Y = 612;    // READY 徽章放在欄位下方，不會壓到按鍵列
 const float KEY = 36;          // 鍵帽邊長
 const float KEY_GAP = 6;
@@ -94,6 +95,10 @@ void ControlsGuide::draw(ResourceManager& resources) const {
     const float rightX = leftX + COLUMN_W + gap;
     drawColumn(resources, 0, leftX, COLUMN_Y, COLUMN_W);
     drawColumn(resources, 1, rightX, COLUMN_Y, COLUMN_W);
+    if (sheet.drawRules) {
+        const float top = COLUMN_Y + SHORT_COLUMN_H + 10;
+        sheet.drawRules(resources, Rect(leftX, top, rightX + COLUMN_W - leftX, COLUMN_Y + COLUMN_H - top));
+    }
 
     std::string hint = (currentMode == Mode::Ready) ? "Enter：兩人一起準備　　ESC：暫停選單" : "按確認鍵或 ESC 返回";
     UiDraw::outlinedText(hintFont, al_map_rgb(200, 190, 170), dark, cx, PANEL_Y + PANEL_H - 26, ALLEGRO_ALIGN_CENTRE,
@@ -112,8 +117,9 @@ void ControlsGuide::drawColumn(ResourceManager& resources, int playerIndex, floa
 
     // 欄位底色：淡淡的玩家色
     ALLEGRO_COLOR tint = playerIndex == 0 ? al_premul_rgba(60, 110, 200, 45) : al_premul_rgba(200, 70, 60, 45);
-    al_draw_filled_rounded_rectangle(x, y, x + w, y + COLUMN_H, 10, 10, tint);
-    al_draw_rounded_rectangle(x, y, x + w, y + COLUMN_H, 10, 10, color, 2);
+    const float bottom = y + (sheet.drawRules ? SHORT_COLUMN_H : COLUMN_H);
+    al_draw_filled_rounded_rectangle(x, y, x + w, bottom, 10, 10, tint);
+    al_draw_rounded_rectangle(x, y, x + w, bottom, 10, 10, color, 2);
 
     // 標頭：頭像 + 「P1」+ 角色名稱
     const CharacterInfo& info = CharacterInfo::get(chars[playerIndex]);
@@ -122,7 +128,8 @@ void ControlsGuide::drawColumn(ResourceManager& resources, int playerIndex, floa
     UiDraw::outlinedText(nameFont, white, dark, x + 150, y + 18, ALLEGRO_ALIGN_LEFT, info.displayName());
 
     // 每一列：按鍵 → 動作名稱 → 效果
-    const float textW = w - TEXT_OFFSET - 12;
+    const float textOffset = sheet.drawRules ? TEXT_OFFSET + 16 : TEXT_OFFSET;
+    const float textW = w - textOffset - 12;
     const float lineH = al_get_font_line_height(textFont) + 2;
     float rowTop = y + 82;
     for (const ControlRow& row : sheet.rows[playerIndex]) {
@@ -144,8 +151,8 @@ void ControlsGuide::drawColumn(ResourceManager& resources, int playerIndex, floa
             line2 = row.text.substr(cut + comma.size());
         }
         float textY = line2.empty() ? cy - lineH / 2 : cy - lineH;
-        al_draw_text(textFont, white, x + TEXT_OFFSET, textY, ALLEGRO_ALIGN_LEFT, line1.c_str());
-        if (!line2.empty()) al_draw_text(textFont, white, x + TEXT_OFFSET, textY + lineH, ALLEGRO_ALIGN_LEFT, line2.c_str());
+        al_draw_text(textFont, white, x + textOffset, textY, ALLEGRO_ALIGN_LEFT, line1.c_str());
+        if (!line2.empty()) al_draw_text(textFont, white, x + textOffset, textY + lineH, ALLEGRO_ALIGN_LEFT, line2.c_str());
         rowTop += h;
     }
 
