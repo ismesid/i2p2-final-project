@@ -22,7 +22,7 @@ public:
     explicit FightingGame(Game& game);
 
     void onEnter() override;
-    // 截圖除錯：map=lakeside|rooftop、guardian=p1|p2（這兩個要寫在最前面）、
+    // 截圖除錯：map=lakeside|rooftop（要寫在最前面）、
     //           p1hp=、p2hp=、p1pos=x,y、p2pos=x,y、p1energy=、p2energy=、time=
     void applyDebugOption(const std::string& key, const std::string& value) override;
 
@@ -76,12 +76,10 @@ private:
 
     // 跨場次記憶（Restart 會重新建立 FightingGame，所以用 static）
     static int lastMapChoice;   // 自由模式上次選的地圖：選地圖游標預設停在這裡
-    static int storyGuardian;   // 故事模式第一關（搶蝸牛殼）的贏家：0 = 無、1 = P1、2 = P2
 
     FightingMap map;
     int mapIndex = MAP_LAKESIDE;
     int mapCursor = MAP_LAKESIDE;
-    int guardian = 0;            // 這場的守護者（站右側），0 = 照預設出生點
     FightingHud hud;
     std::unique_ptr<PlatformCharacter> players[2];
     std::unique_ptr<FighterSprites> sprites[2];   // 角色圖片：整場只載入一次，每回合重建角色時借給新角色
