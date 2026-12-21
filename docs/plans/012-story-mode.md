@@ -209,7 +209,7 @@
 | 用途 | 檔案 | 來源曲 |
 |---|---|---|
 | 日常 | `audio/bgm/story_daily.ogg` | April Showers |
-| 鬥志 | `audio/bgm/story_rival.ogg` | Sense Of Purpose |
+| 鬥志 | `audio/bgm/story_rival.ogg` | Walking Away（原 Sense Of Purpose，組員 A 試玩回饋太悲傷，2026-12-21 換成大調曲） |
 | 反派 | `audio/bgm/story_villain.ogg` | Winter Blues（降調 0.84 倍＋低通，較陰暗） |
 | 結局 | `audio/bgm/story_ending.ogg` | Spring At Last |
 
