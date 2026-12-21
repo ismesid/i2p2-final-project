@@ -37,3 +37,4 @@
 | `fonts/manaspace.ttf` | Manaspace，codeman38 | 免費字型（待確認授權文字） | |
 | `images/maps/supply_game/courtyard.png`、`images/objects/supply_game/supplies.png` | 本專題原創程式繪製像素圖 | 自製 | 第三關宿舍庭院與十二種物資圖示 |
 | `audio/bgm/supply_courtyard.wav`、`audio/sfx/supply_*.wav` | 本專題原創合成旋律及音效 | 自製 | 第三關循環背景、派遣、召回、交付、種子及刷新 |
+| `images/ui/lobby/snail_scramble.png`、`images/ui/lobby/shell_showdown.png`、`images/ui/lobby/dorm_supply_showdown.png` | 本專案三款遊戲實機畫布截圖，2026-12-21 | 沿用本表所列原素材授權 | 自由模式大廳縮圖，1280×720 等比縮至 640×360 |
