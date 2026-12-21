@@ -36,7 +36,6 @@ inline constexpr const char* ROOF_WATER_TANK = "assets/images/maps/fighting/roof
 inline constexpr const char* ROOF_LAUNDRY = "assets/images/maps/fighting/roof_laundry.png";
 inline constexpr const char* ROOF_AC_RACK = "assets/images/maps/fighting/roof_ac_rack.png";
 inline constexpr const char* ROOF_ANTENNA_DECK = "assets/images/maps/fighting/roof_antenna_deck.png";
-inline constexpr const char* DECO_AC_UNIT = "assets/images/maps/fighting/deco_ac_unit.png";
 inline constexpr const char* DECO_RAILING = "assets/images/maps/fighting/deco_railing.png";
 // 成功湖畔
 inline constexpr const char* LAKE_GROUND = "assets/images/maps/fighting/lake_ground.png";

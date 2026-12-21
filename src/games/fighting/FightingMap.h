@@ -38,6 +38,9 @@ struct Platform {
     // image = nullptr 或檔案不存在 → 退回舊的圖塊畫法
     const char* image = nullptr;
     double imageTopOffset = 0;
+    // 圖片水平位移（世界 px，往右為正；flipX 時自動反向）：圖的主體不在平台正下方時用，
+    // 例如柳樹的樹幹在平台外側、冷氣機架的壁掛鐵板在平台右邊
+    double imageShiftX = 0;
     bool flipX = false;           // 右半邊用左半邊的圖水平翻轉
     bool cables = false;          // 吊索從畫面上緣垂下來接到平台兩端（擦窗吊籃）
     ALLEGRO_BITMAP* bitmap = nullptr;   // loadArt() 解析出來的圖（沒有圖就是 nullptr）
@@ -55,16 +58,6 @@ struct Decoration {
 struct Rope {
     Vec2 from;
     Vec2 to;
-};
-
-// 支撐（程式畫的粗線）：讓懸空的平台看起來有東西撐著（天線台的鐵柱、冷氣機架的支架、柳枝的樹幹）
-// 只是裝飾，不參與碰撞（計畫 013 M6 程式審查 🟡1）
-struct Support {
-    enum class Kind { Steel, Wood };
-    Vec2 from;
-    Vec2 to;
-    float thickness;
-    Kind kind;
 };
 
 // 對打地圖：平台、出局邊界、出生點，以及背景繪製
@@ -108,7 +101,6 @@ private:
     std::vector<Platform> platformList;
     std::vector<Decoration> decorations;
     std::vector<Rope> ropes;
-    std::vector<Support> supports;
     Vec2 spawns[2];
     Rect safeArea;    // 在這個範圍內就不算場外
 };

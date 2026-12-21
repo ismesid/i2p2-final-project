@@ -19,11 +19,13 @@ Rect standardSafeArea() { return Rect(-100, -100000, WORLD_W + 200, 100000 + WOR
 double mirrorX(double x, double w) { return WORLD_W - x - w; }
 
 // 有外觀的平台。imageTopOffset＝平台頂面在圖中的 y（世界像素），數字由 reference/013-art/proc_maps.py 算出
-Platform makePlatform(const Rect& box, bool passThrough, const char* image, double imageTopOffset, bool flipX = false) {
+Platform makePlatform(const Rect& box, bool passThrough, const char* image, double imageTopOffset, bool flipX = false,
+                      double imageShiftX = 0) {
     Platform p{box, passThrough};
     p.image = image;
     p.imageTopOffset = imageTopOffset;
     p.flipX = flipX;
+    p.imageShiftX = imageShiftX;
     return p;
 }
 
@@ -49,12 +51,11 @@ FightingMap FightingMap::lakeside() {
     // 涼亭屋頂：寬 200 剛好是涼亭屋脊那一段平的部分（兩側翹起的飛簷不能站）；柱子和基座是圖的一部分，沒有碰撞
     m.platformList.push_back(makePlatform(Rect(653, 527, 200, 16), true, FightingAssets::LAKE_PAVILION, 0));
 
-    // 柳樹粗枝（樹幹在外側）：從木棧板水平空隙 13、高低差 120
-    m.platformList.push_back(makePlatform(Rect(200, 487, 160, 16), true, FightingAssets::LAKE_WILLOW, 6));
-    m.platformList.push_back(makePlatform(Rect(mirrorX(200, 160), 487, 160, 16), true, FightingAssets::LAKE_WILLOW, 6, true));
-    // 柳枝的樹幹：從枝幹外側的斷口斜斜往下插進湖裡，看起來是長在湖邊的柳樹，不是飄在空中
-    m.supports.push_back({Vec2(209, 492), Vec2(190, WORLD_H), 14, Support::Kind::Wood});
-    m.supports.push_back({Vec2(mirrorX(209, 0), 492), Vec2(mirrorX(190, 0), WORLD_H), 14, Support::Kind::Wood});
+    // 柳樹粗枝：整棵柳樹從湖裡長出來，樹幹在外側、枝幹往中間伸，枝幹頂面就是平台
+    // （圖往外側偏 46 px，因為樹幹不在平台正下方）。從木棧板水平空隙 13、高低差 120
+    m.platformList.push_back(makePlatform(Rect(200, 487, 160, 16), true, FightingAssets::LAKE_WILLOW, 74, false, -46));
+    m.platformList.push_back(
+        makePlatform(Rect(mirrorX(200, 160), 487, 160, 16), true, FightingAssets::LAKE_WILLOW, 74, true, -46));
 
     // 小船：在 y 697～737 之間上下浮動（左右兩艘同相位）；被打飛到場邊時可以踩它救回
     for (int side = 0; side < 2; ++side) {
@@ -109,36 +110,24 @@ FightingMap FightingMap::rooftop() {
     // 中央晾衣架：要二段跳，或從水塔頂跳上去（水平空隙 210、高低差 100）
     m.platformList.push_back(makePlatform(Rect(653, 457, 200, 16), true, FightingAssets::ROOF_LAUNDRY, 2));
 
-    // 外側冷氣機架：被打飛到樓外時可以踩它救回（與樓頂水平空隙 13、高低差 70）
-    m.platformList.push_back(makePlatform(Rect(50, 617, 110, 16), true, FightingAssets::ROOF_AC_RACK, 0));
-    m.platformList.push_back(makePlatform(Rect(mirrorX(50, 110), 617, 110, 16), true, FightingAssets::ROOF_AC_RACK, 0, true));
+    // 外側冷氣機架：壁掛支架的鐵板貼在樓的外牆（x = 173），被打飛到樓外時可以踩它救回
+    // （冷氣機頂面是平台；與樓頂水平空隙 26、高低差 70）
+    m.platformList.push_back(makePlatform(Rect(37, 617, 110, 16), true, FightingAssets::ROOF_AC_RACK, 0, false, 10));
+    m.platformList.push_back(
+        makePlatform(Rect(mirrorX(37, 110), 617, 110, 16), true, FightingAssets::ROOF_AC_RACK, 0, true, 10));
 
-    // 高處天線台：從水塔頂水平空隙 33、高低差 120；整張地圖最高的平台（螢幕 y ≈ 371，在 HUD 之下）
-    m.platformList.push_back(makePlatform(Rect(120, 437, 130, 16), true, FightingAssets::ROOF_ANTENNA_DECK, 168));
-    m.platformList.push_back(makePlatform(Rect(mirrorX(120, 130), 437, 130, 16), true, FightingAssets::ROOF_ANTENNA_DECK, 168, true));
+    // 高處天線台：鐵塔立在樓頂上（塔腳 x 約 175～245），塔頂踏板是平台
+    // 從水塔頂水平空隙 8、高低差 120；整張地圖最高的平台（螢幕 y ≈ 371，在 HUD 之下）
+    m.platformList.push_back(makePlatform(Rect(145, 437, 130, 16), true, FightingAssets::ROOF_ANTENNA_DECK, 142));
+    m.platformList.push_back(
+        makePlatform(Rect(mirrorX(145, 130), 437, 130, 16), true, FightingAssets::ROOF_ANTENNA_DECK, 142, true));
 
-    // 支撐：天線台用兩根鐵柱加一根斜撐立在樓頂上（天線台 x 120～250 和樓頂 173～573 有重疊）；
-    // 冷氣機架用一根橫桿加一根斜撐鎖在樓的外牆（x = 173）。右半邊鏡像
-    const Support leftSupports[] = {
-        {Vec2(185, 452), Vec2(185, 690), 4, Support::Kind::Steel},
-        {Vec2(238, 452), Vec2(238, 690), 4, Support::Kind::Steel},
-        {Vec2(185, 560), Vec2(238, 640), 2, Support::Kind::Steel},
-        {Vec2(150, 622), Vec2(176, 622), 4, Support::Kind::Steel},
-        {Vec2(140, 648), Vec2(176, 676), 3, Support::Kind::Steel},
-    };
-    for (const Support& s : leftSupports) {
-        m.supports.push_back(s);
-        m.supports.push_back({Vec2(mirrorX(s.from.x, 0), s.from.y), Vec2(mirrorX(s.to.x, 0), s.to.y), s.thickness,
-                              s.kind});
-    }
 
     // 晾衣繩：從兩邊水塔頂拉到晾衣架兩端，讓晾衣架不是憑空懸著（畫在平台後面，水塔會蓋住繩子的端點）
     m.ropes.push_back({Vec2(655, 461), Vec2(425, 560)});
     m.ropes.push_back({Vec2(851, 461), Vec2(mirrorX(425, 0), 560)});
 
-    // 裝飾（不參與碰撞）：樓頂上的冷氣室外機、欄杆；底部藏在樓頂帶子後面，看起來是擺在樓頂
-    m.decorations.push_back({FightingAssets::DECO_AC_UNIT, Rect(215, 638, 64, 52)});
-    m.decorations.push_back({FightingAssets::DECO_AC_UNIT, Rect(mirrorX(215, 64), 638, 64, 52), true});
+    // 裝飾（不參與碰撞）：樓頂欄杆（原本的樓頂冷氣機被天線鐵塔的腳擋住，已拿掉）；底部藏在樓頂帶子後面，看起來是擺在樓頂
     m.decorations.push_back({FightingAssets::DECO_RAILING, Rect(451, 668, 120, 22)});
     m.decorations.push_back({FightingAssets::DECO_RAILING, Rect(mirrorX(451, 120), 668, 120, 22), true});
 
@@ -251,12 +240,6 @@ void FightingMap::drawPlatforms(ResourceManager& res) const {
     const ALLEGRO_COLOR ropeOutline = al_map_rgb(48, 32, 44);
     const ALLEGRO_COLOR ropeFill = al_map_rgb(214, 172, 120);
     for (const Rope& r : ropes) drawRope(r.from, r.to, ropeOutline, ropeFill, 6, 1.5f);
-    // 支撐（鐵柱、樹幹）：用同一個「深色外框＋本體」的畫法，顏色配合附近的圖（鐵件藍灰、柳樹深褐）
-    for (const Support& s : supports) {
-        const bool steel = (s.kind == Support::Kind::Steel);
-        drawRope(s.from, s.to, steel ? al_map_rgb(24, 24, 44) : al_map_rgb(45, 26, 22),
-                 steel ? al_map_rgb(118, 128, 168) : al_map_rgb(112, 70, 46), 0, s.thickness);
-    }
     for (const Platform& p : platformList) {
         if (!p.cables || !p.bitmap) continue;
         // 吊籃的兩條吊索：從世界上緣再往上 20 px（畫面震動時上端不會露出空白）垂下來，接在圖上兩個吊環的位置（離左右邊約 10 px、圖上緣往下 6 px）
@@ -274,7 +257,7 @@ void FightingMap::drawPlatforms(ResourceManager& res) const {
                               d.drawRect.y, d.drawRect.w, d.drawRect.h, d.flipX ? ALLEGRO_FLIP_HORIZONTAL : 0);
     }
 
-    // 3. 平台：整張圖水平置中在碰撞框上，圖片上緣 = 碰撞框頂端 − imageTopOffset → 頂面對齊碰撞線
+    // 3. 平台：整張圖水平置中在碰撞框上（再加 imageShiftX），圖片上緣 = 碰撞框頂端 − imageTopOffset → 頂面對齊碰撞線
     for (const Platform& p : platformList) {
         if (!p.bitmap) {
             drawFallback(res, p);
@@ -284,8 +267,9 @@ void FightingMap::drawPlatforms(ResourceManager& res) const {
         const int bh = al_get_bitmap_height(p.bitmap);
         const double w = bw * MAP_ART_SCALE;
         const double h = bh * MAP_ART_SCALE;
-        al_draw_scaled_bitmap(p.bitmap, 0, 0, bw, bh, p.box.center().x - w / 2, p.box.y - p.imageTopOffset, w, h,
-                              p.flipX ? ALLEGRO_FLIP_HORIZONTAL : 0);
+        const double shift = p.flipX ? -p.imageShiftX : p.imageShiftX;
+        al_draw_scaled_bitmap(p.bitmap, 0, 0, bw, bh, p.box.center().x - w / 2 + shift, p.box.y - p.imageTopOffset, w,
+                              h, p.flipX ? ALLEGRO_FLIP_HORIZONTAL : 0);
     }
 }
 
