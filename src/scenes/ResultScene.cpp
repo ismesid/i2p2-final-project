@@ -126,12 +126,22 @@ void ResultScene::update(double dt) {
     }
 }
 
-std::string ResultScene::playerName(bool p1) const {
+std::string ResultScene::playerName(bool p1, bool withTag) const {
     CharacterId id = p1 ? result.p1Char : result.p2Char;
     const std::string& full = CharacterInfo::get(id).displayName();   // 例："Roachy 蟑螂"
     std::string name = full.substr(0, full.find(' '));                // 只取空白前的英文名
-    if (result.p1Char == result.p2Char) name += p1 ? " (P1)" : " (P2)";
+    if (withTag && result.p1Char == result.p2Char) name += p1 ? " (P1)" : " (P2)";
     return name;
+}
+
+std::string ResultScene::statLabel(const std::string& label) const {
+    std::string text = label;
+    const std::pair<const char*, bool> tokens[] = {{"{P1}", true}, {"{P2}", false}};
+    for (const auto& token : tokens) {
+        size_t pos = text.find(token.first);
+        if (pos != std::string::npos) text.replace(pos, 4, playerName(token.second, false));
+    }
+    return text;
 }
 
 std::string ResultScene::headline() const {
@@ -217,21 +227,28 @@ void ResultScene::draw() {
                              "New Record! #" + std::to_string(recordRank + 1), 3);
     }
 
-    // 數據
-    ALLEGRO_FONT* font = res.font(AssetPaths::FONT_CHINESE, 28);
-    float sx = 930;
-    float sy = 230;
-    UiDraw::panel(sx - 30, sy - 20, 340, 280, al_premul_rgba(20, 16, 24, 210), al_map_rgb(230, 190, 120));
+    // 數據（全英文，組員 A 2026-12-21）
+    // 英文標籤比較長（例："Mystery (P1) Damage"），面板加寬、字縮小；高度跟著列數變，不會蓋到敗方名字
+    ALLEGRO_FONT* font = res.font(AssetPaths::FONT_NUMBER, 18);
+    const float rowH = 40;
+    const float panelX = 870;
+    const float panelW = 380;
+    const float panelY = 210;
+    const float panelH = (result.stats.size() + 1) * rowH + 30;   // +1 是最後一列「Time」
+    float sx = panelX + 24;
+    float valueX = panelX + panelW - 24;
+    float sy = panelY + 22;
+    UiDraw::panel(panelX, panelY, panelW, panelH, al_premul_rgba(20, 16, 24, 210), al_map_rgb(230, 190, 120));
     for (const auto& kv : result.stats) {
-        al_draw_text(font, al_map_rgb(240, 232, 220), sx, sy, 0, kv.first.c_str());
-        al_draw_text(font, gold, sx + 280, sy, ALLEGRO_ALIGN_RIGHT, kv.second.c_str());
-        sy += 46;
+        al_draw_text(font, al_map_rgb(240, 232, 220), sx, sy, 0, statLabel(kv.first).c_str());
+        al_draw_text(font, gold, valueX, sy, ALLEGRO_ALIGN_RIGHT, kv.second.c_str());
+        sy += rowH;
     }
     char timeText[32];
     int total = static_cast<int>(result.elapsedSeconds);
     std::snprintf(timeText, sizeof(timeText), "%d:%02d", total / 60, total % 60);
-    al_draw_text(font, al_map_rgb(240, 232, 220), sx, sy, 0, "用時");
-    al_draw_text(font, gold, sx + 280, sy, ALLEGRO_ALIGN_RIGHT, timeText);
+    al_draw_text(font, al_map_rgb(240, 232, 220), sx, sy, 0, "Time");
+    al_draw_text(font, gold, valueX, sy, ALLEGRO_ALIGN_RIGHT, timeText);
 
     menu.draw(res);
 }

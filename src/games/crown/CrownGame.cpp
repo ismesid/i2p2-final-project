@@ -470,8 +470,9 @@ void CrownGame::finishGame() {
     r.p2Char = game.session().p2Char;
     r.elapsedSeconds = elapsed;   // 排行榜「最快獲勝時間」；結算畫面會自己顯示「用時」
     const double win = CrownConfig::WIN_HOLD_SECONDS;
-    r.stats = {{"P1 持有秒數", oneDecimal(std::min(players[0].holdTime(), win))},
-               {"P2 持有秒數", oneDecimal(std::min(players[1].holdTime(), win))}};
+    // {P1}／{P2} 會在結算畫面換成角色英文名（ResultScene::statLabel）
+    r.stats = {{"{P1} Hold Time", oneDecimal(std::min(players[0].holdTime(), win))},
+               {"{P2} Hold Time", oneDecimal(std::min(players[1].holdTime(), win))}};
     finish(r);
 }
 

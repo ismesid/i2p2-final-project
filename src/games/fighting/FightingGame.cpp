@@ -591,9 +591,10 @@ void FightingGame::finishMatch() {
     r.p1Char = game.session().p1Char;
     r.p2Char = game.session().p2Char;
     r.elapsedSeconds = elapsed;
-    r.stats = {{"回合比分", std::to_string(wins[0]) + " : " + std::to_string(wins[1])},
-               {"P1 造成傷害", std::to_string(damageDealt[0])},
-               {"P2 造成傷害", std::to_string(damageDealt[1])}};
+    // {P1}／{P2} 會在結算畫面換成角色英文名（ResultScene::statLabel）
+    r.stats = {{"Rounds", std::to_string(wins[0]) + " : " + std::to_string(wins[1])},
+               {"{P1} Damage", std::to_string(damageDealt[0])},
+               {"{P2} Damage", std::to_string(damageDealt[1])}};
     finish(r);
 }
 

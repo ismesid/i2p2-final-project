@@ -43,7 +43,7 @@ std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game&
         r.p1Char = game.session().p1Char;
         r.p2Char = game.session().p2Char;
         r.elapsedSeconds = 102.4;
-        r.stats = {{"P1 持有秒數", "30.0"}, {"P2 持有秒數", "17.4"}};
+        r.stats = {{"{P1} Hold Time", "30.0"}, {"{P2} Hold Time", "17.4"}};
         return std::make_unique<ResultScene>(game);
     }
     return nullptr;
