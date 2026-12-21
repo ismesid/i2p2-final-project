@@ -50,7 +50,7 @@
 - `virtual void onDemoModeChanged(bool on) {}`：切換的那一刻通知子類別（對打用它在關閉時把能量歸零）。
 - 按鍵偵測位置：`MiniGame::update()` 裡「開場說明開著就 return」那段**之後**、`updateGame(dt)` **之前**。查看模式的說明、ESC、暫停中都會更早 return，所以不會誤觸。條件：`supportsDemoMode()` 為 true，且按了 `ALLEGRO_KEY_0` 或 `ALLEGRO_KEY_PAD_0`。
 - `bool isDemoMode() const`：`supportsDemoMode() && game.session().demoMode`（`Scene` 沒有 `session()`，要經過 `game`）。
-- `bool demoUsedThisMatch`：在 `MiniGame::update()` 處理完 0 鍵切換之後、`updateGame(dt)` 之前，寫 `if (isDemoMode()) demoUsedThisMatch = true;`；`finish()` 時寫進 `result.demoUsed`。這樣中途關掉 Demo 也會被記住。
+- `bool demoUsedThisMatch`：在 `MiniGame::update()` 處理完 0 鍵切換之後、`updateGame(dt)` 之前，寫 `if (isDemoMode()) demoUsedThisMatch = true;`；`finish(const GameResult&)` 收的是 const 參考，所以寫成先 `game.session().lastResult = result;` 再 `game.session().lastResult.demoUsed = demoUsedThisMatch;`。`supportsDemoMode()`、`onDemoModeChanged()`、`isDemoMode()` 放 `MiniGame` 的 protected，`demoUsedThisMatch` 放 private。這樣中途關掉 Demo 也會被記住。
 - `draw()`：在 `drawGame()` 之後、開場說明與暫停選單之前，若 `isDemoMode()` 在畫面底部中間（y ≈ 680）畫「DEMO MODE」標籤，不會蓋住暫停選單，也不會壓到上方計時器。
 
 - **為什麼用「每幀清冷卻」而不是在每個技能裡判斷**：技能類別（`BoostSkill`、`WoodWallSkill`、`BookThrowSkill`…）有 8 個以上，各自決定何時開始冷卻。Demo 模式在遊戲層每幀把冷卻歸零，技能程式幾乎不用改（只有 Roachy 要補一個「使用中不能再發動」的判斷，見 §6-3），也不會漏掉某一個技能。Demo 時可以這樣解釋：Demo 模式是「外掛在遊戲迴圈上」的一層，不碰角色本身的邏輯。
@@ -59,7 +59,7 @@
 - 按鍵：`InputManager::wasKeyPressed(ALLEGRO_KEY_0)`（主鍵盤）和 `ALLEGRO_KEY_PAD_0`（數字鍵盤）。已查證全專案沒有其他地方用到這兩個鍵。
 - HUD：搶蝸牛殼 `CooldownIcon` 會一直顯示可用；對打能量條在「可放大招」時本來就會白色閃爍，Demo 期間會一直閃，等於提示「大招可用」，可以接受。
 - 對打已查證不用改的部分：大招演出由 `ultimateStartedThisFrame() && isInHeavyStartup()` 觸發，跟能量數值無關；出招中 `isActing()` 會擋住重複出招，4 個技能不會疊在一起；每回合重建角色後，下一幀能量就補滿。
-- 截圖除錯：新增 `--set demo=1`（`CrownGame`、`FightingGame` 的 `applyDebugOption` 各加一行設定 `session().demoMode = true`）。注意：對打的 `applyDebugOption` 遇到 guide、map 以外的 key 會直接開局（跳過選地圖），不影響驗收。
+- 截圖除錯：新增 `--set demo=1`（`CrownGame`、`FightingGame` 的 `applyDebugOption` 各加一行設定 `game.session().demoMode = true`）。注意：對打的 `applyDebugOption` 遇到 guide、map 以外的 key 會直接開局（跳過選地圖），不影響驗收。
 
 ## 4. 實作步驟
 1. `Skill::resetCooldown()`、`GameSession::demoMode`、`GameResult::demoUsed`。
@@ -140,3 +140,18 @@
 | 5 | 🟢 | `session()` 要寫成 `game.session()` | 已改 |
 | 6 | 🟢 | `InputManager.h` 也是共用標頭 | 標 ★（只改註解） |
 | 7 | 🟢 | 分割畫面底部標籤蓋分隔線 | 驗收時截圖確認 |
+
+### 第 3 輪審查
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理（Opus 5.5，與第 1、2 輪不同） |
+| 日期 | 2026-12-21 |
+| 判定 | **通過** |
+
+- 前兩輪的 🔴（Roachy 拉扯中重按卡死、選地圖時 players 是 null）都已正確修改，和程式碼對照過。
+- 🟢1 §3 截圖除錯寫成 `session()` → 已改成 `game.session()`。
+- 🟢2 `finish()` 收 const 參考，不能直接改 `result` → 已在 §3 寫清楚改 `lastResult`。
+- 🟢3 存取層級 → 已補：三個虛擬函式 protected、`demoUsedThisMatch` private。
+- 🟢4 選地圖時開過 Demo 就不記排行榜：保守做法，接受。
+- 🟢5 大招滿版演出時 DEMO MODE 標籤會蓋在上面：展示用可接受，實作時截圖確認。
+- 🟢6 Student 丟書在 Demo 下可連發：預期的展示效果，不處理。

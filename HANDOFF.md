@@ -3,9 +3,53 @@
 > 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
 > 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-最後更新：2026-12-21（session 6：PR #13 合併、計畫 013 撰寫與審查）
+最後更新：2026-12-21（session 7：計畫 013 M1、M2 完成，M3 進行中；計畫 014 審查通過）
 
-## ★★ 計畫 013 Demo 前打磨（2026-12-21 session 6）— **新 session 從這裡開始**
+## ★★★ session 7 進度（2026-12-21）— **新 session 從這裡開始**
+分支 `plan/013-demo-polish`（主 repo 資料夾），授權照舊「一路做完」（記憶 `autonomous-013-loop`）。
+
+### 已完成（都已 commit＋push）
+| 里程碑 | commit | 程式審查 |
+|---|---|---|
+| M1 設定、排行榜、結算角色名、BGM 音量 | `36b2748`、`8398593` | 通過 0 🔴（紀錄在 013 文末） |
+| M2 暈眩動畫、狗腳印＋依距離狗叫、神秘人問號、拿掉頭上 P1/P2 | `7e3c7a0`、`3cef215` | 通過 0 🔴 |
+- 組員 A 回饋已做：Settings／Leaderboard **全英文**；結算右側數據欄英文＋用角色名、**不寫 P1/P2**。
+- **還沒做的文件**（留到最後）：Plan.md 決策紀錄（排行榜改成「單場勝利時間」、Settings/Leaderboard 改由 A 做、Plan.md:70 分工敘述）、計畫 014 條目、README 截圖。
+
+### M3 美術（進行中；session 7 最後一個 commit 是「M3 進行中」）
+- 已寫好、可編譯 0 warning、**還沒截圖驗證**：
+  - `UiDraw::setPanelFrame()`＋`UiDraw::nineSlice()`，`panel()` 有框就畫九宮格（角 8 原圖像素、放大 3 倍、底色內縮 6）。
+  - `CooldownIcon::setSlotFrame()`；`draw()` 新增 `dimmed`、`flashProgress`（有預設值，crown 不用改呼叫；M4 用）。
+  - `DialogBox` 內側細線拿掉。
+- **M3 還要做**：
+  1. `Game` 在素材準備好後 `UiDraw::setPanelFrame(...frame_panel.png)`、`CooldownIcon::setSlotFrame(...frame_slot.png)`；用 `al_filename_exists` 判斷，缺檔傳 nullptr（`ResourceManager::bitmap()` 缺檔回洋紅圖，不是 null）。
+  2. `VolumeSlider::draw` 改用 `slider_track/fill/knob.png`（track 133x11 內部 x3–130 y3–8；fill 128x7；knob 21x21）。
+  3. 截圖檢查全部 15 個 `UiDraw::panel` 呼叫處（三款遊戲 ControlsGuide、DialogBox、CrownHud 技能格、Settings、Leaderboard、Result、PauseMenu…）。
+  4. 搶殼抱殼動畫：`TopDownCharacter` 加 `carrying`，16 張 `carry_<dir>_0..3.png` 都存在才用，否則退回胸前殼；大招姿勢 → 胸前殼；`CrownPlayer::headDecorationHeight()` 抱殼時回 0、殼不畫在頭上。
+  5. `StoryActor` 的 `POSE shell` 改用 `carry_right_0`（必要時翻轉）。**不改 lines.txt/scenes.txt（隊友的）**。
+  6. ResultScene：搶殼勝者用 `carry_left_*` 往左走；對打勝者走到 WALK_TO_X 後跳 `dance_0..3`（以 walk_right_0 高度決定縮放，缺檔退回程式動畫）。
+  7. `assets/CREDITS.md` 登記所有新 AI 圖（以吳是悅的角色為基準，GPT image 生成、Claude 後處理）。
+  8. 0 warning → 截圖 → **新的**獨立審查子代理 → 結果貼 013 文末 → commit＋push。
+- 已裝好的素材：`assets/images/ui/frame_panel.png`（112x69，內部已挖空）、`frame_slot.png`、`slider_*.png`、`ui/fighting/*.png`（hp_frame 242x40 內部 x41–234 y13–27、hp_fill、hp_lag、energy_frame 196x19 內部 x7–189 y6–15、energy_fill、energy_full、timer_frame 47x31、nameplate）、`effects/mystery_mark.png`、各角色 `carry_*`、`dance_*`（殼已改藍紫、Mystery 已貼回原頭）。
+- **GPT 額度快沒了 → 不要重生圖**，有問題用後處理修。17 張生成圖都在 `reference/013-art/gen_<name>/<name>.png`，後處理腳本 `reference/013-art/{artlib,proc_carry,proc_dance,proc_sheet}.py`。
+
+### M4 之後
+- M4 對打 HUD：處理 `gen_icons/icons.png`（4x2，每格約 351px，像素約 7）→ `assets/images/ui/icons/fight_<char>_heavy/skill.png`；第 1 列重攻擊（student 木板、roachy 踢、bob 弓、mystery 拳），第 2 列技能（書、翅膀、後跳、衝刺）。用 ui/fighting 的框、`CooldownIcon`（dimmed＝能量不足、flash＝冷卻剛好）、keyLabel 從 InputManager 取，更新 fighting.md §6。
+- M6 對打地圖：`WORLD_VIEW_SCALE 0.85`、頂樓 v2 → 湖畔 v2（素材 `gen_roof_*`、`gen_lake_*` 尚未後處理），fighting.md §5/§7。
+- 最後：Plan.md、README、PR（標註 ★ 共用介面：SaveManager、InputManager::mouseHeld、VolumeSlider、PauseMenu、MiniGame、UiDraw、CooldownIcon、DialogBox；告知組員 B：Settings/Leaderboard、supply BGM 音量、暫停選單/ControlsGuide/DialogBox 外觀、StoryActor）。
+
+### 計畫 014 Demo 模式（按 0 切換、無冷卻、招式無限）
+- `docs/plans/014-demo-mode.md`：審查 3 輪，**第 3 輪通過**（0 🔴，🟢 已併入計畫）。
+- **等組員 A 核准才能寫 code**。核准後在 013 分支另開一個 commit `feat: 計畫 014 Demo 模式`。
+
+### 截圖小抄
+- Git Bash：`export PATH="/c/msys64/ucrt64/bin:$PATH"`（沒加會 exit 127）。
+- 新增的 `--set`：crown `stun=1|2`；result `outcome=…`、`game=crown|fighting|dandori`；leaderboard `tab=`。截圖模式不寫存檔。
+- 用 Python 改原始碼要 `newline=''`，不然會變 CRLF（HANDOFF.md 本身是 CRLF）。
+
+---
+
+## ★★ 計畫 013 Demo 前打磨（2026-12-21 session 6）— 計畫背景
 - **計畫檔**：`docs/plans/013-demo-polish.md`。**組員 A 已核准**（2026-12-21，AI 審查 3 輪，不跑第 4 輪）。
 - **授權：一路做完**。不停下等試玩，每個里程碑只簡短回報；自己截圖驗證，並找獨立子代理做程式審查；只有重大設計改變或程式審查 3 輪未過才停下來問。見記憶 `autonomous-013-loop`。
 - **Demo 12/24** → 全部里程碑都做。搶蝸牛殼和對打頭上的 P1／P2 都拿掉。
