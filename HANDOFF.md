@@ -3,40 +3,33 @@
 > 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
 > 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-最後更新：2026-12-21（session 7：計畫 013 M1、M2 完成，M3 進行中；計畫 014 審查通過）
+最後更新：2026-12-21（session 8：計畫 013 M3 完成待審查，M4 開始）
 
-## ★★★ session 7 進度（2026-12-21）— **新 session 從這裡開始**
+## ★★★ session 8 進度（2026-12-21 晚）— **新 session 從這裡開始**
 分支 `plan/013-demo-polish`（主 repo 資料夾），授權照舊「一路做完」（記憶 `autonomous-013-loop`）。
 
-### 已完成（都已 commit＋push）
+### 已完成
 | 里程碑 | commit | 程式審查 |
 |---|---|---|
-| M1 設定、排行榜、結算角色名、BGM 音量 | `36b2748`、`8398593` | 通過 0 🔴（紀錄在 013 文末） |
-| M2 暈眩動畫、狗腳印＋依距離狗叫、神秘人問號、拿掉頭上 P1/P2 | `7e3c7a0`、`3cef215` | 通過 0 🔴 |
-- 組員 A 回饋已做：Settings／Leaderboard **全英文**；結算右側數據欄英文＋用角色名、**不寫 P1/P2**。
-- **還沒做的文件**（留到最後）：Plan.md 決策紀錄（排行榜改成「單場勝利時間」、Settings/Leaderboard 改由 A 做、Plan.md:70 分工敘述）、計畫 014 條目、README 截圖。
+| M1 設定、排行榜、結算角色名、BGM 音量 | `36b2748`、`8398593` | 通過 0 🔴 |
+| M2 暈眩、狗腳印＋狗叫、神秘人問號、拿掉頭上 P1/P2（搶殼） | `7e3c7a0`、`3cef215` | 通過 0 🔴 |
+| **M3 美術**（九宮格框、拉桿美術、抱殼、劇情抱殼、結算抱殼＋跳舞、CREDITS） | `a0f4fe3`、**`dcbe9ba`**（已 commit，**還沒 push**） | **審查未完成**（見下） |
 
-### M3 美術（進行中；session 7 最後一個 commit 是「M3 進行中」）
-- 已寫好、可編譯 0 warning、**還沒截圖驗證**：
-  - `UiDraw::setPanelFrame()`＋`UiDraw::nineSlice()`，`panel()` 有框就畫九宮格（角 8 原圖像素、放大 3 倍、底色內縮 6）。
-  - `CooldownIcon::setSlotFrame()`；`draw()` 新增 `dimmed`、`flashProgress`（有預設值，crown 不用改呼叫；M4 用）。
-  - `DialogBox` 內側細線拿掉。
-- **M3 還要做**：
-  1. `Game` 在素材準備好後 `UiDraw::setPanelFrame(...frame_panel.png)`、`CooldownIcon::setSlotFrame(...frame_slot.png)`；用 `al_filename_exists` 判斷，缺檔傳 nullptr（`ResourceManager::bitmap()` 缺檔回洋紅圖，不是 null）。
-  2. `VolumeSlider::draw` 改用 `slider_track/fill/knob.png`（track 133x11 內部 x3–130 y3–8；fill 128x7；knob 21x21）。
-  3. 截圖檢查全部 15 個 `UiDraw::panel` 呼叫處（三款遊戲 ControlsGuide、DialogBox、CrownHud 技能格、Settings、Leaderboard、Result、PauseMenu…）。
-  4. 搶殼抱殼動畫：`TopDownCharacter` 加 `carrying`，16 張 `carry_<dir>_0..3.png` 都存在才用，否則退回胸前殼；大招姿勢 → 胸前殼；`CrownPlayer::headDecorationHeight()` 抱殼時回 0、殼不畫在頭上。
-  5. `StoryActor` 的 `POSE shell` 改用 `carry_right_0`（必要時翻轉）。**不改 lines.txt/scenes.txt（隊友的）**。
-  6. ResultScene：搶殼勝者用 `carry_left_*` 往左走；對打勝者走到 WALK_TO_X 後跳 `dance_0..3`（以 walk_right_0 高度決定縮放，缺檔退回程式動畫）。
-  7. `assets/CREDITS.md` 登記所有新 AI 圖（以吳是悅的角色為基準，GPT image 生成、Claude 後處理）。
-  8. 0 warning → 截圖 → **新的**獨立審查子代理 → 結果貼 013 文末 → commit＋push。
-- 已裝好的素材：`assets/images/ui/frame_panel.png`（112x69，內部已挖空）、`frame_slot.png`、`slider_*.png`、`ui/fighting/*.png`（hp_frame 242x40 內部 x41–234 y13–27、hp_fill、hp_lag、energy_frame 196x19 內部 x7–189 y6–15、energy_fill、energy_full、timer_frame 47x31、nameplate）、`effects/mystery_mark.png`、各角色 `carry_*`、`dance_*`（殼已改藍紫、Mystery 已貼回原頭）。
-- **GPT 額度快沒了 → 不要重生圖**，有問題用後處理修。17 張生成圖都在 `reference/013-art/gen_<name>/<name>.png`，後處理腳本 `reference/013-art/{artlib,proc_carry,proc_dance,proc_sheet}.py`。
+- M3 內容（`dcbe9ba`）：`Game::loadUiFrames()` 設 frame_panel/frame_slot；`VolumeSlider` 用 slider_*.png（ART_SCALE 2，缺檔退回程式畫）；`TopDownCharacter` 加 `carry[4]`/`setCarrying()`，放大招或缺圖時胸前畫殼、背對時身後畫 1.7 倍殼讓殼邊露出；`SnailShell` 持有時不畫；`CrownConfig::SHELL_HELD_*`；**★ 新共用介面 `CharacterInfo::hasAllFrames(kind)`**（PR 要標註）；`StoryActor` POSE shell 用 carry 圖（`frameShowsShell()` 虛擬函式）；`ResultScene` 搶殼勝者 carry_left 往左走、對打勝者 `dance_0..3`（縮放用 walk_right_0 高度，缺圖退回翻轉＋彈跳＋擠壓）。
+- 已截圖驗證：所有 UiDraw::panel 呼叫處（Settings、Leaderboard、About、CharacterSelect、ModeSelect、Result、搶殼／第三關／對打暫停選單、ControlsGuide、DialogBox、搶殼技能格）、4 角色 4 方向抱殼＋大招胸前殼、劇情左右兩側抱殼、結算走路→跳舞大小一致、**缺檔退回 4 種都正常**（測完已把檔名改回）。
+- **M3 程式審查**：獨立子代理（Opus）跑到一半撞 5 小時用量上限（20:40 重置），已在 session 8 叫它續跑；**新 session 收不到它的結果 → 重開一個新的獨立審查子代理**：範圍 `git diff 3cef215..dcbe9ba` 的 src/ 與 CREDITS，照 `docs/templates/review_template.md`，結果貼 013 文末 → 有 🔴 就修 → commit＋push。子代理只用 Sonnet／Opus 5.5。
+
+### M4 對打 HUD（剛開始）
+- **已產生、未 commit**：`assets/images/ui/icons/fight_<student|roachy|bob|mystery>_<heavy|skill>.png`（50x50，自帶金框；腳本 `reference/013-art/proc_icons.py`，已目視確認 OK）。
+- 規格：計畫 013 §3.6（血條 hp_frame 左右鏡像＋頭像、延遲紅條 hp_lag、hp_fill 依比例裁切＋tint 漸紅、能量條 energy_frame/fill/full、timer_frame、nameplate、回合點用 snail_shell 縮小、`CooldownIcon` 兩格＋`keyLabel(player, Action2/Action3)`、dimmed＝能量不足、flash＝冷卻剛好（在 `FightingHud::update()` 判斷，上一幀 ratio>0 這一幀 ≤0；重攻擊另要能量夠）、`PlatformCharacter` 加 `heavyCooldownRemaining()`／`skillCooldownRemaining()`、缺檔退回程式畫法）。同時拿掉 `FightingHud::drawHeadLabel`（頭上 P1/P2）。
+- 素材量測（原圖像素）：`hp_frame` 242x40，左端圓形頭像框約 x2–36、y1–38（內部是**不透明深色**，頭像要畫在框上面並限制在圓內，或先畫頭像再蓋框需挖空），長條內部 x41–234、y13–27（深色不透明）；`hp_fill`／`hp_lag` 220x12（可見 x1–218、y1–11）；`energy_frame` 196x19 內部 x7–189 y6–15；`energy_fill/full` 196x11；`timer_frame` 47x31（內部深色）；`nameplate` 94x15。建議 HUD 用 2 倍像素：hp_frame 484x80，左邊 x=20、右邊鏡像 x=776，計時框在中央。
+- 現有程式 `src/games/fighting/FightingHud.cpp`（BAR_W 460、BAR_Y 34、MARGIN 40；HP 從靠中間那側減少）。
+- 完成後：截圖（夕陽、夜景兩張地圖）→ 獨立審查 → 更新 fighting.md §6 → commit＋push。
 
 ### M4 之後
-- M4 對打 HUD：處理 `gen_icons/icons.png`（4x2，每格約 351px，像素約 7）→ `assets/images/ui/icons/fight_<char>_heavy/skill.png`；第 1 列重攻擊（student 木板、roachy 踢、bob 弓、mystery 拳），第 2 列技能（書、翅膀、後跳、衝刺）。用 ui/fighting 的框、`CooldownIcon`（dimmed＝能量不足、flash＝冷卻剛好）、keyLabel 從 InputManager 取，更新 fighting.md §6。
-- M6 對打地圖：`WORLD_VIEW_SCALE 0.85`、頂樓 v2 → 湖畔 v2（素材 `gen_roof_*`、`gen_lake_*` 尚未後處理），fighting.md §5/§7。
-- 最後：Plan.md、README、PR（標註 ★ 共用介面：SaveManager、InputManager::mouseHeld、VolumeSlider、PauseMenu、MiniGame、UiDraw、CooldownIcon、DialogBox；告知組員 B：Settings/Leaderboard、supply BGM 音量、暫停選單/ControlsGuide/DialogBox 外觀、StoryActor）。
+- M6 對打地圖：`WORLD_VIEW_SCALE 0.85`、頂樓 v2 → 湖畔 v2（素材 `gen_roof_*`、`gen_lake_*` 未後處理），fighting.md §5/§7。
+- 最後：Plan.md 決策紀錄（排行榜改「單場勝利時間」、Settings/Leaderboard 改由 A 做、Plan.md:70 分工敘述）、計畫 014 條目、README 截圖、PR（標註 ★ 共用介面：SaveManager、InputManager::mouseHeld、VolumeSlider、PauseMenu、MiniGame、UiDraw、CooldownIcon、DialogBox、**CharacterInfo::hasAllFrames**；告知組員 B：Settings/Leaderboard、supply BGM 音量、暫停選單/ControlsGuide/DialogBox 外觀、StoryActor）。
+- **GPT 額度快沒了 → 不要重生圖**，有問題用後處理修。生成圖在 `reference/013-art/gen_<name>/`。
 
 ### 計畫 014 Demo 模式（按 0 切換、無冷卻、招式無限）
 - `docs/plans/014-demo-mode.md`：審查 3 輪，**第 3 輪通過**（0 🔴，🟢 已併入計畫）。
