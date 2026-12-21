@@ -120,12 +120,21 @@ void LobbyScene::draw() {
             Rect card = cardBounds(button);
             Rect r = button.rect();
             auto edge = selected ? al_map_rgb(255, 222, 76) : al_map_rgb(161, 101, 49);
-            al_draw_filled_rectangle(card.x, card.y, card.right(), card.bottom(), al_map_rgb(47, 25, 30));
+            const auto base = al_map_rgb(47, 25, 30);
+            constexpr float radius = 16;
+            al_draw_filled_rounded_rectangle(card.x, card.y, card.right(), card.bottom(), radius, radius, base);
             if (previews[i]) {
-                al_draw_scaled_bitmap(previews[i], 0, 0, 640, 360, r.x, r.y - GAP - IMAGE_H, r.w, IMAGE_H, 0);
+                float top = r.y - GAP - IMAGE_H;
+                al_draw_scaled_bitmap(previews[i], 0, 0, 640, 360, r.x, top, r.w, IMAGE_H, 0);
+                // 用卡片底色收圓縮圖四角，保留原圖比例。
+                al_draw_rounded_rectangle(r.x - 2, top - 2, r.right() + 2, top + IMAGE_H + 2,
+                                          12, 12, base, 8);
             }
-            al_draw_rectangle(card.x, card.y, card.right(), card.bottom(), edge, selected ? 6 : 2);
+            button.draw(res, selected, selected && leaving);
+            al_draw_rounded_rectangle(card.x, card.y, card.right(), card.bottom(), radius, radius,
+                                      edge, selected ? 6 : 2);
+        } else {
+            button.draw(res, selected, selected && leaving);
         }
-        button.draw(res, selected, selected && leaving);
     }
 }
