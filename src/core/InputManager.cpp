@@ -25,11 +25,18 @@ void InputManager::handleEvent(const ALLEGRO_EVENT& event) {
     case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN:
         mousePosX = event.mouse.x;
         mousePosY = event.mouse.y;
-        if (event.mouse.button == 1) mouseClickedFlag = true;
+        if (event.mouse.button == 1) {
+            mouseClickedFlag = true;
+            mouseHeldFlag = true;
+        }
+        break;
+    case ALLEGRO_EVENT_MOUSE_BUTTON_UP:
+        if (event.mouse.button == 1) mouseHeldFlag = false;
         break;
     case ALLEGRO_EVENT_DISPLAY_SWITCH_OUT:
         // 切出視窗時可能收不到放開按鍵的事件。
         for (bool& down : keyDown) down = false;
+        mouseHeldFlag = false;
         endFrame();
         mousePosX = -1;
         mousePosY = -1;
@@ -106,6 +113,7 @@ int InputManager::mouseX() const { return mousePosX; }
 int InputManager::mouseY() const { return mousePosY; }
 bool InputManager::mouseMoved() const { return mouseMovedFlag; }
 bool InputManager::mouseClicked() const { return mouseClickedFlag; }
+bool InputManager::mouseHeld() const { return mouseHeldFlag; }
 
 void InputManager::injectKey(int keycode, bool down) { setKey(keycode, down); }
 void InputManager::setRealInputEnabled(bool enabled) { realInputEnabled = enabled; }

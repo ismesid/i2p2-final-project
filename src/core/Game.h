@@ -5,6 +5,7 @@
 #include "core/GameSession.h"
 #include "core/InputManager.h"
 #include "core/ResourceManager.h"
+#include "core/SaveManager.h"
 #include "core/SceneManager.h"
 #include "utils/Random.h"
 #include "utils/Rect.h"
@@ -34,6 +35,7 @@ public:
     SceneManager& scenes();
     GameSession& session();
     Random& random();
+    SaveManager& save();
 
     bool isDebugDraw() const;
     bool isScreenshotMode() const;
@@ -62,5 +64,6 @@ private:
     SceneManager sceneManager;
     GameSession gameSession;
     Random randomGenerator;
+    SaveManager saveManager{options.screenshot};   // 截圖模式不寫入存檔
     bool running = true;
 };

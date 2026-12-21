@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ui/VolumeSlider.h"
 #include "utils/Rect.h"
 
 #include <string>
@@ -20,7 +21,8 @@ public:
     void open();                          // 每次打開時游標回到「繼續」
     // true = 多一項「Controls」（有開場按鍵說明的小遊戲才開，計畫 010）
     void setHasControls(bool hasControls);
-    Result update(const InputManager& input, AudioManager& audio);
+    // dt：按住左右鍵連續調音量需要計時
+    Result update(const InputManager& input, AudioManager& audio, double dt);
     void draw(ResourceManager& resources, const AudioManager& audio) const;
 
 private:
@@ -30,11 +32,13 @@ private:
     float panelHeight() const;   // 面板高度跟著項目數變
     float panelY() const;
     Rect itemRect(int index) const;
-    void changeVolume(Item item, int step, AudioManager& audio);
+    void layoutSliders();   // 項目數改變時，重新擺放兩條拉桿的位置
 
     std::string exitText;
     // 目前顯示的項目（依序）；selected 是這個 vector 的位置
     // 用 vector 而不是固定編號：多插一項 Controls 時，後面的音量列、離開不會錯位
     std::vector<Item> items = {RESUME, RESTART, BGM, SFX, EXIT};
     int selected = 0;
+    VolumeSlider bgmSlider{"Music"};
+    VolumeSlider sfxSlider{"Sound"};
 };

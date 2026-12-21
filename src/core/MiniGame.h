@@ -32,6 +32,9 @@ protected:
 private:
     void restart();
     void exitToMenu();
+    // 暫停選單關閉：取消暫停並存音量設定（Resume、ESC、Restart、Exit 都走這裡，計畫 013）
+    void closePause();
+    void saveAudioSettings();
     // 第一次 update() 或 draw() 時才呼叫 controlsSheet()：
     // 建構子裡呼叫虛擬函式只會呼叫到父類別的版本（子類別還沒建好），所以不能放在建構子
     void initGuideOnce();

@@ -24,10 +24,15 @@ private:
     void drawWinner(CharacterId id, const char* label, ALLEGRO_FONT* font, ALLEGRO_COLOR color);
     void drawCharacter(CharacterId id, ALLEGRO_BITMAP* frame, float x, float y, bool dimmed);
     std::string headline() const;
+    // 角色英文名（標題字型沒有中文字形，所以不用 displayName）；自由模式兩人同角色時加上 (P1)／(P2)
+    std::string playerName(bool p1) const;
+    void recordToLeaderboard();
 
     GameResult result;
     ButtonMenu menu;
     bool leaving = false;
+    double clock = 0;      // 畫面開了幾秒（「New Record!」閃爍用）
+    int recordRank = -1;   // 這場進了排行榜第幾名（0 = 第 1 名），沒進是 -1
 
     // 勝者走路動畫與影格寬度，供搶蝸牛殼結算計算離場終點。
     Animation winnerWalk;

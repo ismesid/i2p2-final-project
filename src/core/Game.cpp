@@ -51,6 +51,10 @@ bool Game::init() {
     if (!audioOk) std::fprintf(stderr, "音效初始化失敗，遊戲將靜音執行\n");
 
     setupAssetDirectory();
+    // 存檔路徑 save/ 是相對於專案根目錄，所以要在切換資料夾之後才讀
+    saveManager.load();
+    audioManager.setBgmVolume(saveManager.bgmVolume());
+    audioManager.setSfxVolume(saveManager.sfxVolume());
 
     al_set_new_window_title("King of the House");
     al_set_new_display_flags(options.screenshot ? ALLEGRO_WINDOWED : ALLEGRO_FULLSCREEN_WINDOW);
@@ -257,6 +261,7 @@ AudioManager& Game::audio() { return audioManager; }
 SceneManager& Game::scenes() { return sceneManager; }
 GameSession& Game::session() { return gameSession; }
 Random& Game::random() { return randomGenerator; }
+SaveManager& Game::save() { return saveManager; }
 
 bool Game::isDebugDraw() const { return options.debugDraw; }
 bool Game::isScreenshotMode() const { return options.screenshot; }

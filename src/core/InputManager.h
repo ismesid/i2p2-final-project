@@ -38,6 +38,7 @@ public:
     int mouseY() const;
     bool mouseMoved() const;      // 這一幀滑鼠有移動
     bool mouseClicked() const;    // 這一幀左鍵剛按下
+    bool mouseHeld() const;       // 左鍵按住中（拖曳音量拉桿用）
 
     // 模擬輸入（截圖除錯模式用）
     void injectKey(int keycode, bool down);
@@ -62,5 +63,6 @@ private:
     int mousePosY = -1;
     bool mouseMovedFlag = false;
     bool mouseClickedFlag = false;
+    bool mouseHeldFlag = false;
     bool realInputEnabled = true;
 };

@@ -21,7 +21,7 @@ public:
     static bool isAvailable(GameId id);
     static std::string gameName(GameId id);
 
-    // 組員 B 負責的畫面（目前是佔位），backToLobby = 返回時回大廳，否則回主選單
+    // 設定與排行榜（計畫 013 由組員 A 完成），backToLobby = 返回時回大廳，否則回主選單
     static std::unique_ptr<Scene> createSettings(Game& game);
     static std::unique_ptr<Scene> createLeaderboard(Game& game, bool backToLobby);
 };

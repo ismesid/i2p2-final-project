@@ -37,7 +37,21 @@ ResultScene::ResultScene(Game& game) : Scene(game), result(game.session().lastRe
     menu.addButton(Button(Rect(170, 600, 280, 84), "Restart", ButtonStyle::Red));
     menu.addButton(Button(Rect(500, 600, 280, 84), story ? "Next Stage" : "Back to Lobby", ButtonStyle::Red));
     menu.addButton(Button(Rect(830, 600, 280, 84), "Main Menu", ButtonStyle::Red));
+    // 故事模式最常按的是「下一關」，游標預設停在那裡（自由模式維持 Restart）
+    if (story) menu.setSelected(NEXT);
     setupCharacters();
+    recordToLeaderboard();
+}
+
+void ResultScene::recordToLeaderboard() {
+    // 只記錄有勝方的對戰；平手不記錄（計畫 013 §3.3）
+    if (!isVersus(result.outcome)) return;
+    LeaderboardEntry entry;
+    entry.game = result.game;
+    entry.winner = (result.outcome == Outcome::P2Win) ? result.p2Char : result.p1Char;
+    entry.seconds = result.elapsedSeconds;
+    entry.score = result.score;
+    recordRank = game.save().addRecord(entry);
 }
 
 void ResultScene::setupCharacters() {
@@ -86,6 +100,7 @@ void ResultScene::applyDebugOption(const std::string& key, const std::string& va
 }
 
 void ResultScene::update(double dt) {
+    clock += dt;
     if (leaving) return;
     if (walkTimer < walkDuration()) {
         walkTimer = std::min(walkTimer + dt, walkDuration());
@@ -111,10 +126,18 @@ void ResultScene::update(double dt) {
     }
 }
 
+std::string ResultScene::playerName(bool p1) const {
+    CharacterId id = p1 ? result.p1Char : result.p2Char;
+    const std::string& full = CharacterInfo::get(id).displayName();   // 例："Roachy 蟑螂"
+    std::string name = full.substr(0, full.find(' '));                // 只取空白前的英文名
+    if (result.p1Char == result.p2Char) name += p1 ? " (P1)" : " (P2)";
+    return name;
+}
+
 std::string ResultScene::headline() const {
     switch (result.outcome) {
-    case Outcome::P1Win: return "P1 Wins!";
-    case Outcome::P2Win: return "P2 Wins!";
+    case Outcome::P1Win: return playerName(true) + " Wins!";
+    case Outcome::P2Win: return playerName(false) + " Wins!";
     case Outcome::Draw: return "Draw!";
     case Outcome::CoopClear: return "Co-op Clear!";
     case Outcome::CoopFail: return "Co-op Failed";
@@ -176,14 +199,22 @@ void ResultScene::draw() {
         CharacterId winner = p1Won ? result.p1Char : result.p2Char;
         CharacterId loser = p1Won ? result.p2Char : result.p1Char;
         ALLEGRO_FONT* tag = res.font(AssetPaths::FONT_NUMBER, 24);
-        drawWinner(winner, p1Won ? "P1 Wins" : "P2 Wins", tag, gold);
+        const std::string winnerTag = playerName(p1Won) + " Wins";
+        drawWinner(winner, winnerTag.c_str(), tag, gold);
         drawCharacter(loser, nullptr, LOSER_X, FEET_Y, true);
         UiDraw::outlinedText(tag, al_map_rgb(180, 180, 190), al_map_rgb(20, 20, 20), LOSER_X, FEET_Y + 6,
-                             ALLEGRO_ALIGN_CENTRE, p1Won ? "P2" : "P1", 2);
+                             ALLEGRO_ALIGN_CENTRE, playerName(!p1Won), 2);
     } else {
         bool dim = (result.outcome == Outcome::CoopFail);
         drawCharacter(result.p1Char, nullptr, 420, FEET_Y, dim);
         drawCharacter(result.p2Char, nullptr, 640, FEET_Y, dim);
+    }
+
+    // 進了排行榜前 5 名：在標題下方閃爍「New Record!」
+    if (recordRank >= 0 && static_cast<int>(clock * 3) % 2 == 0) {
+        UiDraw::outlinedText(res.font(AssetPaths::FONT_NUMBER, 32), al_map_rgb(255, 120, 90), al_map_rgb(50, 20, 10),
+                             Game::SCREEN_W / 2.0f, 100, ALLEGRO_ALIGN_CENTRE,
+                             "New Record! #" + std::to_string(recordRank + 1), 3);
     }
 
     // 數據

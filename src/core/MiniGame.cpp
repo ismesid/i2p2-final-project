@@ -46,8 +46,12 @@ void MiniGame::update(double dt) {
 
     // ESC：開關暫停選單（選單開著時按 ESC = 繼續）
     if (game.input().backPressed()) {
-        paused = !paused;
-        if (paused) pauseMenu.open();
+        if (paused) {
+            closePause();
+        } else {
+            paused = true;
+            pauseMenu.open();
+        }
         return;
     }
 
@@ -62,18 +66,26 @@ void MiniGame::update(double dt) {
         return;
     }
 
-    switch (pauseMenu.update(game.input(), game.audio())) {
-    case PauseMenu::Result::Resume: paused = false; break;
-    case PauseMenu::Result::Restart: restart(); break;
+    switch (pauseMenu.update(game.input(), game.audio(), dt)) {
+    case PauseMenu::Result::Resume: closePause(); break;
+    case PauseMenu::Result::Restart:
+        closePause();
+        restart();
+        break;
     case PauseMenu::Result::Controls:
         if (guide.isOpen()) {
-            paused = false;   // 開場說明（Ready）本來就開著 → 直接回到它，不要蓋掉兩人的準備狀態
+            closePause();   // 開場說明（Ready）本來就開著 → 直接回到它，不要蓋掉兩人的準備狀態
         } else {
+            // 暫停選單只是暫時被說明蓋住（關掉說明會回到暫停選單），所以只存檔、不取消暫停
+            saveAudioSettings();
             // 只打開就結束這一幀：同一下確認鍵不會立刻把說明關掉
             guide.open(guideSheet, game.session().p1Char, game.session().p2Char, ControlsGuide::Mode::View);
         }
         break;
-    case PauseMenu::Result::Exit: exitToMenu(); break;
+    case PauseMenu::Result::Exit:
+        closePause();
+        exitToMenu();
+        break;
     case PauseMenu::Result::None: break;
     }
 }
@@ -97,6 +109,16 @@ void MiniGame::finish(const GameResult& result) {
 
 GameId MiniGame::gameId() const { return id; }
 bool MiniGame::isPaused() const { return paused; }
+
+void MiniGame::closePause() {
+    paused = false;
+    saveAudioSettings();
+}
+
+void MiniGame::saveAudioSettings() {
+    // PauseMenu 只拿得到 AudioManager，所以存檔由這裡負責
+    game.save().saveSettings(game.audio().bgmVolume(), game.audio().sfxVolume());
+}
 
 void MiniGame::restart() {
     finished = true;

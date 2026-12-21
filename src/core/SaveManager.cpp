@@ -1,0 +1,149 @@
+#include "core/SaveManager.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+namespace {
+const char* SAVE_DIR = "save";
+const char* SETTINGS_FILE = "save/settings.txt";
+const char* LEADERBOARD_FILE = "save/leaderboard.txt";
+const int KEEP_PER_GAME = 20;   // 檔案裡每款遊戲最多留幾筆（畫面只顯示前 5）
+
+std::string gameKey(GameId game) {
+    switch (game) {
+    case GameId::Crown: return "crown";
+    case GameId::Fighting: return "fighting";
+    case GameId::Dandori: return "supply";
+    }
+    return "crown";
+}
+
+bool gameFromKey(const std::string& key, GameId& out) {
+    if (key == "crown") out = GameId::Crown;
+    else if (key == "fighting") out = GameId::Fighting;
+    else if (key == "supply") out = GameId::Dandori;
+    else return false;
+    return true;
+}
+
+// 把一行用 | 切開
+std::vector<std::string> split(const std::string& line) {
+    std::vector<std::string> parts;
+    std::stringstream ss(line);
+    std::string part;
+    while (std::getline(ss, part, '|')) parts.push_back(part);
+    return parts;
+}
+
+double clamp01(double v) { return std::clamp(v, 0.0, 1.0); }
+}  // namespace
+
+SaveManager::SaveManager(bool readOnly) : readOnly(readOnly) {}
+
+void SaveManager::load() {
+    loadSettings();
+    loadLeaderboard();
+}
+
+void SaveManager::loadSettings() {
+    std::ifstream in(SETTINGS_FILE);
+    std::string line;
+    while (std::getline(in, line)) {
+        size_t eq = line.find('=');
+        if (eq == std::string::npos) continue;
+        std::string key = line.substr(0, eq);
+        // atof 遇到壞資料回傳 0，不會丟例外；再夾在 0~1 之間
+        double value = clamp01(std::atof(line.substr(eq + 1).c_str()));
+        if (key == "bgm") bgm = value;
+        if (key == "sfx") sfx = value;
+    }
+}
+
+void SaveManager::loadLeaderboard() {
+    records.clear();
+    std::ifstream in(LEADERBOARD_FILE);
+    std::string line;
+    while (std::getline(in, line)) {
+        // 一行：遊戲|勝方角色|用時|分數|日期，欄位不對就跳過這行
+        std::vector<std::string> parts = split(line);
+        if (parts.size() != 5) continue;
+        LeaderboardEntry e;
+        if (!gameFromKey(parts[0], e.game)) continue;
+        if (!CharacterInfo::fromKey(parts[1], e.winner)) continue;
+        e.seconds = std::atof(parts[2].c_str());
+        e.score = std::atoi(parts[3].c_str());
+        e.date = parts[4];
+        records.push_back(e);
+    }
+}
+
+double SaveManager::bgmVolume() const { return bgm; }
+double SaveManager::sfxVolume() const { return sfx; }
+
+bool SaveManager::ensureFolder() const {
+    std::error_code ec;   // 用 error_code 版本：失敗時不丟例外
+    std::filesystem::create_directories(SAVE_DIR, ec);
+    return !ec;
+}
+
+void SaveManager::saveSettings(double newBgm, double newSfx) {
+    bgm = clamp01(newBgm);
+    sfx = clamp01(newSfx);
+    if (readOnly || !ensureFolder()) return;
+    std::ofstream out(SETTINGS_FILE);
+    out << "bgm=" << bgm << "\n" << "sfx=" << sfx << "\n";
+}
+
+bool SaveManager::usesScore(GameId game) { return game == GameId::Dandori; }
+
+bool SaveManager::better(const LeaderboardEntry& a, const LeaderboardEntry& b) {
+    if (usesScore(a.game)) return a.score > b.score;
+    return a.seconds < b.seconds;
+}
+
+int SaveManager::addRecord(LeaderboardEntry entry) {
+    if (entry.date.empty()) entry.date = todayString();
+
+    // 名次 = 同款遊戲中「不比新紀錄差」的筆數（同分時舊紀錄排前面）
+    int rank = 0;
+    for (const LeaderboardEntry& e : records) {
+        if (e.game == entry.game && !better(entry, e)) rank++;
+    }
+    records.push_back(entry);
+    writeLeaderboard();
+    return rank < TOP_N ? rank : -1;
+}
+
+std::vector<LeaderboardEntry> SaveManager::top(GameId game, int n) const {
+    std::vector<LeaderboardEntry> list;
+    for (const LeaderboardEntry& e : records) {
+        if (e.game == game) list.push_back(e);
+    }
+    // stable_sort：同分時保留加入順序（先達成的排前面）
+    std::stable_sort(list.begin(), list.end(), better);
+    if (static_cast<int>(list.size()) > n) list.resize(n);
+    return list;
+}
+
+void SaveManager::writeLeaderboard() const {
+    if (readOnly || !ensureFolder()) return;
+    std::ofstream out(LEADERBOARD_FILE);
+    for (GameId game : {GameId::Crown, GameId::Fighting, GameId::Dandori}) {
+        for (const LeaderboardEntry& e : top(game, KEEP_PER_GAME)) {
+            out << gameKey(e.game) << '|' << CharacterInfo::get(e.winner).key() << '|' << e.seconds << '|'
+                << e.score << '|' << e.date << '\n';
+        }
+    }
+}
+
+std::string SaveManager::todayString() {
+    std::time_t now = std::time(nullptr);
+    std::tm* local = std::localtime(&now);
+    char buf[16] = "";
+    if (local) std::strftime(buf, sizeof(buf), "%Y-%m-%d", local);
+    return buf;
+}

@@ -19,7 +19,7 @@ const float FIRST_ROW_OFFSET = 110;   // 標題下面第一列的位置
 const float BOTTOM_PADDING = 30;
 }  // namespace
 
-PauseMenu::PauseMenu(const std::string& exitLabel) : exitText(exitLabel) {}
+PauseMenu::PauseMenu(const std::string& exitLabel) : exitText(exitLabel) { layoutSliders(); }
 
 void PauseMenu::open() { selected = 0; }   // 第 0 項一定是「繼續」
 
@@ -30,6 +30,14 @@ void PauseMenu::setHasControls(bool hasControls) {
         items = {RESUME, RESTART, BGM, SFX, EXIT};
     }
     selected = 0;
+    layoutSliders();
+}
+
+void PauseMenu::layoutSliders() {
+    for (int i = 0; i < itemCount(); i++) {
+        if (items[i] == BGM) bgmSlider.setRect(itemRect(i));
+        if (items[i] == SFX) sfxSlider.setRect(itemRect(i));
+    }
 }
 
 int PauseMenu::itemCount() const { return static_cast<int>(items.size()); }
@@ -41,39 +49,31 @@ Rect PauseMenu::itemRect(int index) const {
     return Rect(PANEL_X + 40, panelY() + FIRST_ROW_OFFSET + index * ROW_H, PANEL_W - 80, ROW_H - 10);
 }
 
-void PauseMenu::changeVolume(Item item, int step, AudioManager& audio) {
-    // 以 10% 為一格，四捨五入避免小數誤差
-    if (item == BGM) {
-        double v = std::round(audio.bgmVolume() * 10 + step) / 10.0;
-        audio.setBgmVolume(v);
-    } else if (item == SFX) {
-        double v = std::round(audio.sfxVolume() * 10 + step) / 10.0;
-        audio.setSfxVolume(v);
-        audio.playSfx(AssetPaths::SFX_SELECT);   // 讓玩家聽到新的音效音量
-    }
-}
-
-PauseMenu::Result PauseMenu::update(const InputManager& input, AudioManager& audio) {
+PauseMenu::Result PauseMenu::update(const InputManager& input, AudioManager& audio, double dt) {
     const int count = itemCount();
+    const bool dragging = bgmSlider.isDragging() || sfxSlider.isDragging();
     if (input.menuUp()) selected = (selected + count - 1) % count;
     if (input.menuDown()) selected = (selected + 1) % count;
-    if (input.menuLeft()) changeVolume(items[selected], -1, audio);
-    if (input.menuRight()) changeVolume(items[selected], 1, audio);
 
-    // 滑鼠
+    // 滑鼠：拖曳拉桿時不要因為滑過別列就換游標
     int hovered = -1;
     for (int i = 0; i < count; i++) {
         if (itemRect(i).contains(input.mouseX(), input.mouseY())) hovered = i;
     }
-    if (input.mouseMoved() && hovered >= 0) selected = hovered;
-    if (input.mouseClicked() && hovered >= 0) {
-        selected = hovered;
-        if (items[hovered] == BGM || items[hovered] == SFX) {
-            // 點左半邊減少、右半邊增加
-            Rect r = itemRect(hovered);
-            changeVolume(items[hovered], input.mouseX() < r.center().x ? -1 : 1, audio);
-            return Result::None;
-        }
+    if (input.mouseMoved() && hovered >= 0 && !dragging) selected = hovered;
+    if (input.mouseClicked() && hovered >= 0) selected = hovered;
+
+    // 音量拉桿（鍵盤左右、滑鼠點擊或拖曳都由 VolumeSlider 處理）
+    const bool onBgm = items[selected] == BGM;
+    const bool onSfx = items[selected] == SFX;
+    audio.setBgmVolume(bgmSlider.update(input, dt, onBgm, audio.bgmVolume()));
+    double newSfx = sfxSlider.update(input, dt, onSfx, audio.sfxVolume());
+    if (newSfx != audio.sfxVolume()) {
+        audio.setSfxVolume(newSfx);
+        audio.playSfx(AssetPaths::SFX_SELECT);   // 每動一格播一次，讓玩家聽到新的音效音量
+    }
+    if (input.mouseClicked() && hovered >= 0 && (items[hovered] == BGM || items[hovered] == SFX)) {
+        return Result::None;   // 點音量列只調音量，不算「確認」
     }
 
     bool confirm = input.menuConfirm() || (input.mouseClicked() && hovered >= 0);
@@ -123,16 +123,10 @@ void PauseMenu::draw(ResourceManager& resources, const AudioManager& audio) cons
         default: label = exitText; break;
         }
 
-        if (item == BGM || item == SFX) {
-            // 音量列：左邊文字、右邊「◀ 70% ▶」（三角形用畫的，字型不一定有符號）
-            double vol = (item == BGM) ? audio.bgmVolume() : audio.sfxVolume();
-            UiDraw::outlinedText(font, c, dark, r.x + 20, textY, ALLEGRO_ALIGN_LEFT, label);
-            std::string percent = std::to_string(static_cast<int>(std::round(vol * 100))) + "%";
-            float cx = r.right() - 100;
-            float cy = r.y + r.h / 2;
-            UiDraw::outlinedText(font, c, dark, cx, textY, ALLEGRO_ALIGN_CENTRE, percent);
-            al_draw_filled_triangle(cx - 70, cy, cx - 56, cy - 10, cx - 56, cy + 10, c);
-            al_draw_filled_triangle(cx + 70, cy, cx + 56, cy - 10, cx + 56, cy + 10, c);
+        if (item == BGM) {
+            bgmSlider.draw(resources, audio.bgmVolume(), isSel);
+        } else if (item == SFX) {
+            sfxSlider.draw(resources, audio.sfxVolume(), isSel);
         } else {
             UiDraw::outlinedText(font, c, dark, r.center().x, textY, ALLEGRO_ALIGN_CENTRE, label);
         }
