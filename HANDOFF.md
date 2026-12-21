@@ -3,7 +3,34 @@
 > 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
 > 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-最後更新：2026-12-21 05:40（session 5：計畫 012 完成、PR #12）
+最後更新：2026-12-21（session 6：PR #13 合併、計畫 013 撰寫與審查）
+
+## ★★ 計畫 013 Demo 前打磨（2026-12-21 session 6）— **新 session 從這裡開始**
+- **計畫檔**：`docs/plans/013-demo-polish.md`。AI 審查跑了 3 輪，第 3 輪仍判定需修改，但意見已全部處理並記錄在計畫檔文末。已達 3 輪上限，交給組員 A 決定：直接核准，或再審第 4 輪。**組員 A 還沒核准**。新 session 第一件事是請組員 A 核准，並問是否授權「一路做完」（像 012 那樣）。沒授權就每個里程碑停下給試玩清單（`CLAUDE.md`）。
+- **來源**：組員 A 實機試玩 16 項回饋＋追加三項：
+  - 對打地圖可以大改（平台配置也可以重設計）
+  - HUD 血條等要更符合風格
+  - 對打可以稍微縮小人物，讓地圖更豐富 → 計畫用 `WORLD_VIEW_SCALE = 0.85` 縮小整個世界的畫法，遊戲數值不動
+  - 對打角色頭上不要 P1／P2 標籤
+  - 劇情台詞改由隊友負責（我們只改劇情裡的持殼姿勢）
+- **工具限制（組員 A 指定）**：
+  - 美術只用 GPT image（不經 Astra，Claude 寫 prompt 和驗收）
+  - 子代理只用 Sonnet／Opus 5.5
+- **里程碑**：M1a 設定與結算 → M1b 排行榜 → M2 搶蝸牛殼 → M6 頂樓 → M3 美術 → M4 對打 HUD → M6 湖畔。**劇情台詞改由隊友負責，不做**；但劇情的持殼姿勢（`StoryActor` 的 `POSE shell`）由我們改成抱著。分支 `plan/013-demo-polish`，完成後開 PR，由組員 A 自審。
+- **查證過的事實**（不用重查）：
+  - Settings／Leaderboard 都是 `PlaceholderScene`。`SaveManager` 不存在。
+  - `dog_footprint.png`、`stunned_particle.png` 素材都在，但沒被用到。
+  - 舊作狗叫是循環播放，音量 = 1 − 距離/最大距離（`reference/crown-cocos/assets/scripts/Dog.ts`）。
+  - `supply_courtyard.wav` 平均 −26 dB；其他 BGM 約 −12～−14 dB；`fighting.ogg` −19.6 dB。
+  - 劇情模式對打固定用宿舍頂樓（`FightingGame.cpp:29-31`）。
+  - 一段跳約 180 px（`JUMP_SPEED = 850`），可以二段跳。
+  - `ResourceManager::bitmap()` 缺檔會回傳洋紅替代圖，不是 null。
+- **同一 session 也做了**：隊友 `plan/009-supply-game-d9r2` 已審查並合併（PR #13）。舊分支 `plan/009-dandori-d3r` 已刪除。隊友說的「合併劇情」在推上來的程式裡沒有看到，已請組員 A 問隊友有沒有沒推上來的 commit。
+- **截圖指令**：`./build/game.exe --screenshot <scene> <frames> <out.png> [--mode story] [--p1 bob] [--set map=rooftop] [--input "5:ENTER:tap;..."] [--shot-at a,b]`
+  - 小遊戲開場有按鍵說明（計畫 010），要先送 `ENTER` 才會開始計時。
+  - 故事流程要從 `story --set scene=after2` 開始測；直接開 `dandori` 的話，`storyStep` 是 0。
+
+---
 
 ## ★ 計畫 012 故事模式劇情：**已合併（PR #12 squash merge 進 main，2026-12-21，分支已刪）**
 - 合併前依試玩回饋另修：故事模式對打站位固定 P1 左／P2 右（`527ee2a`，取消守護者換到右側）；劇情鬥志 BGM 換成 Walking Away（原曲太悲傷）。
