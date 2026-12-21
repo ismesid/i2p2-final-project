@@ -105,9 +105,10 @@ void DebugOptions::printUsage() {
     std::fprintf(stderr,
                  "用法：game.exe --screenshot <scene> <frames> <out.png> [選項]\n"
                  "  scene：title menu about settings leaderboard mode lobby charselect story crown fighting dandori result\n"
+                 "         story-prologue story-after-crown story-after-fighting story-ending story-comeback（outcome=）\n"
                  "  story 可用 --set scene=<prologue|after1|after2|ending|場景id> outcome1..3=<p1win|p2win|draw> skipto=<第幾句>\n"
                  "  選項：--p1/--p2 <student|roachy|bob|mystery>  --mode <story|free>  --seed <n>\n"
-                 "        --input \"幀:鍵:down|up|tap;...\"（鍵：P1_UP..P1_A3、P2_UP..P2_A3、ESC、ENTER、0-9）\n"
+                 "        --input \"幀:鍵:down|up|tap;...\"（鍵：P1_UP..P1_A3、P2_UP..P2_A3、ESC、ENTER、SPACE、0-9）\n"
                  "        --set key=value（可重複）  --shot-at f1,f2  --debug-draw\n");
 }
 

@@ -13,7 +13,7 @@ struct BurstStyle {
     float w, h;              // 碎片大小（px）
     double speed;            // 飛出速度
     double gravity;
-    ALLEGRO_COLOR main;      // 碎片主色
+    ALLEGRO_COLOR primary;      // 碎片主色
     ALLEGRO_COLOR alt;       // 碎片第二色（每隔一片用一次）
 };
 }  // namespace
@@ -53,7 +53,7 @@ BlockBurst::BlockBurst(CharacterId defender, const Vec2& where, int facing) {
         double speed = style.speed * (0.7 + 0.3 * std::sin(i * 2.3));  // 速度有快有慢
         Vec2 v(std::cos(angle) * speed, std::sin(angle) * speed);
         v.x = std::abs(v.x) * facing * (i % 3 == 0 ? -0.4 : 1.0);      // 少數碎片往後噴
-        debris.push_back({Vec2(0, 0), v, style.w, style.h, (i % 2 == 0) ? style.main : style.alt});
+        debris.push_back({Vec2(0, 0), v, style.w, style.h, (i % 2 == 0) ? style.primary : style.alt});
     }
 }
 

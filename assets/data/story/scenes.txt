@@ -148,6 +148,18 @@ CAM close L
 SHAKE L
 SAY L upset @s2_lose
 
+SCENE after2_waitlist
+CAM two
+NARRATE 就在此時，敗者的手機突然響了起來。
+EMOTE L !
+CAM close L
+SAY L normal 等等……我收到住宿組的通知了！
+POSE L win
+SAY L happy 我居然候補上了！！！
+CAM close W
+EMOTE W ?
+SAY W upset 什麼！？那我們剛剛到底在打什麼？
+
 SCENE after2_draw
 BG images/story/bg_tsmc_night.png
 BGM audio/bgm/story_rival.ogg
@@ -160,6 +172,14 @@ NARRATE 兩人打到精疲力盡，誰也贏不了誰。
 CAM two
 SAY P1 upset ……呼、呼……算你厲害。
 SAY P2 upset 你也是……
+NARRATE 就在此時，兩人的手機同時響了起來。
+EMOTE P1 !
+EMOTE P2 !
+SAY P1 normal 等等……住宿組公布候補結果了！
+POSE P2 win
+SAY P2 happy 我候補上了！你呢？
+POSE P1 win
+SAY P1 happy 我也候補上了！所以我們剛剛到底在打什麼？
 
 # 第二關之後一定接這段：校長現身
 SCENE after2_common
@@ -176,10 +196,12 @@ SAY KAO happy 恭喜兩位同學～你們都拿到宿舍資格了！
 EMOTE P1 !
 EMOTE P2 !
 CAM two
-SAY P1 normal 都拿到了？那剛剛打那麼兇是為了什麼？
+SAY KAO normal 不過嘛……今年宿舍的物資「剛好」不夠。
+CAM close P1
+SAY P1 normal 等等，為什麼宿舍裡連床墊都沒有？
 CAM close KAO
-SAY KAO normal 不過嘛……今年宿舍的物資「剛好」不夠。床墊、吹風機、泡麵……都只有一份。
-SAY KAO happy 派出你們的小精靈搬吧！搬得多的人住好房間，輸的人嘛……祝你睡得安穩～
+SAY KAO normal 剩下的物資都堆在中庭，我就借給你們各十隻搬運精靈吧！
+SAY KAO happy 三分鐘內，搬得多的人住好房間，輸的人嘛……祝你睡得安穩～
 CAM wide
 EXIT KAO right
 LETTERBOX off
@@ -204,6 +226,12 @@ CAM close L
 FLASH
 SHAKE L
 SAY L upset @s3_lose
+
+SCENE ending_comeback
+CAM close W
+SAY W happy 前面贏兩場有什麼用？最後住好宿舍的還不是我！
+CAM close L
+SAY L upset 早知道就不花那麼多力氣搶蝸牛殼了……
 
 SCENE ending_draw
 BG images/story/bg_room_normal.png

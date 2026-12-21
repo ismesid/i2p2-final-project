@@ -20,6 +20,7 @@ public:
 
 private:
     void setupCharacters();
+    void drawSupplyResult(const SupplyResult& stats);
     double walkDuration() const;
     void drawWinner(CharacterId id, const char* label, ALLEGRO_FONT* font, ALLEGRO_COLOR color);
     void drawCharacter(CharacterId id, ALLEGRO_BITMAP* frame, float x, float y, bool dimmed);

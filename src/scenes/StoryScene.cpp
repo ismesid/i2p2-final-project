@@ -31,7 +31,8 @@ const double CG_FADE_SECONDS = 0.4;
 const double TITLE_AUTO_SECONDS = 2.5;     // 標題卡停多久自動繼續
 const double TITLE_FADE_SECONDS = 0.3;
 const double BLIP_GAIN = 0.5;
-const char* HINT_TEXT = "F / , 繼續　ESC 跳過";
+const char* HINT_TEXT = "F / , / Space 繼續";
+const Rect SKIP_BUTTON(W - 146, 6, 132, 34);
 
 // M2 新圖還沒放進來時的暫代圖
 struct Fallback {
@@ -110,7 +111,7 @@ StoryScene::StoryScene(Game& game, std::vector<std::string> sceneIds, Outcome ro
     static bool glyphsChecked = false;
     if (!glyphsChecked) {
         glyphsChecked = true;
-        std::vector<std::string> extra = {HINT_TEXT, "高維園", "???", "THE END"};
+        std::vector<std::string> extra = {HINT_TEXT, "ESC 跳過", "高維園", "???", "THE END"};
         for (int i = 0; i < CharacterInfo::count(); i++) {
             extra.push_back(CharacterInfo::get(CharacterInfo::fromIndex(i)).displayName());
         }
@@ -349,7 +350,9 @@ void StoryScene::update(double dt) {
     }
 
     InputManager& in = game.input();
-    if (in.backPressed()) {   // ESC：跳過整段劇情
+    const bool clickedSkip = titleText.empty() && in.mouseClicked() &&
+                             SKIP_BUTTON.contains(in.mouseX(), in.mouseY());
+    if (in.backPressed() || clickedSkip) {
         finish();
         return;
     }
@@ -410,6 +413,18 @@ void StoryScene::update(double dt) {
 
 void StoryScene::applyDebugOption(const std::string& key, const std::string& value) {
     GameSession& s = game.session();
+    if (key == "outcome") {
+        int step = StoryFlow::stepFromName(debugScene);
+        if (step > 0) {
+            // 只有舊逆襲預覽需要由第三關勝者反推前兩關。
+            if (debugScene == "comeback") {
+                s.storyOutcomes[0] = s.storyOutcomes[1] =
+                    value == "p1win" ? Outcome::P2Win : Outcome::P1Win;
+            }
+            applyDebugOption("outcome" + std::to_string(step / 2), value);
+        }
+        return;
+    }
     if (key == "skipto") {
         // 先記著，第一次 update 才快轉（scene=／outcome= 可能排在後面，會重設播放位置）
         pendingSkipTo = std::atoi(value.c_str());
@@ -533,8 +548,14 @@ void StoryScene::drawTitle() const {
 void StoryScene::drawHint() const {
     ALLEGRO_FONT* font = game.resources().font(AssetPaths::FONT_CHINESE, 18);
     // 放右上角（右下角會壓到對話框的邊框）
-    UiDraw::outlinedText(font, al_map_rgb(235, 230, 220), al_map_rgb(20, 15, 25), W - 20, 12, ALLEGRO_ALIGN_RIGHT,
+    UiDraw::outlinedText(font, al_map_rgb(235, 230, 220), al_map_rgb(20, 15, 25), SKIP_BUTTON.x - 16, 12, ALLEGRO_ALIGN_RIGHT,
                          HINT_TEXT, 2);
+    const auto& in = game.input();
+    const bool hover = SKIP_BUTTON.contains(in.mouseX(), in.mouseY());
+    const auto color = hover ? al_map_rgb(255, 218, 105) : al_map_rgb(235, 230, 220);
+    UiDraw::panel(SKIP_BUTTON.x, SKIP_BUTTON.y, SKIP_BUTTON.w, SKIP_BUTTON.h,
+                  al_premul_rgba(20, 15, 25, 190), color);
+    al_draw_text(font, color, SKIP_BUTTON.center().x, 12, ALLEGRO_ALIGN_CENTRE, "ESC 跳過");
 }
 
 void StoryScene::draw() {

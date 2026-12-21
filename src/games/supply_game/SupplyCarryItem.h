@@ -38,6 +38,7 @@ public:
     void applyPosition(const Vec2& position, bool trackMovement = true);
 
     bool movedLastUpdate() const;
+    double artDiameter() const;
     void draw() const;
 
 private:
