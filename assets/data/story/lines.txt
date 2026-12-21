@@ -1,0 +1,44 @@
+# 角色專屬台詞（計畫 012）
+# 格式：角色.鍵名 = 台詞
+# 劇本（scenes.txt）裡寫 @鍵名，就會換成「說話者」那個角色的台詞
+# 鍵名：intro 序章自我介紹、taunt 開戰前挑釁、s1/s2/s3 第幾關、win 贏、lose 輸、team_up 結局聯手
+
+student.intro = 床位只剩一個？我的作業還沒寫完欸……
+student.taunt = 讓我證明給你看，床位是我的。
+student.s1_win = 證明從略——殼是我的。
+student.s1_lose = 等等，這題我會……再給我一次機會！
+student.s2_win = 期末都撐過了，這點算什麼。
+student.s2_lose = 我的原文書……還沒還圖書館……
+student.s3_win = 有床、有桌子、有網路——這就是天堂！
+student.s3_lose = 天花板在滴水……今晚又要熬夜了。
+student.team_up = 證明完畢：犯人就是你！
+
+roachy.intro = 這棟宿舍的每道牆縫，我都住過！
+roachy.taunt = 本地人的地盤，外來的別想搶！
+roachy.s1_win = 嘿嘿，草地的每個角落我都熟！
+roachy.s1_lose = 嗚……誰開燈的啦！
+roachy.s2_win = 蟑螂可是打不死的！
+roachy.s2_lose = 翅膀……沒力了……
+roachy.s3_win = 好多泡麵！今晚開派對！
+roachy.s3_lose = 其實……破房間比較有家的感覺。
+roachy.team_up = 誰開燈——不對，誰藏的物資！
+
+bob.intro = ……床位。
+bob.taunt = ……答案只有一個。
+bob.s1_win = ……答案是 B。
+bob.s1_lose = ……我需要重新劃卡。
+bob.s2_win = ……限用 2B，你用錯筆了。
+bob.s2_lose = ……橡皮擦呢？
+bob.s3_win = ……滿分。
+bob.s3_lose = ……我睡地板也行。
+bob.team_up = ……你，劃錯卡了。
+
+mystery.intro = 宿舍抽籤……會考嗎？
+mystery.taunt = 你確定你準備好了嗎？
+mystery.s1_win = 這題會考嗎？會。你剛剛考完了。
+mystery.s1_lose = ……這題，不在考試範圍吧？
+mystery.s2_win = 問題解決了嗎？解決了。
+mystery.s2_lose = 為什麼……會這樣？
+mystery.s3_win = 這間房間，是我的獎勵嗎？是的。
+mystery.s3_lose = 為什麼宿舍會漏水？
+mystery.team_up = 這題會考嗎？——會，現在就考你！

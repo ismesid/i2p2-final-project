@@ -3,7 +3,33 @@
 > 只在 Claude 判斷 session 太長、需要切換時更新。內容是**最近約 20 則對話的重點**，讓下一個 session 無縫接軌。
 > 專案內容請看 `Plan.md`；偏好請看 `CLAUDE.md`；組員 A 私人時程與今日目標看 `CLAUDE.local.md`。
 
-最後更新：2026-12-15 12:45（session 3，token 即將用完而交接）
+最後更新：2026-12-21 05:40（session 5：計畫 012 完成、PR #12）
+
+## ★ 計畫 012 故事模式劇情：**全部完成，PR #12 已開（2026-12-21 05:40）**
+- 等組員 A 實機試玩（PR 描述有試玩清單）後 Squash and merge。5 張清大背景已補齊（`ab8c783`），README §5.13 截圖已放。待組員 A 決定：轉告隊友第三關隊長改畫角色、README §9 分工敘述（B 寫「劇情系統」但實際由 A 做）。
+- Windows 工作排程器已刪除；`/tr` 路徑含空白時要多包一層引號，否則回傳 0x80070002。
+
+### （以下為進行中時的紀錄）
+- **授權（組員 A 2026-12-21）**：不停下請組員 A 試玩或確認；AI 審查通過即核准；Claude 自己截圖驗證＋獨立子代理審查，一路做完（M1→M2→PR）。見記憶 `autonomous-story-loop`。**不改 `src/games/dandori/`**（隊友會改；第三關隊長改畫角色請隊友配合，計畫 §6-1）。高維園＝**校長**。
+- 分支 `plan/012-story-mode`（主 repo 資料夾），未 push、PR 未開：`c853d25` 計畫 → `c14f9da` M1 程式 → `2f23a54` 程式審查第 1 輪修正（審查紀錄已貼計畫檔）→ `93e2c5d` 背景改白天＋像素化＋清大實景。
+- 截圖：`bash <scratchpad>/shoot.sh <名稱> <幀數> --p1 roachy --p2 bob --set scene=ending --set outcome3=p1win --set skipto=1`（輸出 scratchpad/shots/）。
+- **組員 A 美術回饋（都要遵守）**：背景要白天（時間線：序章白天→第一關後黃昏→第二關後夜→結局隔天早上→頂樓菜園當晚）；背景要像素化、不能太細緻（`reference/012-art/proc_bg.py`：背景 256 寬 32 色、CG 320 寬 48 色，最近鄰放大）；**校園要像清大**（參考照在 `reference/012-art/nthu_ref/`，Wikimedia Commons，作者已登記 CREDITS）；**宿舍＝雙人房，兩組「上面單人床、下面書桌＋衣櫃」**。
+- 清大背景進度（prompt 都寫好在 `reference/012-art/gen_<name>/prompt.txt`，參考照已複製進各資料夾，用 `reference/012-art/run_nthu.sh <name...>` 生成）：
+  - ✅ 已完成並 commit：`bg_bulletin`（清大木條公告欄＋大草坪＋工程一館）、`bg_room_luxury`（雙人架高床）、`bg_room_normal`（由 luxury 產生）。
+  - ⏳ GPT 額度用完（02:44 恢復）待生：`bg_lake_sunset`（成功湖涼亭黃昏，after1）、`bg_tsmc_night`（台積館夜，after2）、`cg_shadow`（北校門白石柱＋校長逆光剪影）、`bg_room_shabby`（舊宿舍雙人架高床、雨天）、`bg_rooftop_garden`（頂樓菜園，遠景夜間旺宏館）。前版存成 `gen_*/<name>_v2.png`。劇本已改指向新檔，缺檔時 FALLBACKS 自動退回對打地圖。
+  - 本 session 已用 CronCreate 排 02:47 自動續做（session-only）；換 session 就要重排。
+- 立繪：Sonnet C 已輸出 `assets/images/story/portrait_*.png` 與對照圖 `docs/plans/images/012-portraits.png`（Claude 看過：對齊、只嘴/眼不同，可用；遊戲內截圖已正常顯示），**尚未 commit**（等 Sonnet C 回報後一起 commit）。
+- **新 session 第一件事**：CronCreate 一次性任務 05:03（cron `3 5 21 12 *`），prompt「讀 reference/012-art/RESUME_012.md 並照做，繼續計畫 012」；若 02:47 前換 session 也補排 02:47 的生圖續做。
+- **2026-12-21 02:00 進度（session 5）**：立繪已 commit（`6d25259`）；程式審查第 2 輪**通過**，意見已處理並 commit（`447aa3a`，含 README §5.13 故事模式段落，README 內留 `<!-- STORY_SHOTS -->` 等截圖）。因 Claude 用量上限，02:47 生圖排程已取消，改由 05:03 排程接手：剩下 5 張背景、README 截圖、Plan.md、push、PR。
+- **下一步**：
+  1. 生剩下 5 張 → 逐張驗收（像清大、無文字、地面留空）→ `proc_bg.py` → 截圖 → commit。
+  2. commit 立繪。
+  3. 程式審查第 2 輪（新的獨立子代理，範圍 `2f23a54` 之後＋M2 整合）→ 結果貼計畫檔。
+  4. README 故事模式段落、Plan.md 012 狀態 → push → `gh pr create`（不 merge）。
+  5. 回報組員 A：轉告隊友第三關隊長改畫角色（`DandoriCaptain::draw()`）；`GameSession.h` 共用介面只新增 `storyOutcomes`（告知組員 B）；README 分工敘述由組員 A 決定。
+
+---
+
 
 ## 計畫 011 對打演出升級：已合併（2026-12-16，PR #11 squash 進 main，分支已刪）
 最後更新：2026-12-16（session 3 尾聲）

@@ -1,0 +1,269 @@
+# 故事模式劇本（計畫 012）
+# 一行一個指令；# 開頭是註解。完整指令說明見 docs/plans/012-story-mode.md §3.4、§3.7。
+#
+# 說話者／角色代號：P1、P2（玩家選的角色，P1 永遠站左、P2 永遠站右）
+#                   W、L（剛結束那一關的勝方／敗方）、KAO（校長高維園）
+# 表情：normal、happy、upset
+#
+# SAY <誰> <表情> <文字或 @鍵名>   角色說話（@鍵名 → lines.txt 裡該角色的台詞）
+# NARRATE <文字>                    旁白
+# TITLE <文字>                      黑底大字標題卡
+# NAME <誰> <顯示名>                 改名牌（例如剪影時顯示 ???）
+# BG <路徑|black> [normal|dim|night|warm|cool]   背景（路徑相對 assets/）
+# BG_SPLIT <勝方圖> <敗方圖>         背景左右對切，勝方那一側放勝方圖
+# BGM <路徑>                         背景音樂
+# ENTER <誰> <left|right|edge> [now] 走進場（now＝直接出現）
+# EXIT <誰> <left|right> [fast]      走出場
+# MOVE <誰> <x>                      走到 x
+# HIDE <誰>                          立刻消失
+# POSE <誰> <idle|win|lose|shell|back|front>
+# SILHOUETTE <誰> <on|off>           黑色剪影
+# CAM <wide|two|close 誰|pan left|pan right> [cut]
+# LETTERBOX <on|off>                 電影黑邊
+# CUTIN <強調側 P1|P2|W|L|off>        對峙切入（P1 左、P2 右）
+# CG <路徑|off>                      滿版事件插畫（檔案不存在就略過）
+# FLASH                              白閃
+# QUAKE                              全畫面震動
+# SHAKE <誰>                         角色抖動
+# EMOTE <誰> <!|?|sweat|anger|note|dots>
+# WAIT [秒]                          等秒數；不寫＝等角色走完
+
+# ───────────────────────── 序章 ─────────────────────────
+SCENE prologue
+BG black
+BGM audio/bgm/story_daily.ogg
+NARRATE 清大宿舍抽籤季。今年，床位只剩最後一個。
+BG images/story/bg_bulletin.png
+CAM pan right
+NARRATE 公告欄上只有一行字——「剩餘床位：1」。
+CAM wide
+ENTER P1 left
+WAIT
+SAY P1 normal @intro
+ENTER P2 right
+WAIT
+SAY P2 normal @intro
+CAM two
+SAY P1 normal ……看來我們都是來搶最後一個床位的。
+FLASH
+LETTERBOX on
+BGM audio/bgm/story_villain.ogg
+NAME KAO ???
+SILHOUETTE KAO on
+CG images/story/cg_shadow.png
+SAY KAO happy 同學們～聽說擁有「魔幻蝸牛殼」的人，保證抽中宿舍喔～
+CG off
+ENTER KAO right now
+CAM wide
+SAY KAO happy 蝸牛殼就在校園草地上。先搶到的人……床位就是你的。嘿嘿嘿……
+HIDE KAO
+FLASH
+LETTERBOX off
+EMOTE P1 !
+EMOTE P2 !
+CAM close P2
+SAY P2 happy @taunt
+CAM close P1
+SAY P1 happy @taunt
+TITLE 第一關：搶蝸牛殼！
+
+# ───────────────────────── 第一關之後 ─────────────────────────
+SCENE after1
+BG images/story/bg_lake_sunset.png
+BGM audio/bgm/story_rival.ogg
+ENTER P1 left now
+ENTER P2 right now
+POSE W shell
+POSE L lose
+CAM wide
+WAIT 0.6
+CAM close W
+SAY W happy @s1_win
+CAM close L
+SHAKE L
+SAY L upset @s1_lose
+CUTIN L
+SAY L upset 我不服！敢不敢到宿舍頂樓，堂堂正正打一場？
+SAY W happy 好啊。我就在頂樓守著這個殼。
+CAM wide
+NAME KAO ???
+SILHOUETTE KAO on
+ENTER KAO edge
+WAIT
+SAY KAO happy 嘿嘿……打得越兇越好。
+EXIT KAO right fast
+TITLE 第二關：蝸牛殼保衛戰！
+
+# 保險用：搶蝸牛殼目前不會平手
+SCENE after1_draw
+BG images/story/bg_lake_sunset.png
+BGM audio/bgm/story_rival.ogg
+ENTER P1 left now
+ENTER P2 right now
+POSE P1 lose
+POSE P2 lose
+NARRATE 時間到——誰都沒拿穩蝸牛殼！
+CAM two
+SAY P1 upset 剛剛明明是我先碰到的！
+SAY P2 upset 才怪！那就到頂樓分個高下！
+CAM wide
+NAME KAO ???
+SILHOUETTE KAO on
+ENTER KAO edge
+WAIT
+SAY KAO happy 嘿嘿……打得越兇越好。
+EXIT KAO right fast
+TITLE 第二關：蝸牛殼保衛戰！
+
+# ───────────────────────── 第二關之後 ─────────────────────────
+SCENE after2_defend
+BG images/story/bg_tsmc_night.png
+BGM audio/bgm/story_rival.ogg
+ENTER P1 left now
+ENTER P2 right now
+POSE W win
+POSE L lose
+CAM wide
+WAIT 0.6
+CAM close W
+SAY W happy @s2_win
+CAM close L
+SAY L upset @s2_lose
+CAM two
+SAY W happy 殼還是我的，回去好好睡吧。
+
+SCENE after2_steal
+BG images/story/bg_tsmc_night.png
+BGM audio/bgm/story_rival.ogg
+ENTER P1 left now
+ENTER P2 right now
+POSE W shell
+POSE L lose
+CAM wide
+WAIT 0.6
+CAM close W
+SAY W happy 這個殼，現在是我的了！
+SAY W happy @s2_win
+CAM close L
+SHAKE L
+SAY L upset @s2_lose
+
+SCENE after2_draw
+BG images/story/bg_tsmc_night.png
+BGM audio/bgm/story_rival.ogg
+ENTER P1 left now
+ENTER P2 right now
+POSE P1 lose
+POSE P2 lose
+CAM wide
+NARRATE 兩人打到精疲力盡，誰也贏不了誰。
+CAM two
+SAY P1 upset ……呼、呼……算你厲害。
+SAY P2 upset 你也是……
+
+# 第二關之後一定接這段：校長現身
+SCENE after2_common
+BGM audio/bgm/story_villain.ogg
+POSE P1 idle
+POSE P2 idle
+LETTERBOX on
+CAM wide
+NAME KAO 校長 高維園
+SILHOUETTE KAO off
+ENTER KAO right
+WAIT
+SAY KAO happy 恭喜兩位同學～你們都拿到宿舍資格了！
+EMOTE P1 !
+EMOTE P2 !
+CAM two
+SAY P1 normal 都拿到了？那剛剛打那麼兇是為了什麼？
+CAM close KAO
+SAY KAO normal 不過嘛……今年宿舍的物資「剛好」不夠。床墊、吹風機、泡麵……都只有一份。
+SAY KAO happy 派出你們的小精靈搬吧！搬得多的人住好房間，輸的人嘛……祝你睡得安穩～
+CAM wide
+EXIT KAO right
+LETTERBOX off
+WAIT
+EMOTE P2 dots
+SAY P2 upset 這個校長……是不是怪怪的？
+TITLE 第三關：宿舍物資爭奪戰！
+
+# ───────────────────────── 結局 ─────────────────────────
+SCENE ending_win
+BG_SPLIT images/story/bg_room_luxury.png images/story/bg_room_shabby.png
+BGM audio/bgm/story_ending.ogg
+ENTER P1 left now
+ENTER P2 right now
+POSE W win
+POSE L lose
+CAM wide
+WAIT 0.6
+CAM close W
+SAY W happy @s3_win
+CAM close L
+FLASH
+SHAKE L
+SAY L upset @s3_lose
+
+SCENE ending_draw
+BG images/story/bg_room_normal.png
+BGM audio/bgm/story_ending.ogg
+ENTER P1 left now
+ENTER P2 right now
+CAM wide
+NARRATE 物資剛好平分，兩人住進一樣普通的宿舍。
+CAM close P1
+SAY P1 normal 普通……其實也不錯啦。
+CAM close P2
+SAY P2 happy 至少有床。
+
+# 結局一定接這段：揭穿校長
+SCENE ending_common
+BG black
+BGM audio/bgm/story_villain.ogg
+HIDE P1
+HIDE P2
+CAM wide cut
+NARRATE 那天晚上，兩人在頂樓聽見奇怪的聲音……
+BG images/story/bg_rooftop_garden.png
+NAME KAO 校長 高維園
+SILHOUETTE KAO off
+ENTER P1 left now
+ENTER P2 right now
+POSE P1 idle
+POSE P2 idle
+ENTER KAO right now
+POSE KAO back
+CAM pan left
+EMOTE P1 ?
+SAY P1 upset 頂樓什麼時候多了一座菜園？
+CAM close KAO
+POSE KAO front
+SHAKE KAO
+EMOTE KAO sweat
+SAY KAO upset 啊、啊這個……
+CAM close P2
+SAY P2 upset 蝸牛殼的傳說、物資不夠……全都是你搞的鬼？
+LETTERBOX on
+CG images/story/cg_garden.png
+SAY KAO happy 呵呵……宿舍空出來，頂樓就能蓋我的豪華菜園啦！
+CG off
+LETTERBOX off
+CAM wide
+MOVE P1 430
+MOVE P2 850
+WAIT
+SAY P1 happy @team_up
+CUTIN P2
+SAY P2 happy @team_up
+CAM wide
+QUAKE
+EMOTE KAO anger
+SAY KAO upset 兩、兩個一起上？這不在計畫裡啊——！
+EXIT KAO right fast
+WAIT
+BGM audio/bgm/story_ending.ogg
+NARRATE 被藏起來的物資，終於回到了宿舍。
+LETTERBOX on
+NARRATE 清大宿舍抽籤季，落幕。……明年見？
+TITLE THE END

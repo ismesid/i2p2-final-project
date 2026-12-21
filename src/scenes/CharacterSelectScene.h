@@ -17,6 +17,8 @@ private:
     static constexpr int CHARACTER_COUNT = 4;
 
     void updatePlayer(int player, int& cursor, bool& confirmed);
+    // 故事模式兩人不能選同一個角色（劇情對話才分得出誰是誰，計畫 012）：對方已確認這張卡 → 不能確認
+    bool takenByOther(int player, int index) const;
     void drawCard(int index);
     void drawPlayerPanel(int player, int cursor, bool confirmed);
     void goBack();

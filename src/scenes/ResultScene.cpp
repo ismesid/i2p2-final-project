@@ -1,5 +1,7 @@
 #include "scenes/ResultScene.h"
 
+#include <cstdlib>
+
 #include "core/AssetPaths.h"
 #include "core/Game.h"
 #include "scenes/LobbyScene.h"
@@ -61,6 +63,11 @@ double ResultScene::walkDuration() const {
 void ResultScene::onEnter() { game.audio().playBgm(AssetPaths::BGM_RESULT); }
 
 void ResultScene::applyDebugOption(const std::string& key, const std::string& value) {
+    if (key == "storystep") {
+        // 截圖驗收（計畫 012）：假裝故事模式正在第幾步，按 Next Stage 時 StoryFlow 會依此記錄勝負
+        game.session().storyStep = std::atoi(value.c_str());
+        return;
+    }
     if (key == "outcome") {
         if (value == "p1win") result.outcome = Outcome::P1Win;
         if (value == "p2win") result.outcome = Outcome::P2Win;
