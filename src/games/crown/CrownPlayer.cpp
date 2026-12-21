@@ -231,6 +231,6 @@ double CrownPlayer::speedMultiplier() const {
 
 double CrownPlayer::headDecorationHeight() const {
     if (!holdingShell) return 0;
-    // 頭上的殼高度加上間隔，P1／P2 標記就畫在殼的上面
+    // 頭上的殼高度加上間隔，暈眩漩渦就畫在殼的上面
     return CrownConfig::SHELL_HEAD_H + CrownConfig::SHELL_HEAD_GAP;
 }

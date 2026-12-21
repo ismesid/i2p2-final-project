@@ -51,7 +51,7 @@ void CrownGame::onEnter() {
 }
 
 bool CrownGame::isBlocked(const Rect& feet, const TopDownCharacter& who) const {
-    // 整個人（再加頭上 P1／P2 標記的空間）都要在地圖裡，不只腳底：否則走到地圖最上緣時頭會超出地圖、
+    // 整個人（再加頭上留的空間）都要在地圖裡，不只腳底：否則走到地圖最上緣時頭會超出地圖、
     // 被畫面上緣切掉（鏡頭不能拍到地圖外面）。舊作也是用全身大小限制玩家位置。
     const double bodyHeight = who.position().y - who.headTopY();
     if (feet.bottom() - bodyHeight - CrownConfig::TOP_HEAD_ROOM < campusMap.worldBounds().y) return true;

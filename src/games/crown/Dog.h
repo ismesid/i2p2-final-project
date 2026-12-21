@@ -2,9 +2,9 @@
 
 #include "entities/Animation.h"
 #include "games/crown/DogFootprint.h"
+#include "games/crown/WanderingNpc.h"
 
 #include <deque>
-#include "games/crown/WanderingNpc.h"
 
 class ResourceManager;
 
@@ -30,7 +30,7 @@ protected:
     void onBlocked() override;
 
 private:
-    void updateFootprints(double dt, const Vec2& before);
+    void updateFootprints(const Vec2& before);
     void updateBark(double dt);
 
     Animation run;
@@ -43,5 +43,6 @@ private:
     std::deque<DogFootprint> footprints;   // deque：新的加在後面、舊的從前面丟掉
     double walkedSinceFootprint = 0;
     bool leftFoot = false;                 // 左右腳交錯
-    double barkTimer = 0;
+    double barkTimer = 0;       // 0：狗一出現就先叫一聲，當作「狗來了」的提示
+    bool justAppeared = false;  // 這一幀剛重生（瞬移），不算走路、不留腳印
 };

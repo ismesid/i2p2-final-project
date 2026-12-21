@@ -9,7 +9,6 @@
 
 #include <allegro5/allegro_primitives.h>
 
-
 namespace {
 const float PANEL_W = 520;
 const float PANEL_X = (Game::SCREEN_W - PANEL_W) / 2;
@@ -117,7 +116,7 @@ void PauseMenu::draw(ResourceManager& resources, const AudioManager& audio) cons
         case RESUME: label = "Resume"; break;
         case RESTART: label = "Restart"; break;
         case CONTROLS: label = "Controls"; break;
-        default: label = exitText; break;
+        default: label = exitText; break;   // BGM／SFX 走下面的拉桿分支，用不到 label
         }
 
         if (item == BGM) {

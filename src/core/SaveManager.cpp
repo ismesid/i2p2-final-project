@@ -1,6 +1,7 @@
 #include "core/SaveManager.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
@@ -41,12 +42,12 @@ std::vector<std::string> split(const std::string& line) {
 
 double clamp01(double v) { return std::clamp(v, 0.0, 1.0); }
 
-// 把文字轉成數字；整段都是合法數字才回傳 true（"abc"、空字串、"1.2x" 都算失敗）
+// 把文字轉成數字；整段都是合法的有限數字才回傳 true（"abc"、空字串、"1.2x"、"nan" 都算失敗）
 bool parseNumber(const std::string& text, double& out) {
     if (text.empty()) return false;
     char* end = nullptr;
     out = std::strtod(text.c_str(), &end);
-    return end != text.c_str() && *end == '\0';
+    return end != text.c_str() && *end == '\0' && std::isfinite(out);   // nan、inf 也算壞資料
 }
 }  // namespace
 

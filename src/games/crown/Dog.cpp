@@ -31,6 +31,7 @@ bool Dog::hasAppeared() const { return appearedOnce; }
 void Dog::appearAt(const Vec2& feet) {
     pos = feet;
     present = true;
+    justAppeared = true;
     appearedOnce = true;
     respawnTimer = 0;
     stuckCount = 0;
@@ -55,14 +56,15 @@ void Dog::update(double dt) {
     WanderingNpc::update(dt);
     if ((pos - before).length() > 0) stuckCount = 0;   // 有走動就不算「連續」卡住
     run.update(dt);
-    updateFootprints(dt, before);
+    if (!justAppeared) updateFootprints(before);
+    justAppeared = false;
     updateBark(dt);
 }
 
-void Dog::updateFootprints(double /*dt*/, const Vec2& before) {
+void Dog::updateFootprints(const Vec2& before) {
     const Vec2 step = pos - before;
     const double moved = step.length();
-    if (moved <= 0 || moved > CrownConfig::FOOTPRINT_SPACING * 4) return;   // 瞬間重生的位移不算走路
+    if (moved <= 0) return;
     walkedSinceFootprint += moved;
     if (walkedSinceFootprint < CrownConfig::FOOTPRINT_SPACING) return;
     walkedSinceFootprint = 0;

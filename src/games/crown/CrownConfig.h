@@ -110,7 +110,7 @@ struct CrownConfig {
     static constexpr double DOG_FEET_W = 70;             // 狗的腳底框 70×30
     static constexpr double DOG_FEET_H = 30;
     static constexpr int DOG_STUCK_LIMIT = 4;            // 連續卡住 4 次 → 在邊緣重生
-    // 狗腳印與依距離狗叫（計畫 013）
+    // 計畫 013 搶蝸牛殼素材與參數（神秘人問號、暈眩漩渦、狗腳印、依距離狗叫）
     static constexpr const char* MYSTERY_MARK_IMAGE = "assets/images/effects/mystery_mark.png";
     static constexpr const char* STUN_STAR_IMAGE = "assets/images/effects/stunned_particle.png";
     static constexpr const char* DOG_FOOTPRINT_IMAGE = "assets/images/effects/dog_footprint.png";

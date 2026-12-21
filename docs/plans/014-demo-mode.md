@@ -37,11 +37,11 @@
 | `src/core/GameSession.h` ★ | `GameSession`、`GameResult` | `GameSession` 新增 `bool demoMode = false;`：存在 session 裡，Restart、換到另一款遊戲時仍保持（Demo 時不用每場重按）。`GameResult` 新增 `bool demoUsed = false;`：這一場有沒有開過 Demo |
 | `src/core/MiniGame.h/.cpp` ★ | `MiniGame` | 見下方「MiniGame 的做法」 |
 | `src/entities/Skill.h/.cpp` ★ | `Skill` | 新增公開函式 `void resetCooldown()`（呼叫 `cooldown.reset()`） |
-| `src/core/InputManager.h` | `InputManager` | 只改 `wasKeyPressed()` 的註解（原本寫「僅除錯用」，現在 Demo 開關也用它） |
+| `src/core/InputManager.h` ★（只改註解） | `InputManager` | 只改 `wasKeyPressed()` 的註解（原本寫「僅除錯用」，現在 Demo 開關也用它） |
 | `src/games/crown/CrownGame.*` | `CrownGame` | `supportsDemoMode()` 回傳 true；`updatePlaying()` 在 `player.update(dt)` **之後**，若 `isDemoMode()` 對兩位玩家呼叫 `clearCooldownsForDemo()`；`--set demo=1` |
 | `src/games/crown/CrownPlayer.*` | `CrownPlayer` | 新增 `clearCooldownsForDemo()`：技能欄 0～2 **非 null 的**呼叫 `resetCooldown()`、`tauntCooldown = 0` |
 | `src/games/crown/RoachPullSkill.h/.cpp` | `RoachPullSkill` | 覆寫 `canActivate()`：`return Skill::canActivate() && state == State::Idle;`（見 §6-3） |
-| `src/games/fighting/FightingGame.*` | `FightingGame` | `supportsDemoMode()` 回傳 true；在 `updateWorld()` 之後（**選地圖狀態 `MapSelect` 會先 return，那時 `players` 還沒建立**，另外加 `players[0] && players[1]` 檢查）若 `isDemoMode()` 呼叫 `refillForDemo()`；覆寫 `onDemoModeChanged(false)` 把兩位玩家能量歸零；`--set demo=1` |
+| `src/games/fighting/FightingGame.*` | `FightingGame` | `supportsDemoMode()` 回傳 true；在 **`updateWorld()` 函式的最後**，若 `isDemoMode()` 呼叫 `refillForDemo()`（Intro、Fighting、RoundOver 都會經過這裡；大招演出期間不會呼叫 `updateWorld()`，自然跳過）；覆寫 `onDemoModeChanged(false)` 把兩位玩家能量歸零。**兩處都先檢查 `players[0] && players[1]`**：選地圖狀態（`MapSelect`）時角色還沒建立，而 0 鍵在選地圖畫面也會觸發切換；`--set demo=1` |
 | `src/games/fighting/PlatformCharacter.*` | `PlatformCharacter` | 新增 `refillForDemo()`：能量補滿（`MAX_ENERGY`）、`heavyCooldown = 0`、`mySkill` 非 null 時 `resetCooldown()`；新增 `clearEnergyForDemoEnd()`：能量歸零 |
 | `src/scenes/ResultScene.cpp` | `ResultScene` | `recordToLeaderboard()`：`result.demoUsed` 為 true 時不記錄 |
 
@@ -49,8 +49,8 @@
 - `virtual bool supportsDemoMode() const { return false; }`：子類別覆寫成 true 才有 Demo 模式（多型）。第三關預設 false，按 0 完全沒反應（不改 session、不播音效）。
 - `virtual void onDemoModeChanged(bool on) {}`：切換的那一刻通知子類別（對打用它在關閉時把能量歸零）。
 - 按鍵偵測位置：`MiniGame::update()` 裡「開場說明開著就 return」那段**之後**、`updateGame(dt)` **之前**。查看模式的說明、ESC、暫停中都會更早 return，所以不會誤觸。條件：`supportsDemoMode()` 為 true，且按了 `ALLEGRO_KEY_0` 或 `ALLEGRO_KEY_PAD_0`。
-- `bool isDemoMode() const`：`supportsDemoMode() && session().demoMode`。
-- `bool demoUsedThisMatch`：`isDemoMode()` 為 true 的任何一幀都設成 true；`finish()` 時寫進 `result.demoUsed`。這樣中途關掉 Demo 也會被記住。
+- `bool isDemoMode() const`：`supportsDemoMode() && game.session().demoMode`（`Scene` 沒有 `session()`，要經過 `game`）。
+- `bool demoUsedThisMatch`：在 `MiniGame::update()` 處理完 0 鍵切換之後、`updateGame(dt)` 之前，寫 `if (isDemoMode()) demoUsedThisMatch = true;`；`finish()` 時寫進 `result.demoUsed`。這樣中途關掉 Demo 也會被記住。
 - `draw()`：在 `drawGame()` 之後、開場說明與暫停選單之前，若 `isDemoMode()` 在畫面底部中間（y ≈ 680）畫「DEMO MODE」標籤，不會蓋住暫停選單，也不會壓到上方計時器。
 
 - **為什麼用「每幀清冷卻」而不是在每個技能裡判斷**：技能類別（`BoostSkill`、`WoodWallSkill`、`BookThrowSkill`…）有 8 個以上，各自決定何時開始冷卻。Demo 模式在遊戲層每幀把冷卻歸零，技能程式幾乎不用改（只有 Roachy 要補一個「使用中不能再發動」的判斷，見 §6-3），也不會漏掉某一個技能。Demo 時可以這樣解釋：Demo 模式是「外掛在遊戲迴圈上」的一層，不碰角色本身的邏輯。
@@ -74,13 +74,14 @@
 - [ ] `mingw32-make` 0 warning。
 - [ ] 搶蝸牛殼：按 0 → 底部出現「DEMO MODE」；連按 F 加速可以連續發動（冷卻圖示一直是亮的）；木牆可以放、收、再放；再按 0 → 標籤消失，加速用完要等 6 秒冷卻。
 - [ ] Roachy：Demo 模式下吸附途中再按大招不會發動，對手被吸完照常恢復行動。
-- [ ] 對打：選地圖畫面按 0 不會當機；開局後能量條一直是滿的，重攻擊／大招可以連續發動；技能（H／/）沒有冷卻；再按 0 → 兩位玩家能量歸零，要重新累積。
+- [ ] 對打：選地圖畫面按 0 開啟不會當機；Demo 開著進對打、在選地圖畫面按 0 **關掉**也不會當機，開局後能量是 0；開局後能量條一直是滿的，重攻擊／大招可以連續發動；技能（H／/）沒有冷卻；再按 0 → 兩位玩家能量歸零，要重新累積。
 - [ ] 暫停選單開著、開場按鍵說明開著時按 0 不會切換。
 - [ ] 第三關按 0 沒有任何反應、沒有標籤。
 - [ ] Demo 模式下打完一場：結算不顯示「New Record!」，排行榜沒有新增這筆；中途開過 Demo、結束前關掉，也不記錄。
 - [ ] Restart 後 Demo 模式仍然開著；換到另一款遊戲也仍然開著。
 - [ ] 截圖（`--set countdown=0` 跳過倒數）：
-  - `--screenshot crown 60 out.png --set countdown=0 --input "10:0:tap;20:P1_A1:tap;40:P1_A1:tap"`：用真實的 0 鍵切換，第二次加速也能發動（沒開 Demo 時第二次會失敗，用來對照）。
+  - `--screenshot crown 60 out.png --set countdown=0 --input "10:0:tap;20:P1_A1:tap"`：用真實的 0 鍵切換，第 60 幀加速圖示是亮的（可用）；同一個指令拿掉 `10:0:tap`，第 60 幀加速圖示在冷卻，用來對照。
+  - 搶蝸牛殼是左右分割畫面，順便確認底部「DEMO MODE」標籤蓋在中間分隔線上是否好看。
   - `--screenshot fighting 200 out.png --set demo=1`：能量條是滿的。
 
 ## 6. 風險與待決問題
@@ -119,3 +120,23 @@
 | 9 | 🟢 | 技能欄 null 檢查 | 已寫明 |
 | 10 | 🟢 | `wasKeyPressed` 註解；對打 `--set` 會跳過選地圖 | 改註解；計畫註明 |
 | 11 | 🟢 | 對打能量補滿的副作用已查證沒問題 | 寫進 §3 當解說依據 |
+
+### 第 2 輪審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理（Opus 5.5，與第 1 輪不同） |
+| 日期 | 2026-12-21 |
+| 判定 | 需修改 |
+
+- 第 1 輪 11 條都已改到並查證正確。
+
+| # | 等級 | 意見摘要 | 處理方式 |
+|---|---|---|---|
+| 1 | 🔴 | 選地圖畫面「關掉」Demo，`onDemoModeChanged(false)` 會解參考 null 的 `players` | 兩處都先檢查 `players[0] && players[1]`；驗收補一條 |
+| 2 | 🟡 | 補能量位置不明確 | 寫死在 `updateWorld()` 函式最後 |
+| 3 | 🟡 | `demoUsedThisMatch` 設定位置不明確 | 寫明在 0 鍵切換之後、`updateGame()` 之前 |
+| 4 | 🟢 | 截圖驗收看不出第二次加速 | 改看加速圖示亮／冷卻，並附對照指令 |
+| 5 | 🟢 | `session()` 要寫成 `game.session()` | 已改 |
+| 6 | 🟢 | `InputManager.h` 也是共用標頭 | 標 ★（只改註解） |
+| 7 | 🟢 | 分割畫面底部標籤蓋分隔線 | 驗收時截圖確認 |
