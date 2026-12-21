@@ -23,19 +23,11 @@
 using namespace FightingConfig;
 
 int FightingGame::lastMapChoice = FightingGame::MAP_LAKESIDE;
-int FightingGame::storyGuardian = 0;
 
 FightingGame::FightingGame(Game& game) : MiniGame(game, GameId::Fighting), map(FightingMap::lakeside()) {
     const GameSession& s = game.session();
     if (s.mode == GameMode::Story) {
-        // 故事模式：固定宿舍頂樓。剛打完第一關（搶蝸牛殼）→ 記下贏家當守護者；
-        // 對打結算後按 Restart（lastResult 是對打）→ 沿用上次記的守護者
-        if (s.lastResult.game == GameId::Crown) {
-            if (s.lastResult.outcome == Outcome::P1Win) storyGuardian = 1;
-            else if (s.lastResult.outcome == Outcome::P2Win) storyGuardian = 2;
-            else storyGuardian = 0;
-        }
-        guardian = storyGuardian;
+        // 故事模式：固定宿舍頂樓。P1 一律站左、P2 站右（和選角、劇情、HP 條位置一致）
         beginMatch(MAP_ROOFTOP);
     } else {
         // 自由模式：先選地圖，游標停在上次的選擇
@@ -130,12 +122,6 @@ void FightingGame::startRound() {
     for (int i = 0; i < 2; ++i) {
         if (!sprites[i]) sprites[i] = std::make_unique<FighterSprites>(game.resources(), players[i]->characterId());
         players[i]->setSprites(sprites[i].get());
-    }
-    if (guardian != 0) {
-        // 守護者站右側（宿舍頂樓右邊是高處，是故事設定的守護者優勢）
-        int g = guardian - 1;
-        players[g]->placeAt(map.spawnPoint(2));
-        players[1 - g]->placeAt(map.spawnPoint(1));
     }
     for (auto& p : players) p->installSkill(createSkill(*p));
 
@@ -737,12 +723,6 @@ void FightingGame::applyDebugOption(const std::string& key, const std::string& v
     if (key == "map") {
         // 跳過選地圖，直接開打
         beginMatch(value == "rooftop" ? MAP_ROOFTOP : MAP_LAKESIDE);
-        return;
-    }
-    if (key == "guardian") {
-        guardian = (value == "p1") ? 1 : (value == "p2") ? 2 : 0;
-        storyGuardian = guardian;   // 只在截圖除錯時發生：之後同一次執行的故事模式也會沿用
-        beginMatch(state == RoundState::MapSelect ? MAP_ROOFTOP : mapIndex);
         return;
     }
     // 其他參數都需要角色已經建立：還在選地圖 → 用上次的地圖直接開始

@@ -211,7 +211,7 @@ mingw32-make run
   | <img src="docs/images/readme/ult_bob.jpg" width="100%"> | <img src="docs/images/readme/ult_mystery.jpg" width="100%"> |
   | 拉弓射出重筆箭 | 蓄力重拳把對手打飛 |
 - **打擊感**：命中停頓、火花、角色專屬刀光、重擊畫面震動、KO 慢動作、起跳落地灰塵、場外警示；跳躍有緩衝和土狼時間，按鍵有輸入緩衝。
-- **故事模式**：第一關搶到殼的人是「守護者」，開場站在右側高處。
+- **故事模式**：固定在宿舍頂樓開打；第一關搶到殼的人是「守護者」（劇情台詞會不同），站位一樣是 P1 左、P2 右。
 
 ### 5.9 第三關：宿舍物資爭奪戰 Dorm Supply Showdown
 <img src="docs/images/readme/dandori.jpg" width="80%">
