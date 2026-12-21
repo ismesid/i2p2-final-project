@@ -14,6 +14,7 @@ public:
         int frame;
         int keycode;
         bool down;      // true = 按下，false = 放開（tap 會拆成兩筆）
+        std::string text{};
     };
 
     // 解析成功回傳 true；失敗時 error 會寫入原因

@@ -11,6 +11,8 @@ struct LeaderboardEntry {
     CharacterId winner = CharacterId::Student;
     double seconds = 0;   // 搶蝸牛殼、對打：獲勝用時（越短越好）
     int score = 0;        // 物資爭奪戰：分數（越高越好）
+    std::string name;     // 空白時顯示角色名
+    static LeaderboardEntry fromResult(const GameResult& result);
     std::string date;     // 例：2026-12-21
 };
 
@@ -32,6 +34,7 @@ public:
     void saveSettings(double bgm, double sfx);
 
     // 排行榜：加入一筆紀錄並存檔；回傳名次（0 = 第 1 名），沒進前 TOP_N 回傳 -1
+    int previewRank(const LeaderboardEntry& entry) const;
     int addRecord(LeaderboardEntry entry);
     // 某款遊戲的前 n 名（已排序）
     std::vector<LeaderboardEntry> top(GameId game, int n = TOP_N) const;

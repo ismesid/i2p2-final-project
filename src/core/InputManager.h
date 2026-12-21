@@ -41,6 +41,8 @@ public:
     bool mouseHeld() const;       // 左鍵按住中（拖曳音量拉桿用）
 
     // 模擬輸入（截圖除錯模式用）
+    const std::string& typedText() const { return typed; }
+    void injectText(const std::string& text);
     void injectKey(int keycode, bool down);
     // false = 忽略真實鍵盤滑鼠事件（截圖模式）
     void setRealInputEnabled(bool enabled);
@@ -53,6 +55,7 @@ public:
     static int debugKeyCode(const std::string& name);
 
 private:
+    std::string typed;
     static int keyFor(int player, Action action);
     void setKey(int keycode, bool down);
 

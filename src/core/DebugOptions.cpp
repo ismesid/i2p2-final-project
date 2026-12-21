@@ -80,6 +80,10 @@ bool DebugOptions::parseInput(const std::string& text, std::string& error) {
         int frame = std::atoi(item.substr(0, c1).c_str());
         std::string keyName = item.substr(c1 + 1, c2 - c1 - 1);
         std::string type = item.substr(c2 + 1);
+        if (keyName.rfind("TEXT=", 0) == 0 && type == "tap") {
+            if (keyName.size() > 5) inputs.push_back({frame, 0, false, keyName.substr(5)});
+            continue;
+        }
         int keycode = InputManager::debugKeyCode(keyName);
         if (keycode < 0) {
             error = "--input 不認得的鍵：" + keyName;
@@ -104,10 +108,11 @@ bool DebugOptions::parseInput(const std::string& text, std::string& error) {
 void DebugOptions::printUsage() {
     std::fprintf(stderr,
                  "用法：game.exe --screenshot <scene> <frames> <out.png> [選項]\n"
-                 "  scene：title menu about settings leaderboard mode lobby charselect story crown fighting dandori result\n"
+                 "  scene：title menu about settings leaderboard mode lobby charselect story crown fighting dandori result nameentry\n"
                  "         story-prologue story-after-crown story-after-fighting story-ending story-comeback（outcome=）\n"
                  "  story 可用 --set scene=<prologue|after1|after2|ending|場景id> outcome1..3=<p1win|p2win|draw> skipto=<第幾句>\n"
                  "  選項：--p1/--p2 <student|roachy|bob|mystery>  --mode <story|free>  --seed <n>\n"
+                 "        文字：幀:TEXT=字串:tap（不可包含 : 或 ;），刪字用 BACKSPACE\n"
                  "        --input \"幀:鍵:down|up|tap;...\"（鍵：P1_UP..P1_A3、P2_UP..P2_A3、ESC、ENTER、SPACE、0-9）\n"
                  "        --set key=value（可重複）  --shot-at f1,f2  --debug-draw\n");
 }

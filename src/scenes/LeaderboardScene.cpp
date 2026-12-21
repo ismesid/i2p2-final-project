@@ -42,6 +42,12 @@ GameId LeaderboardScene::tabGame(int index) {
     }
 }
 
+void LeaderboardScene::setTab(GameId id) {
+    for (int i = 0; i < TAB_COUNT; ++i) {
+        if (tabGame(i) == id) tab = i;
+    }
+}
+
 Rect LeaderboardScene::tabRect(int index) const {
     float gap = 20;
     float totalW = TAB_COUNT * TAB_W + (TAB_COUNT - 1) * gap;
@@ -124,7 +130,7 @@ void LeaderboardScene::draw() {
     GameId game_ = tabGame(tab);
     bool score = SaveManager::usesScore(game_);
     al_draw_text(font, gold, COL_RANK, HEADER_Y, ALLEGRO_ALIGN_CENTRE, "Rank");
-    al_draw_text(font, gold, COL_NAME, HEADER_Y, 0, "Winner");
+    al_draw_text(font, gold, COL_NAME, HEADER_Y, 0, "Player");
     al_draw_text(font, gold, COL_VALUE, HEADER_Y, ALLEGRO_ALIGN_RIGHT, score ? "Score" : "Win Time");
     al_draw_text(font, gold, COL_DATE, HEADER_Y, ALLEGRO_ALIGN_CENTRE, "Date");
     al_draw_line(PANEL_X + 60, HEADER_Y + 42, PANEL_X + PANEL_W - 60, HEADER_Y + 42, al_map_rgb(150, 115, 80), 2);
@@ -142,7 +148,13 @@ void LeaderboardScene::draw() {
         UiDraw::outlinedText(number, rankColor, dark, COL_RANK, y, ALLEGRO_ALIGN_CENTRE, std::to_string(i + 1));
         // 全英文介面（組員 A 2026-12-21）：只取 displayName 空白前的英文名
         const std::string& full = CharacterInfo::get(e.winner).displayName();
-        al_draw_text(number, white, COL_NAME, y, 0, full.substr(0, full.find(' ')).c_str());
+        std::string character = full.substr(0, full.find(' '));
+        const auto& player = e.name.empty() ? character : e.name;
+        al_draw_text(number, white, COL_NAME, y, 0, player.c_str());
+        if (!e.name.empty()) {
+            float x = COL_NAME + al_get_text_width(number, player.c_str()) + 14;
+            al_draw_text(res.font(AssetPaths::FONT_NUMBER, 18), gray, x, y + 8, 0, character.c_str());
+        }
         char value[32];
         if (score) {
             std::snprintf(value, sizeof(value), "%d", e.score);

@@ -12,6 +12,7 @@
 #include "scenes/ModeSelectScene.h"
 #include "scenes/PlaceholderScene.h"
 #include "scenes/ResultScene.h"
+#include "scenes/NameEntryScene.h"
 #include "scenes/SettingsScene.h"
 #include "scenes/StoryFlow.h"
 #include "scenes/StoryScene.h"
@@ -49,6 +50,21 @@ std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game&
     if (name == "crown") return createMiniGame(GameId::Crown, game);
     if (name == "fighting") return createMiniGame(GameId::Fighting, game);
     if (name == "dandori" || name == "knitting") return createMiniGame(GameId::Dandori, game);
+    if (name == "nameentry") {
+        auto& session = game.session();
+        session.mode = GameMode::Story;
+        const GameId games[] = {GameId::Crown, GameId::Fighting, GameId::Dandori};
+        for (int i = 0; i < 3; ++i) {
+            auto& r = session.storyResults[i];
+            r.game = games[i];
+            r.outcome = i == 1 ? Outcome::P2Win : Outcome::P1Win;
+            r.p1Char = session.p1Char;
+            r.p2Char = session.p2Char;
+            r.elapsedSeconds = 1;
+            r.score = 9999;
+        }
+        return std::make_unique<NameEntryScene>(game);
+    }
     if (name == "result") {
         // 截圖用的範例結果（可再用 --set outcome= 修改）
         GameResult& r = game.session().lastResult;
@@ -57,6 +73,7 @@ std::unique_ptr<Scene> SceneFactory::createByName(const std::string& name, Game&
         r.p1Char = game.session().p1Char;
         r.p2Char = game.session().p2Char;
         r.elapsedSeconds = 102.4;
+        r.score = 120;
         r.stats = {{"{P1} Hold Time", "30.0"}, {"{P2} Hold Time", "17.4"}};
         return std::make_unique<ResultScene>(game);
     }

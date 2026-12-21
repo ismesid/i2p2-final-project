@@ -2,6 +2,7 @@
 
 #include "core/Game.h"
 #include "scenes/MainMenuScene.h"
+#include "scenes/NameEntryScene.h"
 #include "scenes/PlaceholderScene.h"
 #include "scenes/SceneFactory.h"
 #include "scenes/StoryScene.h"
@@ -37,6 +38,7 @@ void StoryFlow::start(Game& game) {
     s.mode = GameMode::Story;
     s.lastResult = GameResult{};
     s.skipNextControlsGuide = false;
+    for (auto& result : s.storyResults) result = GameResult{};
     for (Outcome& o : s.storyOutcomes) o = Outcome::Draw;
     goToStep(game, 0);
 }
@@ -49,6 +51,7 @@ void StoryFlow::next(Game& game) {
         const StoryStep& current = STEPS[s.storyStep];
         if (current.isGame && s.lastResult.game == current.game) {
             s.storyOutcomes[current.stage] = s.lastResult.outcome;
+            s.storyResults[current.stage] = s.lastResult;
         }
     }
     goToStep(game, s.storyStep + 1);
@@ -95,7 +98,12 @@ int StoryFlow::stepFromName(const std::string& name) {
 void StoryFlow::goToStep(Game& game, int step) {
     game.session().storyStep = step;
     if (step >= STEP_COUNT) {
-        // 故事結束 → 回主選單
+        for (const auto& result : game.session().storyResults) {
+            if (result.recordable()) {
+                game.scenes().changeScene(std::make_unique<NameEntryScene>(game));
+                return;
+            }
+        }
         game.scenes().changeScene(std::make_unique<MainMenuScene>(game));
         return;
     }

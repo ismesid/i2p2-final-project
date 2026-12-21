@@ -37,6 +37,10 @@ struct GameResult {
     std::optional<unsigned> restartSeed; // Keeps a seeded match reproducible from its result screen.
     bool demoUsed = false;       // 這一場開過 Demo 模式（計畫 014）→ 不寫進排行榜
     std::optional<SupplyResult> supply;
+
+    bool recordable() const {
+        return !demoUsed && (outcome == Outcome::P1Win || outcome == Outcome::P2Win);
+    }
 };
 
 // 跨場景共用的資料（模式、選了哪個角色、故事進度、最近一場結果）
@@ -52,5 +56,6 @@ struct GameSession {
     bool skipNextControlsGuide = false;
     // Demo 模式（計畫 014，遊戲中按 0 切換）：存在 session 裡，Restart、換遊戲時仍保持
     bool demoMode = false;
+    GameResult storyResults[3]; // 按 Next 才採計，結局後統一登記
     GameResult lastResult;
 };

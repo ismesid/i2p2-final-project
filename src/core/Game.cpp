@@ -19,7 +19,9 @@
 namespace {
 void injectReplayFrame(const DebugOptions& options, InputManager& input, int frame) {
     for (const auto& event : options.inputs) {
-        if (event.frame == frame) input.injectKey(event.keycode, event.down);
+        if (event.frame != frame) continue;
+        if (!event.text.empty()) input.injectText(event.text);
+        else input.injectKey(event.keycode, event.down);
     }
 }
 }

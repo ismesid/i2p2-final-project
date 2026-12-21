@@ -11,6 +11,10 @@ void InputManager::handleEvent(const ALLEGRO_EVENT& event) {
     if (!realInputEnabled) return;
 
     switch (event.type) {
+    case ALLEGRO_EVENT_KEY_CHAR:
+        if (!event.keyboard.repeat && event.keyboard.unichar >= 32 && event.keyboard.unichar <= 126)
+            typed += static_cast<char>(event.keyboard.unichar);
+        break;
     case ALLEGRO_EVENT_KEY_DOWN:
         setKey(event.keyboard.keycode, true);
         break;
@@ -46,7 +50,14 @@ void InputManager::handleEvent(const ALLEGRO_EVENT& event) {
     }
 }
 
+void InputManager::injectText(const std::string& text) {
+    for (unsigned char c : text) {
+        if (c >= 32 && c <= 126) typed += static_cast<char>(c);
+    }
+}
+
 void InputManager::endFrame() {
+    typed.clear();
     for (int i = 0; i < ALLEGRO_KEY_MAX; i++) keyPressed[i] = false;
     anyPressed = false;
     mouseMovedFlag = false;
@@ -145,6 +156,7 @@ std::string InputManager::keyLabel(int player, Action action) {
 }
 
 int InputManager::debugKeyCode(const std::string& name) {
+    if (name == "BACKSPACE") return ALLEGRO_KEY_BACKSPACE;
     if (name == "ESC") return ALLEGRO_KEY_ESCAPE;
     if (name == "ENTER") return ALLEGRO_KEY_ENTER;
     if (name == "SPACE") return ALLEGRO_KEY_SPACE;

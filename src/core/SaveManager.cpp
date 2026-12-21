@@ -80,7 +80,7 @@ void SaveManager::loadLeaderboard() {
     while (std::getline(in, line)) {
         // 一行：遊戲|勝方角色|用時|分數|日期，欄位不對就跳過這行
         std::vector<std::string> parts = split(line);
-        if (parts.size() != 5) continue;
+        if (parts.size() != 5 && parts.size() != 6) continue;
         LeaderboardEntry e;
         if (!gameFromKey(parts[0], e.game)) continue;
         if (!CharacterInfo::fromKey(parts[1], e.winner)) continue;
@@ -88,6 +88,7 @@ void SaveManager::loadLeaderboard() {
         if (!parseNumber(parts[2], e.seconds) || !parseNumber(parts[3], score)) continue;
         e.score = static_cast<int>(score);
         e.date = parts[4];
+        if (parts.size() == 6) e.name = parts[5];
         // 不合理的紀錄（用時 ≤ 0 會永遠排第 1）也跳過
         if (usesScore(e.game) ? e.score < 0 : e.seconds <= 0) continue;
         records.push_back(e);
@@ -118,17 +119,33 @@ bool SaveManager::better(const LeaderboardEntry& a, const LeaderboardEntry& b) {
     return a.seconds < b.seconds;
 }
 
-int SaveManager::addRecord(LeaderboardEntry entry) {
-    if (entry.date.empty()) entry.date = todayString();
+LeaderboardEntry LeaderboardEntry::fromResult(const GameResult& result) {
+    LeaderboardEntry entry;
+    entry.game = result.game;
+    entry.winner = result.outcome == Outcome::P2Win ? result.p2Char : result.p1Char;
+    entry.seconds = result.elapsedSeconds;
+    entry.score = result.score;
+    return entry;
+}
 
+int SaveManager::previewRank(const LeaderboardEntry& entry) const {
     // 名次 = 同款遊戲中「不比新紀錄差」的筆數（同分時舊紀錄排前面）
     int rank = 0;
     for (const LeaderboardEntry& e : records) {
         if (e.game == entry.game && !better(entry, e)) rank++;
     }
+    return rank < TOP_N ? rank : -1;
+}
+
+int SaveManager::addRecord(LeaderboardEntry entry) {
+    const int rank = previewRank(entry);
+    if (entry.date.empty()) entry.date = todayString();
+    entry.name.erase(std::remove_if(entry.name.begin(), entry.name.end(), [](char c) {
+        return c == '|' || c == '\r' || c == '\n';
+    }), entry.name.end());
     records.push_back(entry);
     writeLeaderboard();
-    return rank < TOP_N ? rank : -1;
+    return rank;
 }
 
 std::vector<LeaderboardEntry> SaveManager::top(GameId game, int n) const {
@@ -148,7 +165,10 @@ void SaveManager::writeLeaderboard() const {
     for (GameId game : {GameId::Crown, GameId::Fighting, GameId::Dandori}) {
         for (const LeaderboardEntry& e : top(game, KEEP_PER_GAME)) {
             out << gameKey(e.game) << '|' << CharacterInfo::get(e.winner).key() << '|' << e.seconds << '|'
-                << e.score << '|' << e.date << '\n';
+                << e.score << '|' << e.date;
+            // getline 會略過尾端空欄，未署名時維持舊版五欄。
+            if (!e.name.empty()) out << '|' << e.name;
+            out << '\n';
         }
     }
 }

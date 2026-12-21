@@ -41,19 +41,33 @@ ResultScene::ResultScene(Game& game) : Scene(game), result(game.session().lastRe
     // 故事模式最常按的是「下一關」，游標預設停在那裡（自由模式維持 Restart）
     if (story) menu.setSelected(NEXT);
     setupCharacters();
-    recordToLeaderboard();
+    // 截圖入口會在建構後依序套用 --set，等結果確定才登記一次。
+    pendingRecord = game.isScreenshotMode();
+    if (!pendingRecord) recordToLeaderboard();
 }
 
 void ResultScene::recordToLeaderboard() {
-    // 只記錄有勝方的對戰；平手不記錄（計畫 013 §3.3）
-    if (!isVersus(result.outcome)) return;
-    if (result.demoUsed) return;   // 開過 Demo 模式（計畫 014）的場次不算
-    LeaderboardEntry entry;
-    entry.game = result.game;
-    entry.winner = (result.outcome == Outcome::P2Win) ? result.p2Char : result.p1Char;
-    entry.seconds = result.elapsedSeconds;
-    entry.score = result.score;
-    recordRank = game.save().addRecord(entry);
+    if (!result.recordable()) return;
+    auto entry = LeaderboardEntry::fromResult(result);
+    int rank = game.save().previewRank(entry);
+    if (game.session().mode == GameMode::Story) {
+        recordRank = rank;
+    } else if (rank < 0) {
+        recordRank = game.save().addRecord(entry);
+    } else {
+        bool p1 = result.outcome == Outcome::P1Win;
+        nameInput.open((p1 ? "P1 " : "P2 ") + playerName(p1, false) +
+                       " - New Record! #" + std::to_string(rank + 1));
+    }
+}
+
+void ResultScene::drawRegistration(ResourceManager& res) {
+    if (game.session().mode == GameMode::Story && recordRank >= 0) {
+        UiDraw::outlinedText(res.font(AssetPaths::FONT_NUMBER, 20), al_map_rgb(255, 230, 180),
+                             al_map_rgb(30, 15, 10), 640, result.supply ? 562 : 140,
+                             ALLEGRO_ALIGN_CENTRE, "Enter your name after the story");
+    }
+    nameInput.draw(res);
 }
 
 void ResultScene::setupCharacters() {
@@ -110,7 +124,11 @@ void ResultScene::applyDebugOption(const std::string& key, const std::string& va
         game.session().storyStep = std::atoi(value.c_str());
         return;
     }
-    if (key == "outcome") {
+    if (key == "seconds") {
+        result.elapsedSeconds = std::atof(value.c_str());
+    } else if (key == "score") {
+        result.score = std::atoi(value.c_str());
+    } else if (key == "outcome") {
         if (value == "p1win") result.outcome = Outcome::P1Win;
         if (value == "p2win") result.outcome = Outcome::P2Win;
         if (value == "draw") result.outcome = Outcome::Draw;
@@ -123,12 +141,12 @@ void ResultScene::applyDebugOption(const std::string& key, const std::string& va
     } else {
         return;
     }
-    recordRank = -1;   // 截圖除錯改了結果：建構時記的那筆不算（截圖模式本來就不寫檔）
     // 僅供 result 截圖入口預覽，正式遊戲直接傳入實際統計。
     result.supply.reset();
     if (result.game == GameId::Dandori) {
-        const int p1 = result.outcome == Outcome::P2Win ? 85 : 120;
-        const int p2 = result.outcome == Outcome::P1Win ? 85 : 120;
+        const int lower = std::max(0, std::min(85, result.score - 1));
+        const int p1 = result.outcome == Outcome::P2Win ? lower : result.score;
+        const int p2 = result.outcome == Outcome::P1Win ? lower : result.score;
         result.supply = SupplyResult{{p1, p2}, {8, 7}, {3, 5}};
     }
     setupCharacters();
@@ -145,6 +163,20 @@ void ResultScene::update(double dt) {
         // 走到定位之後才開始跳舞
         danceTimer += dt;
         winnerDance.update(dt);
+    }
+
+    if (pendingRecord) {
+        pendingRecord = false;
+        recordToLeaderboard();
+    }
+    if (nameInput.isOpen()) {
+        auto action = nameInput.update(game.input(), dt);
+        if (action != NameInput::Result::None) {
+            auto entry = LeaderboardEntry::fromResult(result);
+            if (action == NameInput::Result::Confirmed) entry.name = nameInput.text();
+            recordRank = game.save().addRecord(entry);
+        }
+        return; // 確認名字的 Enter 不可以再按到 Restart。
     }
 
     int chosen = menu.update(game.input());
@@ -293,6 +325,7 @@ void ResultScene::draw() {
     if (result.supply) {
         drawSupplyResult(*result.supply);
         menu.draw(res);
+        drawRegistration(res);
         return;
     }
 
@@ -349,4 +382,5 @@ void ResultScene::draw() {
     al_draw_text(font, gold, valueX, sy, ALLEGRO_ALIGN_RIGHT, timeText);
 
     menu.draw(res);
+    drawRegistration(res);
 }

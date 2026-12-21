@@ -2,11 +2,11 @@
 
 | 欄位 | 內容 |
 |---|---|
-| 狀態 | 第 1 輪審查需修改 → 已依意見修改，待第 2 輪審查 |
+| 狀態 | 完成（Windows 編譯與實體鍵盤待組員驗收） |
 | 負責組員 | 組員 A |
 | 撰寫 AI | Claude（Opus 5.5） |
 | 建立日期 | 2026-12-21 |
-| 核准日期 | （組員核准後填） |
+| 核准日期 | 2026-12-21 |
 | 對應 proposal 章節 | §6 系統功能「本地排行榜」（加強既有功能，不改 proposal） |
 
 **來源**：組員 A 2026-12-21：「排行榜登陸的名字可以是：劇情版三個遊戲結束後可以輸入想登記的名字；自由版遊戲結束後輸入想登記的名字」。
@@ -55,7 +55,7 @@
 - 理由：一個小元件同時給 `ResultScene`（自由模式）和 `NameEntryScene`（故事模式）用，兩邊外觀和規則一樣，Demo 時只要解釋一次。
 
 ### 3.3 結算畫面 `ResultScene`
-`update()` 開頭先處理輸入框：
+在 `update()` 先更新既有 clock、走路與跳舞動畫，再於 `menu.update()` 之前處理輸入框。截圖模式第一次 update 先以全部 --set 的最終結果執行一次登記判斷。正常模式仍在建構時判斷一次。
 ```
 if (nameInput.isOpen()) {                 // 框開著
     結果 = nameInput.update(input, dt);
@@ -69,14 +69,14 @@ if (nameInput.isOpen()) {                 // 框開著
 3. **自由模式**：
    - `rank = save().previewRank(entry)`。
    - `rank < 0`（沒進前 5）：照舊 `recordRank = addRecord(entry)`（名字空白），不跳視窗。
-   - `rank >= 0`：`nameInput.open("P1 Bob - New Record! #2")`。確認或跳過後 `entry.name = text`（跳過為空）、`recordRank = addRecord(entry)`；「New Record! #n」照舊閃爍。
+   - `rank >= 0`：`nameInput.open("P1 Bob - New Record! #2")`。確認或跳過後 `entry.name = text`（Skipped 時明確指定空字串，不能沿用已打的文字）、`recordRank = addRecord(entry)`；「New Record! #n」照舊閃爍。
    - 勝方走路、跳舞動畫照常在背景播；輸入框畫在最上層。
 4. **故事模式**：
    - **不寫檔、不存任何狀態**（三關結果由 `StoryFlow::next()` 存進 `session.storyResults`，見 §3.1）。
    - `recordRank = previewRank(entry)`：只用來顯示。`recordRank >= 0` 時，標題下方照舊顯示「New Record! #n」，旁邊小字「Enter your name after the story」。
    - 理由：組員 A 要求故事模式在三關結束後才輸入名字；中途離開故事（暫停選單回主選單）就不登記，規則簡單：「故事要玩完才上榜」。
 5. **第三關（`result.supply`）**：`draw()` 目前畫完 `drawSupplyResult()` 和選單後會**提早 return**。輸入框（自由模式）與故事提示小字（故事模式）要在這個 return **之前**畫；「New Record! #n」文字第三關維持不顯示（不改版面）。`result.score` 本來就是勝方分數（`SupplyGame.cpp:667` 的 `max(scores[0], scores[1])`），不用改第三關。
-6. **截圖除錯**：`applyDebugOption` 新增 `seconds=`（設 `result.elapsedSeconds`，用於對戰／搶蝸牛殼）與 `score=`（設 `result.score`，第三關用）。**任何會改結果的選項（game／outcome／seconds／score）套用後**：`nameInput.close()`、`recordRank = -1`、**重跑 `recordToLeaderboard()`**（`readOnly` 不寫檔，安全）。截圖用 `--set seconds=1` 保證進前 5、`--set seconds=9999` 保證沒進。
+6. **截圖除錯**：`applyDebugOption` 新增 `seconds=` 與 `score=`。截圖模式建構時不登記，所有結果選項只更新結果與畫面資料。因 `Game::runScreenshot()` 在第一幀前套用全部選項，`ResultScene` 用一次性待處理旗標，在第一次 update 判斷最終結果後清旗標。禁止每個選項重跑登記。第三關範例的勝方分數與 result.score 同步，同一組參數換序應得到相同結果。驗證切換 game、outcome 與重複指定 seconds 不會在記憶體多留範例紀錄。
 7. 截圖模式（`readOnly`）照舊不寫檔。
 
 ### 3.4 故事結尾 `NameEntryScene`
@@ -88,14 +88,14 @@ if (nameInput.isOpen()) {                 // 框開著
 - `update()`：
   ```
   if (nameInput.isOpen()) {                      // 輸入中
-      if (nameInput.update(input, dt) != None) { 記下這位的名字; 換下一位; }
+      if (nameInput.update(input, dt) != None) { Confirmed 記下名字，Skipped 留空; 換下一位; }
       return;                                    // 這一幀到此為止：P1 按 Enter 的那一幀不會讓 P2 的框吃到同一個 Enter
   }
   if (還有人沒問) { nameInput.open("P1 Bob - Story Records"); return; }   // 下一幀才開下一位
   commitRecords();                               // 全部問完（或 0 人要問）
   換到 LeaderboardScene(Back 回主選單) 並 setTab(...)
   ```
-- **`commitRecords()` 是唯一寫檔的地方**：把 `entries` 裡**所有**紀錄（包含沒進前 5 的）設好所屬玩家的名字（沒問過的玩家名字空白）後 `addRecord()`；再清空 `storyResults`，避免重複寫入。沒進前 5 的也寫入，和自由模式一致（檔案每款留 20 筆，之後可能被擠上來）。
+- **`commitRecords()` 是唯一寫檔的地方**：把 `entries` 裡**所有**紀錄（包含沒進前 5 的）設好所屬玩家的名字（沒問過的玩家名字空白）後 `addRecord()`；再清空 `storyResults`，避免重複寫入。沒進前 5 的也寫入，和自由模式一致（檔案每款留 20 筆）。
 - `NameEntryScene` 沒有 ESC 回主選單；每位玩家的 ESC 只代表「跳過名字」，確保紀錄一定會寫入。
 
 ### 3.5 相容與邊界
@@ -115,23 +115,25 @@ if (nameInput.isOpen()) {                 // 框開著
 7. 0 warning 編譯 → 截圖自驗（§5）→ 獨立子代理程式審查 → 更新 README（§5.11、§5.12）、Plan.md → commit。
 
 ## 5. 驗收方式
+截圖測試請使用隔離的測試存檔目錄（可複製執行檔及 assets 到專案外，從該處啟動，確認實際使用該處 save）。每個案例重置資料，勿覆蓋玩家存檔。空榜用於必進榜案例。落榜案例先為各款準備五筆有效紀錄，前兩款各為 30、40、50、60、70 秒，第三款為 500、400、300、200、100 分。另測空榜 9999 秒仍為第 1 名、與第 5 名同成績不入榜、勝者分數較高優先。截圖只檢查記憶體名次與畫面，持久化另用隔離的可寫存檔重啟驗證。
+
 截圖固定 dt（約 60 FPS），輸入鎖 0.6 秒 ≈ 36 幀，所以「有效輸入」的幀數要 ≥ 60，「鎖定期間」的測試用 < 30。
 - [ ] `mingw32-make` 0 warning。
-- [ ] 自由模式：`--screenshot result 120 out.png --p1 bob --set game=crown --set seconds=1 --input "60:TEXT=LINDA:tap"`（`seconds=1` 保證進前 5）→ 看到輸入框，框內是 `LINDA`。再加 `;70:ENTER:tap` → 輸入框關閉、「New Record! #1」閃爍，**畫面仍停在結算頁**（沒有被 Restart 重開）。
-- [ ] 沒進前 5：`--set seconds=9999` → 不跳輸入框，照舊直接記錄、不顯示輸入框。
-- [ ] 輸入鎖：開框後第 1～10 幀送 `ENTER`／`ESC`（例：`--input "5:ENTER:tap;8:ESC:tap;10:TEXT=ddd:tap"`）→ 框**不會**被關掉，框內仍是空的。
-- [ ] 輸入過濾：注入 `Ab1 -_|,中` → 只剩 `Ab1 -_`；注入 15 個字 → 只留前 10 個。（截圖的 `argv` 是系統字碼頁，「中」進來是 ≥128 的 byte，只能測到 byte 過濾；真正的碼點 32–126 過濾靠最後一條實機測試。）
-- [ ] Backspace：`60:TEXT=ABC:tap;70:BACKSPACE:tap` → 剩 `AB`（一次只刪一個字）。Enter 空字串＝跳過；Esc 跳過。
-- [ ] 第三關（`--set game=dandori --set score=9999`）：自由模式也會跳輸入框；故事模式顯示「Enter your name after the story」小字。
-- [ ] 故事模式：`--screenshot nameentry` 入口（假的 `storyResults`：P1 贏第 1、3 關、P2 贏第 2 關，`seconds=1`、`score=9999` 保證進前 5）→ 先問 P1、再問 P2（P1 按 Enter 後，P2 的框是下一幀才開、且同樣有輸入鎖）→ 結束後進排行榜，三個分頁都看到對應名字；分頁停在第一筆上榜的遊戲。
-- [ ] 故事模式沒人要輸入名字（假紀錄全部沒進前 5）→ 仍會寫入紀錄（名字空白）並進排行榜。三關全平手 → 回主選單、不寫檔。
-- [ ] 故事中途從暫停選單回主選單 → 不寫任何紀錄；重新開始故事 → `storyResults` 清空。
-- [ ] 故事中 Restart 一關、改成另一人贏 → 只登記最後一次。
-- [ ] 舊格式（5 欄）的 `save/leaderboard.txt` 讀得到，顯示角色名；存檔後有名字的行是 6 欄、沒名字的行是 5 欄。
-- [ ] 平手、Demo 場次：不跳輸入框、不記錄。
-- [ ] 截圖模式不寫檔（`save/` 內容不變）。
-- [ ] 排行榜版面：先備份 `save/leaderboard.txt`，放一筆名字「WWWWWWWWWW」（10 個 W）＋角色 Mystery 的紀錄，截 `leaderboard` 確認名字欄沒有貼到成績欄；太擠就把角色名縮小或放在名字下一行。
-- [ ] 實機手動測一次真的鍵盤輸入（截圖模式無法測真實 KEY_CHAR 與按住不重複），包含：劇情連按 Enter 跳過結局後不會誤確認、自由模式結束時狂按 F 不會打出 fff。
+- [x] 自由模式：`--screenshot result 120 out.png --p1 bob --set game=crown --set seconds=1 --input "60:TEXT=LINDA:tap"`（空榜）→ 看到輸入框，框內是 `LINDA`。再加 `;70:ENTER:tap` → 輸入框關閉、「New Record! #1」閃爍，**畫面仍停在結算頁**（沒有被 Restart 重開）。
+- [x] 沒進前 5：五筆基準榜下使用 `--set seconds=9999` → 不跳輸入框，照舊直接記錄、不顯示輸入框。
+- [x] 輸入鎖：開框後第 1～10 幀送 `ENTER`／`ESC`（例：`--input "5:ENTER:tap;8:ESC:tap;10:TEXT=ddd:tap"`）→ 框**不會**被關掉，框內仍是空的。
+- [x] 輸入過濾：注入 `Ab1 -_|,中` → 只剩 `Ab1 -_`；注入 15 個字 → 只留前 10 個。（截圖的 `argv` 是系統字碼頁，「中」進來是 ≥128 的 byte，只能測到 byte 過濾；真正的碼點 32–126 過濾靠最後一條實機測試。）
+- [x] Backspace：`60:TEXT=ABC:tap;70:BACKSPACE:tap` → 剩 `AB`（一次只刪一個字）。Enter 空字串＝跳過；Esc 跳過。
+- [x] 第三關（`--set game=dandori --set score=9999`）：自由模式也會跳輸入框；故事模式顯示「Enter your name after the story」小字。
+- [x] 故事模式：`--screenshot nameentry` 入口（隔離空榜，假的 `storyResults`：P1 贏第 1、3 關、P2 贏第 2 關，`seconds=1`、`score=9999` 保證進前 5）→ 先問 P1、再問 P2（P1 按 Enter 後，P2 的框是下一幀才開、且同樣有輸入鎖）→ 結束後進排行榜，三個分頁都看到對應名字；分頁停在第一筆上榜的遊戲。
+- [x] 故事模式沒人要輸入名字（以測試用 GameSession 注入 9999 秒、9999 秒、1 分，搭配五筆基準榜）→ 仍會寫入紀錄（名字空白）並進排行榜。三關全平手或 Demo 則由 StoryFlow 的結局出口驗證回主選單、不寫檔，不直接建立 NameEntryScene。
+- [x] 故事中途從暫停選單回主選單 → 不寫任何紀錄；重新開始故事 → `storyResults` 清空。
+- [x] 故事中 Restart 一關、改成另一人贏 → 只登記最後一次。
+- [x] 舊格式（5 欄）的 `save/leaderboard.txt` 讀得到，顯示角色名；存檔後有名字的行是 6 欄、沒名字的行是 5 欄。
+- [x] 平手、Demo 場次：不跳輸入框、不記錄。
+- [x] 截圖模式不寫檔（`save/` 內容不變）。
+- [x] 排行榜版面：使用隔離的測試存檔，放一筆名字「WWWWWWWWWW」（10 個 W）＋角色 Mystery 的紀錄，截 `leaderboard` 確認名字欄沒有貼到成績欄；太擠就把角色名縮小或放在名字下一行。
+- [ ] 實機手動測一次真的鍵盤輸入（截圖模式無法測真實 KEY_CHAR 與按住不重複），包含：劇情連按 Enter 跳過結局後不會誤確認、自由模式結束時輸入鎖期間連按 F 不會打出 fff，鎖後新按的 F 正常輸入。
 
 ## 6. 風險與待決問題
 1. **改到共用介面**（PR／commit 要標註，告知組員 B）：`SaveManager`（`LeaderboardEntry.name`、`previewRank`、`fromResult`、檔案格式）、`InputManager`（`typedText`、`injectText`、KEY_CHAR）、`DebugOptions`／`Game.cpp`（`TEXT=` 注入）、`GameSession`（`recordable()`、`storyResults`）、新共用元件 `src/ui/NameInput`。
@@ -213,3 +215,80 @@ if (nameInput.isOpen()) {                 // 框開著
 
 12. 🟢 Demo 被問「為什麼不支援中文名字」時，比較好的說法是：「Allegro 5 只把組好的字元用 `KEY_CHAR` 送出來，沒有 IME 組字中的事件，也沒有選字視窗，所以我們限制只收 ASCII」。這比只說「會不穩」具體。§6-3 可以改成這句。
     - **回覆**（撰寫 AI 填）：已修改：§2 與 §6-3 都改成「Allegro 5 只用 `KEY_CHAR` 送出組好的字元，沒有 IME 組字中事件與選字視窗，所以限制 ASCII」。
+
+### 第 2 輪審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Codex（獨立於原計畫撰寫者，對照 main 的 a3ca066） |
+| 日期 | 2026-12-21 |
+| 判定 | 需修改 |
+
+#### 檢查清單
+- [x] 規則符合 Allegro 5、C++17、OOP，無額外依賴。
+- [x] 與 proposal §6 三款分榜、排名方向與 Demo 排除一致。
+- [x] 時程可行，可共用 NameInput 與既有排名比較。
+- [x] 檔案位置及命名符合 AGENTS.md。
+- [x] 已列出共用介面，第三關直接使用既有勝方分數。
+- [x] 已確認第 1 輪的輸入鎖、單次刪字、選單隔離、故事結果暫存和單次提交設計。
+- [ ] 驗收資料與截圖流程仍有下列問題。
+
+#### 意見
+1. 🔴 名次取決於同款的現有成績。SaveManager.cpp 的 addRecord 從 0 起算，空榜 9999 秒仍是第一名。只給秒數不能保證落榜，測試不能依賴個人存檔。
+   - **回覆**：已修改 §5，指定隔離空榜、五筆基準榜、同分、無人上榜及全無有效紀錄的入口，區分畫面與磁碟驗收。
+2. 🔴 SaveManager.cpp 的 records.push_back 在 readOnly 判斷之前。ResultScene 建構時先登記，再逐項重算，會留下中間結果，甚至把範例的搶殼紀錄帶到其他分榜。Game.cpp 已在首幀前套完所有 --set。
+   - **回覆**：已修改 §3.3。截圖首次更新才判斷一次，正常流程維持建構時判斷。保留 readOnly 下的記憶體更新，讓故事登記後能看到排行榜。
+3. 🟡 ResultScene::update 在輸入框分支直接 return 會凍結勝方動畫。Esc 跳過時也要避免沿用輸入中的字。
+   - **回覆**：已修改 §3.3，先更新動畫再隔離選單，Skipped 明確寫空名。故事登記同樣只在 Confirmed 時採用輸入文字。
+
+### 第 3 輪審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Codex 獨立子代理 |
+| 日期 | 2026-12-21 |
+| 判定 | 通過 |
+
+#### 檢查清單
+- [x] 僅使用 Allegro 5 與 C++，符合 OOP 與原創要求。
+- [x] 與 proposal §6 的分榜、排序及 Demo 排除規則一致。
+- [x] 共用輸入框與排名邏輯，範圍及時程可行。
+- [x] 檔案位置及命名符合 AGENTS.md。
+- [x] 共用介面及組員 A 負責模組的變更已列明。
+- [x] 輸入鎖、排名預判、故事紀錄提交流程可在 Demo 解釋。
+- [x] 隔離存檔、排名邊界、截圖及實機鍵盤驗收方式具體。
+
+#### 意見
+1. 🟢 已核對 SaveManager.cpp 第 121–131 行及 Game.cpp 第 241–251 行。§3.3 在截圖首幀套用所有選項後只判斷一次，可避免中間結果污染記憶體排名。§5 的空榜與五筆基準榜可分別驗證入榜、落榜及同分。
+2. 🟢 已核對 ResultScene.cpp 第 143–150 行。先更新動畫再隔離選單輸入，並在跳過時明確清空姓名，已處理第二輪剩餘問題。
+
+本輪僅審查計畫，未執行功能驗收。
+
+## 程式審查紀錄
+
+### 第 1 輪程式審查
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Codex 獨立子代理 code015 |
+| 日期 | 2026-12-21 |
+| 判定 | 通過 |
+
+#### 檢查清單
+
+- [x] 符合 Allegro 5、C++、OOP 與檔案命名規則。
+- [x] 排行榜功能與計畫 015 一致，共用介面變更在授權範圍內。
+- [x] 設計簡潔，組員可解釋輸入鎖、排名與故事結算流程。
+- [x] 驗收條件具體可檢查。
+
+#### 意見
+
+1. 🟢 未發現阻擋合併的程式問題。已核對同分排序、五欄與六欄存檔、跳過姓名、同幀按鍵隔離、故事重玩與結局登記、截圖首幀判斷。
+   - **回覆** 已確認。本輪獨立審查為靜態審查，以下測試由實作者執行。
+
+### 2026-12-21 實作驗收
+
+- macOS Allegro 5.2.11，使用 `make -B -j8` 完整重編，0 警告。再次執行 `make -j8` 確認已更新。
+- 在專案外複製遊戲與素材，使用隔離空榜和五筆基準榜。實機截圖確認自由模式確認後仍停在結算、第三關提示、兩位玩家依序輸入、三分頁姓名、最寬姓名與舊紀錄。截圖模式未改寫測試存檔。
+- 專案外 C++ 測試連結遊戲物件，以模擬事件及注入勝負驗證重玩、暫停退出、重新開始、跳過結局、全平手、Demo、全落榜、同分與名字套用。實際寫入隔離存檔，重新建立 SaveManager 讀回五欄及六欄紀錄。KEY_CHAR 測試涵蓋重複事件與非 ASCII 碼點。
+- 未在 Windows 執行 mingw32-make。請組員 A 以實體鍵盤測 F、Backspace、Esc、長按及連按 Enter 跳過劇情，並實際玩完故事三關。兩位組員及 Demo 機都須更新，舊版重寫排行榜會丟失六欄紀錄。

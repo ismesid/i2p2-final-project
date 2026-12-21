@@ -12,6 +12,7 @@ public:
     // backToLobby = true：返回時回大廳（從大廳進來），否則回主選單
     LeaderboardScene(Game& game, bool backToLobby);
 
+    void setTab(GameId id);
     void update(double dt) override;
     void draw() override;
     void applyDebugOption(const std::string& key, const std::string& value) override;

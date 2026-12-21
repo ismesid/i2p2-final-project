@@ -4,6 +4,7 @@
 #include "core/Scene.h"
 #include "entities/Animation.h"
 #include "ui/ButtonMenu.h"
+#include "ui/NameInput.h"
 
 #include <allegro5/allegro_font.h>
 
@@ -34,6 +35,9 @@ private:
     // 數據標籤裡的 {P1}／{P2} 換成角色名（各小遊戲不用知道角色名怎麼顯示）
     std::string statLabel(const std::string& label) const;
 
+    void drawRegistration(ResourceManager& res);
+    NameInput nameInput;
+    bool pendingRecord = false;
     GameResult result;
     ButtonMenu menu;
     bool leaving = false;
