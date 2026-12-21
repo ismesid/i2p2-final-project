@@ -22,7 +22,7 @@ public:
     const std::string& crownSkill() const;    // 搶蝸牛殼大招說明
     const std::string& fightSkill() const;    // 對打技能說明
 
-    // 行走／大招影格路徑：kind = "walk" 或 "ult"，dir = "up"/"down"/"left"/"right"，frame = 0~3
+    // 行走／大招／抱殼影格路徑：kind = "walk"、"ult" 或 "carry"，dir = "up"/"down"/"left"/"right"，frame = 0~3
     std::string framePath(const std::string& kind, const std::string& dir, int frame) const;
     // 4 方向 × 4 格（共 16 張）的 kind 影格是不是全部都有檔案（計畫 013：抱殼圖 "carry"）
     // ResourceManager 缺檔會回傳洋紅方塊，所以選用新素材之前先用這個確認，缺一張就整組不用

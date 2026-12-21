@@ -72,7 +72,8 @@ void CooldownIcon::draw(ALLEGRO_BITMAP* icon, float x, float y, double cooldownR
         // 剩餘秒數（取整數往上，例如 5.2 → 6；減一點點避免 5.0000001 這種誤差變成 6）
         // 用縮放矩陣把同一個字型放大 1.6 倍畫在正中央，白字；按鍵提示則是角落的小字（見第 4 步）
         char text[8];
-        std::snprintf(text, sizeof(text), "%d", static_cast<int>(std::ceil(remainingSeconds - 0.001)));
+        // 至少顯示 1：剩不到 0.001 秒時 ceil 會算出 0，畫面會閃一下「0」
+        std::snprintf(text, sizeof(text), "%d", std::max(1, static_cast<int>(std::ceil(remainingSeconds - 0.001))));
         const ALLEGRO_TRANSFORM old = *al_get_current_transform();
         ALLEGRO_TRANSFORM big;
         al_identity_transform(&big);

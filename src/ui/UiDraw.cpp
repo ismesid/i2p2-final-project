@@ -60,6 +60,7 @@ void UiDraw::panel(float x, float y, float w, float h, ALLEGRO_COLOR fill, ALLEG
 
 void UiDraw::nineSlice(ALLEGRO_BITMAP* bmp, float x, float y, float w, float h, int corner, float scale,
                        ALLEGRO_COLOR tint) {
+    if (!bmp) return;
     const float srcW = static_cast<float>(al_get_bitmap_width(bmp));
     const float srcH = static_cast<float>(al_get_bitmap_height(bmp));
     const float c = static_cast<float>(corner);

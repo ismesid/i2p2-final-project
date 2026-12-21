@@ -401,6 +401,8 @@ void PlatformCharacter::fireProjectile(const AttackData& data, double speed, Pro
 
 double PlatformCharacter::heavyCooldownRatio() const { return std::max(0.0, heavyCooldown / HEAVY_COOLDOWN); }
 double PlatformCharacter::skillCooldownRatio() const { return mySkill ? mySkill->cooldownRatio() : 0; }
+double PlatformCharacter::heavyCooldownRemaining() const { return std::max(0.0, heavyCooldown); }
+double PlatformCharacter::skillCooldownRemaining() const { return mySkill ? mySkill->cooldownRemaining() : 0; }
 
 Rect PlatformCharacter::bodyRect() const { return Rect(pos.x - BODY_W / 2, pos.y - BODY_H, BODY_W, BODY_H); }
 

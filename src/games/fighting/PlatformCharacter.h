@@ -53,6 +53,8 @@ public:
     bool isGuarding() const;
     double heavyCooldownRatio() const;        // 0 = 重攻擊冷卻好了，1 = 剛用完
     double skillCooldownRatio() const;        // 0 = 技能可用，1 = 剛用完
+    double heavyCooldownRemaining() const;    // 重攻擊冷卻剩幾秒（HUD 技能格顯示秒數，計畫 013）
+    double skillCooldownRemaining() const;    // 技能冷卻剩幾秒
     // 這一幀發生的動作事件（給 FightingGame 播音效；角色本身不碰音效）
     bool jumpedThisFrame() const;
     bool groundJumpedThisFrame() const;       // 這一幀從地面起跳（二段跳不算）→ 冒灰塵

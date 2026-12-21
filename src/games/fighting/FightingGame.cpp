@@ -26,6 +26,7 @@ int FightingGame::lastMapChoice = FightingGame::MAP_LAKESIDE;
 
 FightingGame::FightingGame(Game& game) : MiniGame(game, GameId::Fighting), map(FightingMap::lakeside()) {
     const GameSession& s = game.session();
+    hud.loadArt(game.resources(), s.p1Char, s.p2Char);   // 角色整場不變，HUD 素材進場載入一次
     if (s.mode == GameMode::Story) {
         // 故事模式：固定宿舍頂樓。P1 一律站左、P2 站右（和選角、劇情、HP 條位置一致）
         beginMatch(MAP_ROOFTOP);
@@ -745,5 +746,8 @@ void FightingGame::applyDebugOption(const std::string& key, const std::string& v
         p.addEnergy(std::atoi(value.c_str()) - p.energy());
     } else if (key == "time") {
         timeLeft = std::atof(value.c_str());
+    } else if (key == "p1wins" || key == "p2wins") {
+        // 只改 HUD 顯示的勝場（看回合蝸牛殼用，計畫 013 M4）
+        wins[key == "p1wins" ? 0 : 1] = std::clamp(std::atoi(value.c_str()), 0, ROUNDS_TO_WIN - 1);
     }
 }

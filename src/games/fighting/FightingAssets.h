@@ -38,4 +38,18 @@ inline constexpr const char* ULT_ROACHY = "assets/images/effects/fighting/ultima
 inline constexpr const char* ULT_BOB = "assets/images/effects/fighting/ultimate_bob.png";
 inline constexpr const char* ULT_MYSTERY = "assets/images/effects/fighting/ultimate_mystery.png";
 
+// ── 像素風 HUD（GPT 生成；計畫 013 M4）：任何一張缺檔就整組退回程式畫法 ──
+inline constexpr const char* HUD_HP_FRAME = "assets/images/ui/fighting/hp_frame.png";       // 左端含頭像圓框
+inline constexpr const char* HUD_HP_FILL = "assets/images/ui/fighting/hp_fill.png";
+inline constexpr const char* HUD_HP_LAG = "assets/images/ui/fighting/hp_lag.png";           // 延遲紅條
+inline constexpr const char* HUD_ENERGY_FRAME = "assets/images/ui/fighting/energy_frame.png";
+inline constexpr const char* HUD_ENERGY_FILL = "assets/images/ui/fighting/energy_fill.png";
+inline constexpr const char* HUD_ENERGY_FULL = "assets/images/ui/fighting/energy_full.png";  // 集滿時的閃光版
+inline constexpr const char* HUD_TIMER_FRAME = "assets/images/ui/fighting/timer_frame.png";
+inline constexpr const char* HUD_NAMEPLATE = "assets/images/ui/fighting/nameplate.png";
+// 技能格圖示：前綴＋角色＋_heavy.png／_skill.png
+inline constexpr const char* HUD_ICON_PREFIX = "assets/images/ui/icons/fight_";
+// 回合點：直接用搶蝸牛殼的殼縮小
+inline constexpr const char* HUD_ROUND_SHELL = "assets/images/objects/snail_shell.png";
+
 }  // namespace FightingAssets

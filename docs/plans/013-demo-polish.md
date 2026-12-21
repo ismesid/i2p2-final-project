@@ -241,7 +241,7 @@ Claude 的判斷：兩張地圖都偏單調。
 2. **每個平台都跳得上去**：用現有跳躍數值（`JUMP_SPEED = 850`，一段跳約 180 px，可二段跳）。
    - 相鄰平台的高低差 ≤ 130 px，水平空隙 ≤ 230 px：一段跳就到得了，和現有設計註解的規則相同。
    - 只有最高的平台允許要用二段跳。
-3. 最高的平台在螢幕上的 y ≥ 300，不能被上方 HUD（血條約到螢幕 y 110）蓋住，頭上也要留出跳躍空間。
+3. 最高的平台在螢幕上的 y ≥ 300，不能被上方 HUD（M4 像素風 HUD 約到螢幕 y 140）蓋住，頭上也要留出跳躍空間。
 4. 場外出局邊界 `standardSafeArea()` 不變。主地面兩側要留「掉下去會出局」的邊，保留對打的擊飛出局樂趣。
 5. 浮空小平台一律 `passThrough`（可以下穿）。只有主地面和兩棟大樓是實心。
 
@@ -402,7 +402,8 @@ Claude 的判斷：兩張地圖都偏單調。
 3. **共用介面（★）**：
    - `src/core/SaveManager`（新）、`Game`（加 `save()`）
    - `src/core/InputManager`（加 `mouseHeld()`）
-   - `src/ui/VolumeSlider`（新）、`PauseMenu`（`update()` 加 `dt` 參數）、`CooldownIcon`（`draw()` 加 `dimmed`、`flashProgress` 兩個有預設值的參數；加 static `setSlotFrame()`）、`UiDraw`（`panel()` 改用九宮格，簽名不變；加 static `setPanelFrame()`）
+   - `src/ui/VolumeSlider`（新）、`PauseMenu`（`update()` 加 `dt` 參數）、`CooldownIcon`（`draw()` 加 `dimmed`、`flashProgress` 兩個有預設值的參數；加 static `setSlotFrame()`）、`UiDraw`（`panel()` 改用九宮格，簽名不變；加 static `setPanelFrame()`、public `nineSlice()`）
+   - `src/entities/CharacterInfo`（加 `hasAllFrames(kind)`：一次檢查 16 張影格是否都存在，抱殼／跳舞的缺檔判斷共用；M3 程式審查 🟡1 補列）
    - 對打模組內部（不是共用介面）：`Platform` 加垂直移動欄位、`PlatformCharacter` 加剩餘冷卻秒數 getter、`FightingConfig` 加 `WORLD_VIEW_SCALE`／`WORLD_W`／`WORLD_H`
    - `GameSession.h` 不改
    - 已用 grep 確認（2026-12-21）：第三關（`src/games/supply_game/`）沒有直接呼叫 `CooldownIcon` 和 `UiDraw::panel`。但它繼承 `MiniGame`，所以暫停選單（`PauseMenu`）會跟著變，要測。
@@ -558,3 +559,38 @@ Claude 的判斷：兩張地圖都偏單調。
 | 6 | 🟢 | 註解還寫 P1／P2 標記 | 已改；`FLOAT_TEXT_LIFT` 數值不動 |
 | 7 | 🟢 | PauseMenu 多餘空行、default label | 已改並加註解 |
 | 8 | 🟢 | CrownConfig 區塊註解 | 已改 |
+
+### M3 程式審查第 1 輪
+
+| 欄位 | 內容 |
+|---|---|
+| 審查者 | Claude 獨立子代理（Opus 5.5） |
+| 日期 | 2026-12-21 |
+| 範圍 | `git diff 3cef215..dcbe9ba -- src/ assets/CREDITS.md` |
+| 判定 | **通過**（0 🔴） |
+
+- 實測：0 warning；對打結算跳舞大小一致、搶殼結算抱殼走路、向上走殼邊、持殼暈眩、持殼放大招、劇情左右抱殼都截圖確認；把素材複製出來拿掉 `carry_left_2`、`dance_3`、`frame_panel`、`frame_slot`、`slider_knob` 測缺檔，全部退回且沒有洋紅方塊；`~Game` 先清掉靜態框指標才釋放素材。
+
+| # | 等級 | 意見摘要 | 處理方式 |
+|---|---|---|---|
+| 1 | 🟡 | `CharacterInfo::hasAllFrames()`、`UiDraw::nineSlice()` 兩個共用介面沒列進 §6-3 | 已補進 §6-3，PR 描述 ★ 清單一併列出；`framePath` 註解補上 `"carry"` |
+| 2 | 🟡 | §3.8 寫 `dance_*` 畫布要和 `fight_idle_0` 一樣大，實際各角色不同 | **實際做法**：`dance_*` 腳底對齊，縮放倍率以該角色 `walk_right_0` 的高度為準（`ResultScene::setupCharacters()`），所以畫布大小不影響畫面大小 |
+| 3 | 🟢 | 背對鏡頭的殼邊改成程式畫（身後畫 1.7 倍的殼），不是畫在圖裡 | 記錄偏離：64 張圖若再重生背面版本太耗 GPT 額度，程式畫的效果截圖確認可接受 |
+| 4 | 🟢 | 補畫的殼不跟著暈眩旋轉 | 只在缺圖／放大招／向上走時看得到，不處理 |
+| 5 | 🟢 | 腰部比例 0.42 寫了三份 | 不處理（共用場景不 include 搶殼設定）；PR 後有空再整理 |
+| 6 | 🟢 | `headTopY()` 註解過時 | 已改 |
+| 7 | 🟢 | `nineSlice` 沒擋空指標 | 已加 `if (!bmp) return;` |
+| 8 | 🟢 | 拉桿把手可點範圍比圖小 | 不處理（點拉桿本身也能拖） |
+| 9 | 🟢 | 使用中的亮黃框是圓角，疊在像素框上 | M4 截圖看過，對打不用「使用中」狀態；搶殼可接受 |
+| 10 | 🟢 | `CooldownIcon` 的 `dimmed`／`flashProgress` 提前在 M3 做 | 註記：屬於 §3.6-3，M4 直接使用 |
+| 11 | 🟢 | 劇情退回方案的殼不跟著變暗 | 沿用舊行為，不處理 |
+| 12 | 🟢 | `SHELL_BACK_SCALE` 型別是 float | 不處理 |
+
+### M4 實作紀錄（對打 HUD）
+- 版面：所有像素風素材一律 2 倍（不用小數倍率）；P1 在左上，P2 整個面板以畫面中線鏡像（`mirrorX()`、`ALLEGRO_FLIP_HORIZONTAL`）。能量條外框和名牌用九宮格拉到需要的寬度。
+- 頭像：**偏離 §3.6-1**——`portraits/*.png` 是白色圓角卡片，放進深色圓框很突兀，改用和搶蝸牛殼 HUD 相同的做法（`walk_down_0` 上半部，背景透明）。
+- 技能圖示自帶金框，和 `frame_slot` 疊起來截圖看過可接受，不另外裁切。
+- 名牌：組員 A 試看後要求「字只寫 P1／P2、顏色要明顯」→ 名牌縮短成 84 px，P1 金黃、P2 水藍（紅底上不用玩家色，P1 紅色會糊掉）。計時數字依回饋往下 6 px，對齊框內部正中。
+- `CooldownIcon`：剩不到 0.001 秒時會閃一下「0」→ 至少顯示 1。
+- 截圖除錯新增 `--set p1wins=1`／`p2wins=1`（只改 HUD 顯示的勝場）。
+- 驗證（截圖）：夕陽湖畔、夜景頂樓兩張圖都清楚；延遲紅條從中間那側消失；血量 ≤ 25% 變紅；勝場殼點亮；技能冷卻秒數、轉好時閃白＋彈跳；能量不足時重攻擊格變暗；拿掉 `energy_full.png` 與一張技能圖示 → 整組退回程式畫長條、技能格改用刀光圖，沒有洋紅方塊。

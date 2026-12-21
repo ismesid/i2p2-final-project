@@ -32,7 +32,7 @@ public:
     void setCarrying(bool value);
     bool isMoving() const;
     int animationFrame() const;
-    // 目前影格的頭頂 y（世界座標），讓頭上的物件（例如蝸牛殼）知道要畫在哪
+    // 目前影格的頭頂 y（世界座標），讓頭上的東西（例如嘲諷表情、撿道具的浮字）知道要畫在哪
     double headTopY() const;
     double alphaValue() const;
     double drawScale() const;   // 圖片放大倍率：讓四個角色畫出來一樣高
