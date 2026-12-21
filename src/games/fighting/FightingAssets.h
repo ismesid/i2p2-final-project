@@ -26,6 +26,28 @@ inline constexpr const char* TILE_ROOF = "assets/images/maps/fighting/tile_roof.
 inline constexpr const char* TILE_ROOF_TOP = "assets/images/maps/fighting/tile_roof_top.png";   // 女兒牆（只畫在最上面）
 inline constexpr const char* TILE_GONDOLA = "assets/images/maps/fighting/tile_gondola.png";
 
+// ── 地圖平台與裝飾（GPT 生成後處理成像素格；計畫 013 M6）：缺檔時該平台退回上面的舊圖塊畫法 ──
+// 1 個美術像素 = FightingConfig::MAP_ART_SCALE 個世界像素
+// 宿舍頂樓
+inline constexpr const char* ROOF_LEFT = "assets/images/maps/fighting/roof_left.png";     // 左棟樓頂＋樓身
+inline constexpr const char* ROOF_RIGHT = "assets/images/maps/fighting/roof_right.png";   // 右棟（左棟的鏡像）
+inline constexpr const char* GONDOLA = "assets/images/maps/fighting/gondola.png";
+inline constexpr const char* ROOF_WATER_TANK = "assets/images/maps/fighting/roof_water_tank.png";
+inline constexpr const char* ROOF_LAUNDRY = "assets/images/maps/fighting/roof_laundry.png";
+inline constexpr const char* ROOF_AC_RACK = "assets/images/maps/fighting/roof_ac_rack.png";
+inline constexpr const char* ROOF_ANTENNA_DECK = "assets/images/maps/fighting/roof_antenna_deck.png";
+inline constexpr const char* DECO_AC_UNIT = "assets/images/maps/fighting/deco_ac_unit.png";
+inline constexpr const char* DECO_RAILING = "assets/images/maps/fighting/deco_railing.png";
+// 成功湖畔
+inline constexpr const char* LAKE_GROUND = "assets/images/maps/fighting/lake_ground.png";
+inline constexpr const char* LAKE_PAVILION = "assets/images/maps/fighting/lake_pavilion.png";
+inline constexpr const char* LAKE_DOCK = "assets/images/maps/fighting/lake_dock.png";
+inline constexpr const char* LAKE_BOAT = "assets/images/maps/fighting/lake_boat.png";
+inline constexpr const char* LAKE_WILLOW = "assets/images/maps/fighting/lake_willow.png";
+inline constexpr const char* DECO_REED = "assets/images/maps/fighting/deco_reed.png";
+inline constexpr const char* DECO_LAMP = "assets/images/maps/fighting/deco_lamp.png";
+inline constexpr const char* DECO_ROCK = "assets/images/maps/fighting/deco_rock.png";
+
 // ── 特效（本組自製）：檔名＝前綴＋編號＋.png ──
 inline constexpr const char* SPARK_HIT = "assets/images/effects/fighting/hit_spark_";
 
