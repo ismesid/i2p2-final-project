@@ -304,6 +304,16 @@ void CrownGame::updatePlaying(double dt) {
     // Demo 模式（計畫 014）：在玩家更新「之後」清冷卻；放在前面的話，剛發動的那一幀圖示會閃一下滿冷卻
     if (isDemoMode()) {
         for (CrownPlayer& player : players) player.clearCooldownsForDemo();
+        // Demo 時快速展示結算（組員 A 追加）：按 1 → P1 直接獲勝、按 2 → P2 直接獲勝
+        // 開過 Demo 的場次本來就不寫排行榜，所以不會污染紀錄
+        InputManager& in = game.input();
+        int quickWinner = 0;
+        if (in.wasKeyPressed(ALLEGRO_KEY_1) || in.wasKeyPressed(ALLEGRO_KEY_PAD_1)) quickWinner = 1;
+        if (in.wasKeyPressed(ALLEGRO_KEY_2) || in.wasKeyPressed(ALLEGRO_KEY_PAD_2)) quickWinner = 2;
+        if (quickWinner != 0) {
+            startWinBanner(quickWinner);
+            return;
+        }
     }
     updateDogTimer(dt);
     for (Dog& dog : dogs) dog.update(dt);
