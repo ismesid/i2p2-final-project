@@ -26,12 +26,15 @@ public:
     void applyDebugOption(const std::string& key, const std::string& value) override;
 
 protected:
+    ControlsSheet controlsSheet() const override;
     void updateGame(double dt) override;
     void drawGame() override;
     // Demo 模式（計畫 014，組員 A 追加）：按 0 切換；開啟後按 1／2 讓 P1／P2 直接獲勝
     bool supportsDemoMode() const override { return true; }
 
 private:
+    void drawOpening() const;
+    int openingFrame = 0;
     int demoWinner = 0;   // Demo 模式按 1／2 指定的勝方（0 = 照分數判定）
     void drawWorld(int viewer);
     void drawAvailableCounts(ALLEGRO_FONT* font, int viewer, const Rect& view) const;
