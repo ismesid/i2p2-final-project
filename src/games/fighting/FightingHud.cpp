@@ -102,6 +102,10 @@ ALLEGRO_BITMAP* loadIfExists(ResourceManager& res, const std::string& path) {
 
 FightingHud::FightingHud() : slotIcon(SLOT_SIZE) {}
 
+bool FightingHud::isHeavyReady(const PlatformCharacter& p) {
+    return p.heavyCooldownRatio() <= 0 && p.energy() >= HEAVY_COST;
+}
+
 void FightingHud::loadArt(ResourceManager& res, CharacterId p1, CharacterId p2) {
     using namespace FightingAssets;
     hpFrame = loadIfExists(res, HUD_HP_FRAME);
@@ -135,7 +139,7 @@ void FightingHud::resetRound() {
         ghostDelay[i] = 0;
         lastHp[i] = MAX_HP;
         for (int s = 0; s < 2; ++s) {
-            lastRatio[i][s] = 0;
+            lastReady[i][s] = true;   // 開場兩格本來就是可用的，不要一開局就閃
             flashTimer[i][s] = 0;
         }
     }
@@ -157,15 +161,14 @@ void FightingHud::update(double dt, const PlatformCharacter& p1, const PlatformC
         }
         if (ghostHp[i] < hp) ghostHp[i] = hp;
 
-        // 技能格「冷卻剛好」：上一幀還在冷卻（> 0）、這一幀轉好（<= 0）
+        // 技能格「剛好可以用」：上一幀不能用、這一幀可以用 → 閃白並彈一下
+        // 重攻擊要「冷卻好了」和「能量集滿」都成立，哪一個比較晚到，就在那一刻閃（M4 程式審查 🟡1）
         // CooldownIcon::draw() 是 const、沒有記憶，所以「那一刻」由這裡判斷，再把閃光進度傳給它
-        const double ratios[2] = {p.heavyCooldownRatio(), p.skillCooldownRatio()};
+        const bool ready[2] = {isHeavyReady(p), p.skillCooldownRatio() <= 0};
         for (int s = 0; s < 2; ++s) {
             flashTimer[i][s] = std::max(0.0, flashTimer[i][s] - dt);
-            bool justReady = lastRatio[i][s] > 0 && ratios[s] <= 0;
-            if (s == HEAVY_SLOT) justReady = justReady && p.energy() >= HEAVY_COST;   // 能量不夠還不能用，不閃
-            if (justReady) flashTimer[i][s] = SLOT_FLASH_TIME;
-            lastRatio[i][s] = ratios[s];
+            if (!lastReady[i][s] && ready[s]) flashTimer[i][s] = SLOT_FLASH_TIME;
+            lastReady[i][s] = ready[s];
         }
     }
 }
@@ -234,7 +237,7 @@ void FightingHud::drawPortrait(ResourceManager& res, const PlatformCharacter& p,
 // 能量條：集滿（可以放大招）時換成閃光版，並一亮一暗地閃
 void FightingHud::drawEnergyBar(const PlatformCharacter& p, int index) const {
     const float ratio = std::clamp(static_cast<float>(p.energy()) / Character::MAX_ENERGY, 0.0f, 1.0f);
-    const bool full = p.energy() >= HEAVY_COST;
+    const bool full = isHeavyReady(p);   // 集滿而且冷卻好了才閃（集滿但還在冷卻時按了也沒用）
     const float pulse = 0.5f + 0.5f * static_cast<float>(std::sin(blinkTime * 8));   // 0~1
     const float innerX = ENERGY_X + ENERGY_INNER_X;
     const float innerY = ENERGY_Y + ENERGY_INNER_Y;
@@ -263,7 +266,9 @@ void FightingHud::drawSkillSlots(ResourceManager& res, const PlatformCharacter& 
     const double ratios[2] = {p.heavyCooldownRatio(), p.skillCooldownRatio()};
     const double remaining[2] = {p.heavyCooldownRemaining(), p.skillCooldownRemaining()};
     for (int s = 0; s < 2; ++s) {
-        const float x = mirrorX(SLOT_X + s * (SLOT_SIZE + SLOT_GAP), SLOT_SIZE, index);
+        // 畫面上由左到右的順序和鍵盤一致：P1「G H」、P2「. /」，所以 P2 鏡像前先把順序對調
+        const int column = (index == 0) ? s : 1 - s;
+        const float x = mirrorX(SLOT_X + column * (SLOT_SIZE + SLOT_GAP), SLOT_SIZE, index);
         const bool dimmed = (s == HEAVY_SLOT) && p.energy() < HEAVY_COST;   // 能量不足：重攻擊格變暗
         const double flash = flashTimer[index][s] > 0 ? 1 - flashTimer[index][s] / SLOT_FLASH_TIME : 0;
         slotIcon.draw(slotIcons[index][s], x, SLOT_Y, ratios[s], remaining[s], false,

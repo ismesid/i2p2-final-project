@@ -34,6 +34,8 @@ private:
     static constexpr int SKILL_SLOT = 1;
 
     // 一個玩家的面板。index 0 = P1（左上）；index 1 = P2，整個面板以畫面中線左右鏡像
+    // 重攻擊（大招）現在能不能放：冷卻好了而且能量集滿
+    static bool isHeavyReady(const PlatformCharacter& p);
     void drawPlayerPanel(ResourceManager& res, const PlatformCharacter& p, int wins, int index) const;
     void drawHpBar(const PlatformCharacter& p, int index) const;
     void drawPortrait(ResourceManager& res, const PlatformCharacter& p, int index) const;
@@ -60,7 +62,7 @@ private:
     double ghostHp[2] = {0, 0};          // 延遲紅條目前的 HP 值
     double ghostDelay[2] = {0, 0};       // 被打後先停一下才開始減少
     int lastHp[2] = {-1, -1};
-    double lastRatio[2][2] = {{0, 0}, {0, 0}};    // 上一幀的冷卻比例（判斷「剛好轉好」用）
+    bool lastReady[2][2] = {{true, true}, {true, true}};   // 上一幀能不能用（判斷「剛好可以用」）
     double flashTimer[2][2] = {{0, 0}, {0, 0}};   // 冷卻剛好的閃白剩下幾秒
     double blinkTime = 0;                // 能量集滿時閃爍用
 };

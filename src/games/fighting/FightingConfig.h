@@ -198,7 +198,7 @@ constexpr double KO_SLOWMO_SCALE = 0.3;   // 慢動作倍速
 constexpr double EDGE_WARNING_W = 40;     // 地面邊緣紅色警示斜線的寬度
 
 // ── HUD（§6）──
-constexpr double HP_GHOST_DELAY = 0.4;    // HP 白色殘影開始減少前的等待
+constexpr double HP_GHOST_DELAY = 0.4;    // HP 延遲紅條開始減少前的等待
 constexpr double HP_GHOST_SPEED = 60;     // 殘影每秒減少的 HP
 
 }  // namespace FightingConfig
