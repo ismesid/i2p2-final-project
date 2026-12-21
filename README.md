@@ -119,7 +119,10 @@ mingw32-make run
 ### 5.4 大廳 Free Play Lobby
 <img src="docs/images/readme/lobby.jpg" width="70%">
 
-自由模式的入口，可以直接選三款小遊戲中的任一款，也能從這裡查看排行榜。
+上排三張實機畫面分別對應 Snail Scramble、Shell Showdown 和 Dorm Supply Showdown。金框標示目前選取的遊戲。下排可查看排行榜或返回主選單。
+
+- 按 ←／→ 在同一列切換，按 ↑／↓ 換列。回到上一列時會保留原本的選擇。
+- 按 Enter 確認，或用滑鼠點選縮圖或遊戲名稱進入選角。按 Esc 返回主選單。
 
 ### 5.5 角色選擇 Character Select
 <img src="docs/images/readme/charselect.jpg" width="70%">

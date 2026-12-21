@@ -3,7 +3,9 @@
 #include "core/Scene.h"
 #include "ui/ButtonMenu.h"
 
-// 大廳（自由模式）— 最小佔位版本，細節由組員 B 之後重做
+#include <allegro5/allegro.h>
+
+// 自由模式大廳，上排遊戲卡片、下排功能按鈕。
 // 小遊戲按鈕能不能按只看 SceneFactory::isAvailable()
 class LobbyScene : public Scene {
 public:
@@ -14,5 +16,10 @@ public:
     void draw() override;
 
 private:
+    void moveInRow(int first, int count, int step);
     ButtonMenu menu;
+    ALLEGRO_BITMAP* previews[3]{}; // 由 ResourceManager 持有
+    int lastGame = 0;
+    int lastAction = 3;
+    bool leaving = false;
 };
