@@ -141,11 +141,11 @@ void CrownPlayer::draw() {
                                      h, 0);
     }
 
-    // 2. 角色本體（殼、P 標記、暈眩星星由 CrownGame 接著畫在頭上）
+    // 2. 角色本體（含抱著的殼、暈眩漩渦）
     TopDownCharacter::draw();
     const float headTop = static_cast<float>(headTopY());
 
-    // 3. 嘲諷表情：畫在頭的右上方，不和殼、星星、P 標記疊在一起
+    // 3. 嘲諷表情：畫在頭的右上方，不和暈眩漩渦疊在一起
     if (tauntTimer > 0) drawTaunt(headTop);
 }
 
@@ -209,7 +209,10 @@ bool CrownPlayer::isInHiddenPhase() const {
     return segment % 2 == 0;
 }
 
-void CrownPlayer::setHoldingShell(bool holding) { holdingShell = holding; }
+void CrownPlayer::setHoldingShell(bool holding) {
+    holdingShell = holding;
+    setCarrying(holding);   // 換成抱殼的走路動畫（計畫 013 M3）
+}
 bool CrownPlayer::isHoldingShell() const { return holdingShell; }
 
 double CrownPlayer::holdTime() const { return heldSeconds; }
@@ -229,8 +232,3 @@ double CrownPlayer::speedMultiplier() const {
     return speedUp / effectProduct(StatusType::SlowDown) * puddle;
 }
 
-double CrownPlayer::headDecorationHeight() const {
-    if (!holdingShell) return 0;
-    // 頭上的殼高度加上間隔，暈眩漩渦就畫在殼的上面
-    return CrownConfig::SHELL_HEAD_H + CrownConfig::SHELL_HEAD_GAP;
-}

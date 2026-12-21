@@ -53,7 +53,6 @@ public:
 protected:
     void updateControl(double dt) override;   // 移動、技能、嘲諷
     bool canMoveByInput() const override;
-    double headDecorationHeight() const override;
 
 private:
     void updateFootsteps(double dt);

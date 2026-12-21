@@ -1,5 +1,7 @@
 #include "entities/CharacterInfo.h"
 
+#include <allegro5/allegro.h>
+
 #include <utility>
 
 CharacterInfo::CharacterInfo(CharacterId id, std::string key, std::string displayName, std::string role,
@@ -66,6 +68,16 @@ const std::string& CharacterInfo::fightSkill() const { return fightSkillText; }
 
 std::string CharacterInfo::framePath(const std::string& kind, const std::string& dir, int frame) const {
     return "assets/images/characters/" + keyName + "/" + kind + "_" + dir + "_" + std::to_string(frame) + ".png";
+}
+
+bool CharacterInfo::hasAllFrames(const std::string& kind) const {
+    const char* dirs[4] = {"up", "down", "left", "right"};
+    for (const char* dir : dirs) {
+        for (int frame = 0; frame < 4; frame++) {
+            if (!al_filename_exists(framePath(kind, dir, frame).c_str())) return false;
+        }
+    }
+    return true;
 }
 
 std::string CharacterInfo::portraitPath(bool selected) const {

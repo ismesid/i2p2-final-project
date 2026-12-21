@@ -28,6 +28,8 @@ public:
     void setInputEnabled(bool enabled);
     void setAlpha(double value);            // 1 = 不透明，0 = 看不見
     void showUltPose(double seconds);       // 接下來幾秒顯示大招姿勢
+    // 抱著蝸牛殼（計畫 013 M3）：有整組 carry_* 圖就換成抱殼走路，否則在胸前畫殼
+    void setCarrying(bool value);
     bool isMoving() const;
     int animationFrame() const;
     // 目前影格的頭頂 y（世界座標），讓頭上的物件（例如蝸牛殼）知道要畫在哪
@@ -37,8 +39,6 @@ public:
 
 protected:
     void updateControl(double dt) override;
-    // 頭上額外放了東西時，暈眩漩渦要往上移多少；預設 0，CrownPlayer 持殼時覆寫
-    virtual double headDecorationHeight() const { return 0; }
     // 這一幀能不能用鍵盤移動；預設「有開啟輸入且沒有暈眩」，CrownPlayer 會再加上技能造成的鎖定
     virtual bool canMoveByInput() const;
 
@@ -54,7 +54,7 @@ protected:
     ResourceManager& resources;
     TopDownWorld& world;
 
-    // 目前要畫的影格（走路或大招姿勢）；CrownPlayer 畫加速殘影時也用它
+    // 目前要畫的影格（走路、抱殼走路或大招姿勢）；CrownPlayer 畫加速殘影時也用它
     ALLEGRO_BITMAP* currentFrame() const;
 
 private:
@@ -62,11 +62,18 @@ private:
     void drawStunStars(float centerX, float headTop, float spriteW, bool front) const;
     // moveBy() 的一軸：能整步就整步，否則一次 1 px 貼過去；回傳是否走完整步
     bool moveAxis(double amount, bool horizontal);
+    // 這一幀的圖裡沒有殼、要用程式在胸前補畫（沒有抱殼圖，或正在擺大招姿勢）
+    bool needsChestShell() const;
+    // 殼畫在腰部高度；sizeScale = 相對 SHELL_HELD_W/H 的放大倍率
+    void drawChestShell(float bob, float sizeScale) const;
 
     enum Dir { DIR_UP = 0, DIR_DOWN = 1, DIR_LEFT = 2, DIR_RIGHT = 3 };
 
     Animation walk[4];
     Animation ult[4];
+    Animation carry[4];
+    bool hasCarryFrames = false;   // 這個角色 16 張 carry_* 是否全部存在
+    bool carrying = false;
     int dirIndex = DIR_DOWN;
     bool moving = false;
     bool inputEnabled = true;

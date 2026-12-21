@@ -11,6 +11,7 @@
 #include "ui/UiDraw.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <memory>
 
@@ -19,8 +20,8 @@ enum Item { RESTART = 0, NEXT, MAIN_MENU };
 const double WALK_SECONDS = 2.0;
 const double CROWN_WALK_SECONDS = 3.0;
 const float SHELL_WIDTH = 56;
-const float SHELL_GAP = 4;
-const float HEAD_INSET = 7;   // 四位角色的左向影格上方留有透明像素
+const float SHELL_HELD_Y = 0.42f;   // 沒有抱殼圖時，殼畫在身高 42% 的位置（約腰部）
+const double DANCE_FPS = 6;
 const int TAG_OUTLINE = 2;
 constexpr const char* SHELL_IMAGE = "assets/images/objects/snail_shell.png";
 const float WALK_FROM_X = 140;
@@ -58,16 +59,39 @@ void ResultScene::setupCharacters() {
     winnerWalk = Animation(8);
     winnerHalfWidth = 0;
     walkTimer = 0;
+    winnerCarries = false;
+    winnerDance = Animation(DANCE_FPS);
+    hasDanceFrames = false;
+    danceTimer = 0;
     if (!isVersus(result.outcome)) return;
 
     CharacterId winner = (result.outcome == Outcome::P2Win) ? result.p2Char : result.p1Char;
     const CharacterInfo& info = CharacterInfo::get(winner);
-    const char* direction = (result.game == GameId::Crown) ? "left" : "right";
+    const bool crown = result.game == GameId::Crown;
+    // 搶蝸牛殼：勝方抱著殼往左走出畫面（用 left 才不會像倒退走）；16 張抱殼圖不齊就用一般走路圖＋胸前畫殼
+    winnerCarries = crown && info.hasAllFrames("carry");
+    const char* kind = winnerCarries ? "carry" : "walk";
+    const char* direction = crown ? "left" : "right";
     for (int f = 0; f < 4; f++) {
-        ALLEGRO_BITMAP* frame = game.resources().bitmap(info.framePath("walk", direction, f));
+        ALLEGRO_BITMAP* frame = game.resources().bitmap(info.framePath(kind, direction, f));
         winnerWalk.addFrame(frame);
         winnerHalfWidth = std::max(winnerHalfWidth, al_get_bitmap_width(frame) * SPRITE_SCALE / 2.0f);
     }
+
+    // 對打：跳舞圖 dance_0..3 四張都在才用（ResourceManager 缺檔會回傳洋紅方塊）
+    if (result.game != GameId::Fighting) return;
+    const std::string folder = "assets/images/characters/" + info.key() + "/";
+    hasDanceFrames = true;
+    for (int f = 0; f < 4; f++) {
+        if (!al_filename_exists((folder + "dance_" + std::to_string(f) + ".png").c_str())) hasDanceFrames = false;
+    }
+    if (!hasDanceFrames) return;
+    for (int f = 0; f < 4; f++) {
+        winnerDance.addFrame(game.resources().bitmap(folder + "dance_" + std::to_string(f) + ".png"));
+    }
+    // 跳舞圖和走路圖的畫布高度可能不同 → 縮放到和 walk_right_0 一樣高
+    ALLEGRO_BITMAP* walkFrame = game.resources().bitmap(info.framePath("walk", "right", 0));
+    danceScale = SPRITE_SCALE * al_get_bitmap_height(walkFrame) / al_get_bitmap_height(winnerDance.currentFrame());
 }
 
 double ResultScene::walkDuration() const {
@@ -106,6 +130,10 @@ void ResultScene::update(double dt) {
     if (walkTimer < walkDuration()) {
         walkTimer = std::min(walkTimer + dt, walkDuration());
         winnerWalk.update(dt);
+    } else {
+        // 走到定位之後才開始跳舞
+        danceTimer += dt;
+        winnerDance.update(dt);
     }
 
     int chosen = menu.update(game.input());
@@ -165,6 +193,29 @@ void ResultScene::drawCharacter(CharacterId id, ALLEGRO_BITMAP* frame, float x, 
                                  x - w / 2, y - h, w, h, 0);
 }
 
+void ResultScene::drawDance(CharacterId id, float x) {
+    if (hasDanceFrames) {
+        ALLEGRO_BITMAP* frame = winnerDance.currentFrame();
+        const float srcW = static_cast<float>(al_get_bitmap_width(frame));
+        const float srcH = static_cast<float>(al_get_bitmap_height(frame));
+        const float w = srcW * danceScale;
+        const float h = srcH * danceScale;
+        al_draw_scaled_bitmap(frame, 0, 0, srcW, srcH, x - w / 2, FEET_Y - h, w, h, 0);
+        return;
+    }
+    // 退回方案：正面站姿 + 每拍左右翻轉、上下彈跳、落地時壓扁（擠壓伸展）
+    ALLEGRO_BITMAP* stand = game.resources().bitmap(CharacterInfo::get(id).framePath("walk", "down", 0));
+    const double beat = danceTimer * 2.5;                          // 每秒 2.5 拍
+    const float hop = static_cast<float>(std::abs(std::sin(beat * ALLEGRO_PI)));   // 0 = 落地、1 = 最高點
+    const float squash = 1 + 0.12f * (1 - hop);                    // 落地時寬一點、矮一點
+    const float srcW = static_cast<float>(al_get_bitmap_width(stand));
+    const float srcH = static_cast<float>(al_get_bitmap_height(stand));
+    const float w = srcW * SPRITE_SCALE * squash;
+    const float h = srcH * SPRITE_SCALE / squash;
+    const int flip = (static_cast<int>(beat) % 2 == 0) ? 0 : ALLEGRO_FLIP_HORIZONTAL;
+    al_draw_scaled_bitmap(stand, 0, 0, srcW, srcH, x - w / 2, FEET_Y - h - hop * 24, w, h, flip);
+}
+
 void ResultScene::drawWinner(CharacterId id, const char* label, ALLEGRO_FONT* font, ALLEGRO_COLOR color) {
     const bool crown = result.game == GameId::Crown;
     const double progress = walkTimer / walkDuration();
@@ -180,15 +231,19 @@ void ResultScene::drawWinner(CharacterId id, const char* label, ALLEGRO_FONT* fo
     }
     const float x = fromX + static_cast<float>(progress) * (toX - fromX);
     ALLEGRO_BITMAP* frame = (progress < 1) ? winnerWalk.currentFrame() : nullptr;
-    drawCharacter(id, frame, x, FEET_Y, false);
+    if (!frame && result.game == GameId::Fighting) {
+        drawDance(id, x);
+    } else {
+        drawCharacter(id, frame, x, FEET_Y, false);
+    }
 
-    if (crown && frame) {
+    // 搶蝸牛殼：沒有抱殼圖時，殼畫在胸前（計畫 013 M3：不再頂在頭上）
+    if (crown && frame && !winnerCarries) {
         ALLEGRO_BITMAP* shell = game.resources().bitmap(SHELL_IMAGE);
         const float height = SHELL_WIDTH * al_get_bitmap_height(shell) / al_get_bitmap_width(shell);
-        const float headY = FEET_Y - (al_get_bitmap_height(frame) - HEAD_INSET) * SPRITE_SCALE;
-        const float top = headY - SHELL_GAP - height;
+        const float centerY = FEET_Y - al_get_bitmap_height(frame) * SPRITE_SCALE * SHELL_HELD_Y;
         al_draw_scaled_bitmap(shell, 0, 0, al_get_bitmap_width(shell), al_get_bitmap_height(shell),
-                              x - SHELL_WIDTH / 2.0f, top, SHELL_WIDTH, height, 0);
+                              x - SHELL_WIDTH / 2.0f, centerY - height / 2, SHELL_WIDTH, height, 0);
     }
 
     UiDraw::outlinedText(font, color, al_map_rgb(20, 10, 0), x, FEET_Y + 6,

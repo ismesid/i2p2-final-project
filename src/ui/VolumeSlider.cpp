@@ -13,8 +13,17 @@
 namespace {
 const double REPEAT_DELAY = 0.35;   // 按住多久之後開始連續移動
 const double REPEAT_EVERY = 0.06;   // 連續移動時每隔多久動一格
-const float TRACK_H = 14;
-const float KNOB_R = 13;
+const float TRACK_H = 12;   // 填滿條的高度（= 像素圖軌道內部 6 像素 × ART_SCALE）
+const float KNOB_R = 13;    // 退回程式畫法時把手的半徑；也用來放寬滑鼠可點的範圍
+const float ART_SCALE = 2;  // 像素圖 1 像素 = 畫面 2 像素
+
+// 像素風拉桿素材（計畫 013 M3）：三張都在才用，缺任何一張就用程式畫的圓角拉桿
+bool hasSliderArt() {
+    static const bool ok = al_filename_exists(AssetPaths::SLIDER_TRACK) &&
+                           al_filename_exists(AssetPaths::SLIDER_FILL) &&
+                           al_filename_exists(AssetPaths::SLIDER_KNOB);
+    return ok;
+}
 }  // namespace
 
 VolumeSlider::VolumeSlider(const std::string& label) : label(label) {}
@@ -89,12 +98,32 @@ void VolumeSlider::draw(ResourceManager& resources, double value, bool selected)
     float y1 = static_cast<float>(t.bottom());
     float knobX = x0 + static_cast<float>(t.w * value);
     float cy = (y0 + y1) / 2;
-    al_draw_filled_rounded_rectangle(x0 - 3, y0 - 3, x1 + 3, y1 + 3, 6, 6, dark);
-    al_draw_filled_rounded_rectangle(x0, y0, x1, y1, 4, 4, al_map_rgb(70, 48, 40));
-    if (value > 0) al_draw_filled_rounded_rectangle(x0, y0, knobX, y1, 4, 4, gold);
-    al_draw_filled_circle(knobX, cy, KNOB_R + 2, dark);
-    al_draw_filled_circle(knobX, cy, KNOB_R, selected ? al_map_rgb(235, 80, 60) : al_map_rgb(190, 60, 50));
-    al_draw_filled_circle(knobX - 4, cy - 4, 3, al_map_rgba(255, 255, 255, 200));
+    if (hasSliderArt()) {
+        // 像素圖：slider_track 133x11，內部（放填滿條的地方）是 x3~130、y3~8，所以外框往外多 3 像素
+        // 軌道和填滿條都用九宮格，左右圓角不會被拉長變形
+        const float s = ART_SCALE;
+        ALLEGRO_COLOR plain = al_map_rgb(255, 255, 255);
+        UiDraw::nineSlice(resources.bitmap(AssetPaths::SLIDER_TRACK), x0 - 3 * s, y0 - 3 * s, (x1 - x0) + 5 * s,
+                          11 * s, 4, s, plain);
+        // slider_fill 128x7，最上面一列是透明的，所以往上多畫 1 像素
+        if (value > 0) {
+            UiDraw::nineSlice(resources.bitmap(AssetPaths::SLIDER_FILL), x0, y0 - s, knobX - x0, 7 * s, 2, s, plain);
+        }
+        // 把手：選到時原色，沒選到時稍微暗一點
+        ALLEGRO_BITMAP* knob = resources.bitmap(AssetPaths::SLIDER_KNOB);
+        float kw = al_get_bitmap_width(knob) * s;
+        float kh = al_get_bitmap_height(knob) * s;
+        ALLEGRO_COLOR knobTint = selected ? plain : al_map_rgb(200, 190, 190);
+        al_draw_tinted_scaled_bitmap(knob, knobTint, 0, 0, al_get_bitmap_width(knob), al_get_bitmap_height(knob),
+                                     knobX - kw / 2, cy - kh / 2, kw, kh, 0);
+    } else {
+        al_draw_filled_rounded_rectangle(x0 - 3, y0 - 3, x1 + 3, y1 + 3, 6, 6, dark);
+        al_draw_filled_rounded_rectangle(x0, y0, x1, y1, 4, 4, al_map_rgb(70, 48, 40));
+        if (value > 0) al_draw_filled_rounded_rectangle(x0, y0, knobX, y1, 4, 4, gold);
+        al_draw_filled_circle(knobX, cy, KNOB_R + 2, dark);
+        al_draw_filled_circle(knobX, cy, KNOB_R, selected ? al_map_rgb(235, 80, 60) : al_map_rgb(190, 60, 50));
+        al_draw_filled_circle(knobX - 4, cy - 4, 3, al_map_rgba(255, 255, 255, 200));
+    }
 
     std::string percent = std::to_string(static_cast<int>(std::round(value * 100))) + "%";
     UiDraw::outlinedText(font, textColor, dark, static_cast<float>(row.right()) - 20, textY, ALLEGRO_ALIGN_RIGHT,

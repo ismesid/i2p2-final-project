@@ -71,6 +71,8 @@ public:
 protected:
     // 子類別提供：目前在舞台上要畫哪一張圖；flip = 是否水平翻轉
     virtual ALLEGRO_BITMAP* stageFrame(ResourceManager& res, bool& flip) const = 0;
+    // 抱殼姿勢時，stageFrame() 給的圖裡是不是已經畫好殼（抱殼圖）；false = 要用程式在胸前補畫殼
+    virtual bool frameShowsShell() const { return false; }
     // 子類別提供：沒有新立繪圖（M2）時的暫代立繪；用 src* 指定取圖的範圍
     virtual ALLEGRO_BITMAP* fallbackPortrait(ResourceManager& res, float& sx, float& sy, float& sw,
                                              float& sh) const = 0;
@@ -135,11 +137,13 @@ public:
 
 protected:
     ALLEGRO_BITMAP* stageFrame(ResourceManager& res, bool& flip) const override;
+    bool frameShowsShell() const override;
     ALLEGRO_BITMAP* fallbackPortrait(ResourceManager& res, float& sx, float& sy, float& sw,
                                      float& sh) const override;
 
 private:
     CharacterId characterId;
+    bool hasCarryFrames = false;   // 這個角色 16 張 carry_* 抱殼圖是否全部存在（計畫 013 M3）
 };
 
 // 校長高維園（素材資料夾 dorm_supervisor，只有四方向走路圖）

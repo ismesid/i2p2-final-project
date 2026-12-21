@@ -21,6 +21,12 @@ struct AssetPaths {
     static constexpr const char* TEXT_VICTORY = "assets/images/ui/text_victory.png";
     static constexpr const char* TEXT_DEFEAT = "assets/images/ui/text_defeat.png";
     static constexpr const char* ICON_DIZZY = "assets/images/ui/icons/effect_dizzy.png";
+    // 像素風框與音量拉桿（計畫 013 M3）
+    static constexpr const char* FRAME_PANEL = "assets/images/ui/frame_panel.png";
+    static constexpr const char* FRAME_SLOT = "assets/images/ui/frame_slot.png";
+    static constexpr const char* SLIDER_TRACK = "assets/images/ui/slider_track.png";
+    static constexpr const char* SLIDER_FILL = "assets/images/ui/slider_fill.png";
+    static constexpr const char* SLIDER_KNOB = "assets/images/ui/slider_knob.png";
 
     // 音樂與音效
     static constexpr const char* BGM_MENU = "assets/audio/bgm/menu_1.ogg";

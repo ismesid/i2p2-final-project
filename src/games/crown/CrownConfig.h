@@ -40,9 +40,11 @@ struct CrownConfig {
     static constexpr double STEAL_STUN_SECONDS = 3;    // 被搶的人暈眩秒數
     static constexpr double STEAL_COOLDOWN = 3.5;      // 搶奪後多久內不能再被搶
     static constexpr double HOLDER_SPEED = 0.85;       // 持殼時速度倍率
-    static constexpr double SHELL_HEAD_W = 48;         // 頭上的殼畫多大（原圖 62×50 等比縮小）
-    static constexpr double SHELL_HEAD_H = 39;
-    static constexpr double SHELL_HEAD_GAP = 2;        // 殼和頭頂的間隔
+    // 沒有抱殼圖（carry_*）或放大招時，殼改畫在胸前（計畫 013 M3）
+    static constexpr double SHELL_HELD_W = 48;         // 胸前的殼畫多大（原圖 62×50 等比縮小）
+    static constexpr double SHELL_HELD_H = 39;
+    static constexpr double SHELL_HELD_Y = 0.42;       // 殼中心在身高的哪裡（從腳底往上算的比例，約腰部）
+    static constexpr float SHELL_BACK_SCALE = 1.7f;   // 背對鏡頭時畫在身體後面的殼放大倍率（殼邊才露得出來）
 
     // ---- 開場倒數與勝利橫幅 ----
     static constexpr double COUNTDOWN_SECONDS = 3;     // 「3、2、1」

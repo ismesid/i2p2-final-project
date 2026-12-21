@@ -44,6 +44,7 @@ private:
     int runNormal();
     int runScreenshot();
     void setupAssetDirectory();
+    void loadUiFrames();
     void applySessionOptions();
     void updateDisplayArea();
     void handleDisplayInput(const ALLEGRO_EVENT& event);

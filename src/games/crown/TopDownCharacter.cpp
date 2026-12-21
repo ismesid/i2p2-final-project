@@ -28,6 +28,15 @@ TopDownCharacter::TopDownCharacter(int playerIndex, CharacterId id, InputManager
             ult[d].addFrame(resources.bitmap(info.framePath("ult", DIR_NAMES[d], f)));
         }
     }
+    // 抱殼走路圖（計畫 013 M3）：ResourceManager 缺檔會回傳洋紅方塊，所以先確認 16 張都在才載入；
+    // 少任何一張，這個角色就整組不用，改在胸前畫殼（不會有的方向是新圖、有的方向是洋紅方塊）
+    hasCarryFrames = info.hasAllFrames("carry");
+    if (hasCarryFrames) {
+        for (int d = 0; d < 4; d++) {
+            carry[d] = Animation(8);
+            for (int f = 0; f < 4; f++) carry[d].addFrame(resources.bitmap(info.framePath("carry", DIR_NAMES[d], f)));
+        }
+    }
     // 原圖高度不一樣（Bob 137、Mystery 155、Student／Roachy 169）→ 用「正面站立」那張算倍率，
     // 同一個角色的所有影格都用同一個倍率，動畫才不會忽大忽小
     ALLEGRO_BITMAP* stand = walk[DIR_DOWN].currentFrame();
@@ -65,6 +74,7 @@ void TopDownCharacter::updateControl(double dt) {
     if (!moving) {
         walk[dirIndex].reset();
         ult[dirIndex].reset();
+        carry[dirIndex].reset();
         return;
     }
 
@@ -81,6 +91,7 @@ void TopDownCharacter::updateControl(double dt) {
     if (moveBy(dir.normalized() * stepLength)) tryCornerSlide(dir, stepLength);
     walk[dirIndex].update(dt);
     ult[dirIndex].update(dt);
+    carry[dirIndex].update(dt);
 }
 
 bool TopDownCharacter::moveBy(const Vec2& delta) {
@@ -133,8 +144,21 @@ void TopDownCharacter::tryCornerSlide(const Vec2& dir, double stepLength) {
 }
 
 ALLEGRO_BITMAP* TopDownCharacter::currentFrame() const {
-    const Animation& anim = (ultPoseTimer > 0) ? ult[dirIndex] : walk[dirIndex];
-    return anim.currentFrame();
+    if (ultPoseTimer > 0) return ult[dirIndex].currentFrame();
+    if (carrying && hasCarryFrames) return carry[dirIndex].currentFrame();
+    return walk[dirIndex].currentFrame();
+}
+
+bool TopDownCharacter::needsChestShell() const { return carrying && (!hasCarryFrames || ultPoseTimer > 0); }
+
+void TopDownCharacter::drawChestShell(float bob, float sizeScale) const {
+    ALLEGRO_BITMAP* shell = resources.bitmap(CrownConfig::SHELL_IMAGE);
+    const float w = static_cast<float>(CrownConfig::SHELL_HELD_W) * sizeScale;
+    const float h = static_cast<float>(CrownConfig::SHELL_HELD_H) * sizeScale;
+    const float cy = static_cast<float>(pos.y - CrownConfig::CHARACTER_DRAW_HEIGHT * CrownConfig::SHELL_HELD_Y) + bob;
+    const float a = static_cast<float>(alpha);
+    al_draw_tinted_scaled_bitmap(shell, al_map_rgba_f(a, a, a, a), 0, 0, al_get_bitmap_width(shell),
+                                 al_get_bitmap_height(shell), static_cast<float>(pos.x) - w / 2, cy - h / 2, w, h, 0);
 }
 
 double TopDownCharacter::headTopY() const {
@@ -179,14 +203,18 @@ void TopDownCharacter::draw() {
         angle = static_cast<float>(std::sin(stunSpin * 6) * STUN_SWAY_DEGREES * ALLEGRO_PI / 180);
         bob = static_cast<float>(-std::abs(std::sin(stunSpin * 6)) * 3);
     }
-    // 頭上：持殼時殼在頭頂（由 SnailShell 畫），暈眩漩渦再往上
-    const float headTop = pos.y - h - static_cast<float>(headDecorationHeight());
+    // 殼改成抱在胸前（計畫 013 M3），頭上不再有東西，暈眩漩渦直接繞著頭頂
+    const float headTop = pos.y - h;
 
     if (isStunned()) drawStunStars(static_cast<float>(pos.x), headTop, w, false);   // 後半圈先畫
+    // 背對鏡頭抱殼時，殼被身體擋住 → 在身體後面畫一個大一點的殼，讓殼邊從身體兩側露出來，看得出誰拿著殼
+    if (carrying && !needsChestShell() && dirIndex == DIR_UP) drawChestShell(bob, CrownConfig::SHELL_BACK_SCALE);
     // 圖片底部中心對齊腳底（旋轉的軸心也在腳底）
     al_draw_tinted_scaled_rotated_bitmap(frame, al_map_rgba_f(a, a, a, a), srcW / 2, srcH, static_cast<float>(pos.x),
                                          static_cast<float>(pos.y) + bob, static_cast<float>(scale),
                                          static_cast<float>(scale), angle, 0);
+    // 退回方案：圖裡沒有殼時，殼畫在角色圖上面（背對鏡頭時也畫在前面，才看得出誰拿著殼）
+    if (needsChestShell()) drawChestShell(bob, 1.0f);
     if (isStunned()) drawStunStars(static_cast<float>(pos.x), headTop, w, true);
     // 頭上的 P1／P2 標記已拿掉（組員 A 2026-12-21）：兩位玩家用分割畫面與 HUD 分辨
 }
@@ -196,6 +224,7 @@ bool TopDownCharacter::canMoveByInput() const { return inputEnabled && !isStunne
 void TopDownCharacter::setInputEnabled(bool enabled) { inputEnabled = enabled; }
 void TopDownCharacter::setAlpha(double value) { alpha = value; }
 void TopDownCharacter::showUltPose(double seconds) { ultPoseTimer = seconds; }
+void TopDownCharacter::setCarrying(bool value) { carrying = value; }
 bool TopDownCharacter::isMoving() const { return moving; }
 double TopDownCharacter::alphaValue() const { return alpha; }
 int TopDownCharacter::animationFrame() const { return walk[dirIndex].frameIndex(); }
